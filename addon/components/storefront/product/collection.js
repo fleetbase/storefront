@@ -1,5 +1,6 @@
 import Component from '@glimmer/component';
 import { action } from '@ember/object';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 export default class StorefrontProductCollectionComponent extends Component {
     get products() {
@@ -12,6 +13,15 @@ export default class StorefrontProductCollectionComponent extends Component {
 
     get isListView() {
         return this.args.viewMode === 'list';
+    }
+
+    /** On the canvas (S3) the grid is compact cards and the taskbar pages the list. */
+    get isCanvas() {
+        return shellState.isCanvas;
+    }
+
+    get isCompact() {
+        return this.isCanvas && !this.isListView;
     }
 
     /** `selectedIds` is a Set from the products controller; an array works too. */

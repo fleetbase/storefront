@@ -1747,6 +1747,24 @@ storefront:
         save-order-note: Save Order Note
         order-notes-updated: Order notes updated.
   products:
+    canvas:
+      filters: Filters
+      clear: Clear
+      stock: Stock
+      stock-any: Any
+      stock-low: "Low · {count}"
+      stock-out: "Out · {count}"
+      today-at: "Today at {store}"
+      today-orders: "{orders, plural, =0 {No orders} one {# order} other {# orders}} · {dispatched} dispatched via Fleet-Ops"
+      open-orders: Open orders as tab ↗
+      orders-tab: Storefront · Orders
+      view-table: Table
+      search: Search products, SKUs
+      out-of-stock: Out of stock
+      left: "{count} left"
+      in-stock-count: "{count} in stock"
+      in-stock: In stock
+      no-photo: No photo
     sidebar:
       categories: Categories
       categories-help: Organise products for browsing. Click a caret to fold a category.

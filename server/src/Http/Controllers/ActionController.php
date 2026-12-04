@@ -38,10 +38,11 @@ class ActionController extends Controller
 
         // default metrics
         $metrics = [
-            'orders_count'    => 0,
-            'customers_count' => 0,
-            'stores_count'    => 0,
-            'earnings_sum'    => 0,
+            'orders_count'     => 0,
+            'dispatched_count' => 0,
+            'customers_count'  => 0,
+            'stores_count'     => 0,
+            'earnings_sum'     => 0,
         ];
 
         // get the current active store
@@ -64,6 +65,16 @@ class ActionController extends Controller
         ])
             ->where('meta->storefront_id', $store->public_id)
             ->whereNotIn('status', ['canceled'])
+            ->whereBetween('created_at', [$start, $end])->count();
+
+        // - of those, the orders handed to Fleet-Ops (dispatched)
+        $metrics['dispatched_count'] = Order::where([
+            'company_uuid' => session('company'),
+            'type'         => 'storefront',
+        ])
+            ->where('meta->storefront_id', $store->public_id)
+            ->whereNotIn('status', ['canceled'])
+            ->where('dispatched', true)
             ->whereBetween('created_at', [$start, $end])->count();
 
         // - customers count -- change to where has orders where meta->storefront_id === store

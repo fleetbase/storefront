@@ -61,10 +61,11 @@ test('action controller returns stable default metrics without an active store',
 
     expect($response->getStatusCode())->toBe(200)
         ->and($response->getData(true))->toBe([
-            'orders_count'    => 0,
-            'customers_count' => 0,
-            'stores_count'    => 0,
-            'earnings_sum'    => 0,
+            'orders_count'     => 0,
+            'dispatched_count' => 0,
+            'customers_count'  => 0,
+            'stores_count'     => 0,
+            'earnings_sum'     => 0,
         ]);
 });
 
@@ -116,10 +117,11 @@ test('action controller counts company stores and rejects an unknown notificatio
 
     expect($count->getData(true))->toBe(['storeCount' => 2])
         ->and($missingMetrics->getData(true))->toBe([
-            'orders_count'    => 0,
-            'customers_count' => 0,
-            'stores_count'    => 0,
-            'earnings_sum'    => 0,
+            'orders_count'     => 0,
+            'dispatched_count' => 0,
+            'customers_count'  => 0,
+            'stores_count'     => 0,
+            'earnings_sum'     => 0,
         ])
         ->and($notFound->getStatusCode())->toBe(404)
         ->and($notFound->getData(true))->toBe(['error' => 'Store not found']);
@@ -154,6 +156,7 @@ test('action controller reports scoped order customer store and earnings metrics
         $table->string('type')->nullable();
         $table->string('status')->nullable();
         $table->string('transaction_uuid')->nullable();
+        $table->boolean('dispatched')->default(false);
         $table->text('meta')->nullable();
         $table->timestamps();
         $table->timestamp('deleted_at')->nullable();
@@ -182,6 +185,7 @@ test('action controller reports scoped order customer store and earnings metrics
             'transaction_uuid' => null,
             'type'             => 'storefront',
             'status'           => 'completed',
+            'dispatched'       => false,
             'meta'             => json_encode(['storefront_id' => 'store_public', 'total' => 1250]),
             'created_at'       => '2026-07-15 12:00:00',
             'updated_at'       => '2026-07-15 12:00:00',
@@ -193,6 +197,7 @@ test('action controller reports scoped order customer store and earnings metrics
             'transaction_uuid' => null,
             'type'             => 'storefront',
             'status'           => 'canceled',
+            'dispatched'       => false,
             'meta'             => json_encode(['storefront_id' => 'store_public', 'total' => 500]),
             'created_at'       => '2026-07-16 12:00:00',
             'updated_at'       => '2026-07-16 12:00:00',
@@ -203,6 +208,7 @@ test('action controller reports scoped order customer store and earnings metrics
             'customer_uuid'    => 'customer_uuid',
             'type'             => 'storefront',
             'status'           => 'dispatched',
+            'dispatched'       => true,
             'transaction_uuid' => 'transaction_late',
             'meta'             => json_encode(['storefront_id' => 'store_public']),
             'created_at'       => '2026-07-31 23:59:59',
@@ -223,11 +229,12 @@ test('action controller reports scoped order customer store and earnings metrics
     ]));
 
     expect($response->getData(true))->toBe([
-        'orders_count'    => 2,
-        'customers_count' => 1,
-        'stores_count'    => 2,
-        'earnings_sum'    => 2000,
-        'currency'        => 'USD',
+        'orders_count'     => 2,
+        'dispatched_count' => 1,
+        'customers_count'  => 1,
+        'stores_count'     => 2,
+        'earnings_sum'     => 2000,
+        'currency'         => 'USD',
     ]);
 });
 

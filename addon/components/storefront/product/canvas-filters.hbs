@@ -1,0 +1,65 @@
+<aside class="storefront-canvas-filters fb-chrome-surface" aria-label={{t "storefront.products.canvas.filters"}} data-test-canvas-filters ...attributes>
+    <div class="storefront-canvas-filters__head">
+        <strong>{{t "storefront.products.canvas.filters"}}</strong>
+        {{#if this.hasFilters}}
+            <button type="button" class="storefront-canvas-filters__clear" {{on "click" @onViewAll}} data-test-canvas-filters-clear>{{t "storefront.products.canvas.clear"}}</button>
+        {{/if}}
+    </div>
+
+    <div class="storefront-canvas-filters__scroll">
+        <section class="storefront-canvas-filters__group">
+            <span class="storefront-canvas-filters__label">{{t "storefront.common.category"}}</span>
+            {{#each this.rows key="id" as |row|}}
+                <label class="storefront-canvas-filters__check storefront-canvas-filters__check--depth-{{row.depth}} {{if row.isActive 'is-active'}}" data-test-canvas-category={{row.id}}>
+                    <input type="checkbox" checked={{row.isActive}} {{on "change" (fn this.toggleCategory row)}} />
+                    <span class="storefront-canvas-filters__name">{{row.name}}</span>
+                    <span class="storefront-canvas-filters__count">{{row.count}}</span>
+                </label>
+            {{else}}
+                <span class="storefront-canvas-filters__empty">{{t "storefront.products.sidebar.no-categories"}}</span>
+            {{/each}}
+        </section>
+
+        <section class="storefront-canvas-filters__group">
+            <span class="storefront-canvas-filters__label">{{t "storefront.common.status"}}</span>
+            <div class="storefront-canvas-filters__chips">
+                {{#each @statusTabs as |tab|}}
+                    <button
+                        type="button"
+                        class="storefront-canvas-filters__chip {{if tab.isActive 'is-active'}}"
+                        aria-pressed={{if tab.isActive "true" "false"}}
+                        data-test-canvas-status={{tab.id}}
+                        {{on "click" (fn @onSelectStatus tab)}}
+                    >{{tab.label}}{{#if tab.count}} · {{tab.count}}{{/if}}</button>
+                {{/each}}
+            </div>
+        </section>
+
+        <section class="storefront-canvas-filters__group">
+            <span class="storefront-canvas-filters__label">{{t "storefront.products.canvas.stock"}}</span>
+            <div class="storefront-canvas-filters__chips">
+                {{#each this.stockChips as |chip|}}
+                    <button
+                        type="button"
+                        class="storefront-canvas-filters__chip {{if chip.isActive 'is-active'}}"
+                        aria-pressed={{if chip.isActive "true" "false"}}
+                        data-test-canvas-stock={{or chip.id "any"}}
+                        {{on "click" (fn this.selectStock chip)}}
+                    >{{chip.label}}</button>
+                {{/each}}
+            </div>
+        </section>
+    </div>
+
+    {{#if this.loadToday.last.value}}
+        <div class="storefront-canvas-filters__today" data-test-canvas-today>
+            <strong>{{t "storefront.products.canvas.today-at" store=(or this.storeName (t "storefront.common.store"))}}</strong>
+            <span>{{t "storefront.products.canvas.today-orders" orders=(or this.loadToday.last.value.orders_count 0) dispatched=(or this.loadToday.last.value.dispatched_count 0)}}</span>
+            {{#if this.canOpenOrders}}
+                <button type="button" class="storefront-canvas-filters__today-link" {{on "click" this.openOrders}} data-test-canvas-open-orders>{{t
+                        "storefront.products.canvas.open-orders"
+                    }}</button>
+            {{/if}}
+        </div>
+    {{/if}}
+</aside>

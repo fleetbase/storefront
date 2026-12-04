@@ -8,6 +8,7 @@ import { dasherize } from '@ember/string';
 import { isBlank } from '@ember/utils';
 import { timeout, task } from 'ember-concurrency';
 import { categoryAndDescendantIds, categoryPath } from '../../utils/category-tree';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 export default class ProductsIndexController extends BaseController {
     @controller('products.index.index') productsIndexIndexController;
@@ -20,6 +21,7 @@ export default class ProductsIndexController extends BaseController {
     @service hostRouter;
     @service storefront;
     @service intl;
+    @service abilities;
 
     /**
      * the current storefront store session.
@@ -118,6 +120,52 @@ export default class ProductsIndexController extends BaseController {
         const active = this.sortOptions.find((option) => option.isActive) ?? this.sortOptions[0];
 
         return this.intl.t('storefront.products.sort.label', { sort: active.label });
+    }
+
+    /** S3: on the canvas the page has a pill, a filter panel and a card instead of its header and sidebar. */
+    get isCanvas() {
+        return shellState.isCanvas;
+    }
+
+    /** The pill's views: Grid, and the list as "Table" with the product count. */
+    get canvasViews() {
+        return [
+            { id: 'grid', label: this.intl.t('storefront.products.index.view-grid') },
+            { id: 'list', label: this.intl.t('storefront.products.canvas.view-table'), count: this.summary?.total },
+        ];
+    }
+
+    /** The products in view: the open category and those under it, else the store's. */
+    get productCount() {
+        if (this.category) {
+            const ids = categoryAndDescendantIds(this.productCategories, this.category);
+            return [...ids].reduce((sum, id) => sum + Number(this.categoryCounts[id] ?? 0), 0);
+        }
+
+        return this.summary?.total ?? 0;
+    }
+
+    get canvasSortItems() {
+        return this.sortOptions.map((option) => ({ label: option.label, checked: option.isActive, action: () => this.setSort(option.value) }));
+    }
+
+    /** What the classic header's buttons did: add-ons, import, and the open category's edit and delete. */
+    get canvasMoreItems() {
+        const can = (permission) => this.abilities.can(permission);
+        const items = [
+            { label: this.intl.t('storefront.products.index.manage-addons'), action: this.manageAddons, disabled: !can('storefront list product-addon') },
+            { label: this.intl.t('storefront.common.import'), action: this.importProducts, disabled: !can('storefront import product') },
+        ];
+
+        if (this.category) {
+            const controller = this.activeProductsController;
+            items.push(
+                { label: this.intl.t('storefront.products.index.edit-category'), action: () => controller.editCategory(this.category), disabled: !can('storefront update product-category') },
+                { label: this.intl.t('storefront.products.index.delete-category'), action: () => controller.deleteCategory(), disabled: !can('storefront delete product-category') }
+            );
+        }
+
+        return items;
     }
 
     @action setSort(value) {

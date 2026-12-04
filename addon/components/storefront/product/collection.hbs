@@ -1,5 +1,5 @@
-<div class="storefront-product-workspace has-floating-pagination" data-test-storefront-product-collection>
-    <div class="storefront-product-collection {{unless this.hasProducts 'is-empty'}} {{if this.isListView "is-list"}}">
+<div class="storefront-product-workspace {{unless this.isCanvas 'has-floating-pagination'}}" data-test-storefront-product-collection>
+    <div class="storefront-product-collection {{unless this.hasProducts 'is-empty'}} {{if this.isListView 'is-list'}} {{if this.isCompact 'is-compact'}}">
         {{#if this.hasProducts}}
             {{#if this.isListView}}
                 <table class="storefront-products-table {{unless @onToggleSelect 'has-no-check'}}" data-test-products-table>
@@ -38,6 +38,7 @@
                         @product={{product}}
                         @editRoute={{@editRoute}}
                         @viewMode={{@viewMode}}
+                        @compact={{this.isCompact}}
                         @onDelete={{@onDeleteProduct}}
                         @isSelected={{this.isSelected product}}
                         @onToggleSelect={{@onToggleSelect}}
@@ -53,7 +54,12 @@
         {{/if}}
     </div>
 
-    <div class="floating-pagination">
-        <Pagination @meta={{@products.meta}} @currentPage={{@page}} @onPageChange={{@onPageChange}} />
-    </div>
+    {{#if this.isCanvas}}
+        {{! On the canvas the taskbar's pager pages the products. }}
+        <Taskbar::PagerSource @meta={{@products.meta}} @onPageChange={{@onPageChange}} />
+    {{else}}
+        <div class="floating-pagination">
+            <Pagination @meta={{@products.meta}} @currentPage={{@page}} @onPageChange={{@onPageChange}} />
+        </div>
+    {{/if}}
 </div>

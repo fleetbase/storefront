@@ -119,7 +119,33 @@ export default class StorefrontProductCardComponent extends Component {
     /** "Only N left" when the product tracks stock and a location is at its low threshold. */
     get lowStockCount() {
         const inventory = this.args.product?.inventory;
-        return inventory?.tracked && inventory.low && !this.isOutOfStock ? inventory.available_total : null;
+        return inventory?.tracked && inventory.low && !this.isOutOfStock ? (inventory.available_total ?? 0) : null;
+    }
+
+    /**
+     * The compact card's stock pill (S3): out of stock, "N left" when low, "N in stock"
+     * when tracked, and "In stock" otherwise; a draft says so instead.
+     */
+    get stockPill() {
+        const inventory = this.args.product?.inventory;
+
+        if (this.isDraft) {
+            return { tone: 'muted', label: this.intl.t('storefront.products.statuses.draft') };
+        }
+
+        if (this.isOutOfStock) {
+            return { tone: 'danger', label: this.intl.t('storefront.products.canvas.out-of-stock') };
+        }
+
+        if (this.lowStockCount !== null) {
+            return { tone: 'warning', label: this.intl.t('storefront.products.canvas.left', { count: this.lowStockCount }) };
+        }
+
+        if (inventory?.tracked) {
+            return { tone: 'success', label: this.intl.t('storefront.products.canvas.in-stock-count', { count: inventory.available_total ?? 0 }) };
+        }
+
+        return { tone: 'success', label: this.intl.t('storefront.products.canvas.in-stock') };
     }
 
     @action toggleSelect() {
