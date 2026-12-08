@@ -1,4 +1,4 @@
-> v0.5.1 ~ "Push apps"
+> v0.5.2 ~ "Push apps"
 
 ---
 ## Highlights
