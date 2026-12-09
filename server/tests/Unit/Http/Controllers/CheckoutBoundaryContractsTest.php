@@ -839,6 +839,15 @@ function createCheckoutCaptureExecutionSchema(): void
         $table->timestamps();
         $table->softDeletes();
     });
+    // Fleet-Ops' order resource lists an order's delivery attempts (fleetops-api 0.7.4).
+    $schema->dropIfExists('delivery_attempts');
+    $schema->create('delivery_attempts', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('order_uuid')->nullable();
+        $table->timestamps();
+        $table->softDeletes();
+    });
     $schema->create('places', function ($table) {
         $table->increments('id');
         $table->string('uuid')->nullable();
