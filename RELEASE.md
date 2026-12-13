@@ -1,14 +1,14 @@
-> v0.5.0 ~ "Laravel 12 and core-api 2.0"
+> v0.5.1 ~ "An APNs dependency chain Composer accepts again"
 
 ---
 ## Highlights
 
-- **Laravel 12.** The server package now runs on Laravel 12 with Carbon 3 and requires `fleetbase/core-api` ^2.0. It installs into the Laravel 12 Fleetbase API (fleetbase/fleetbase v0.8.0); Laravel 10 installs stay on the v0.4.31 line.
-- **No security advisory exceptions.** `composer audit` reports no advisories on the Laravel 12 dependency set, so the Composer advisory workarounds are gone.
+- **`laravel-notification-channels/apn` 6.2 and later is accepted.** The requirement is now `^5.5|^6.2`. Since 2026-12-04 Composer refuses every 3.x release of `web-token/jwt-library` on security advisories, and apn 5.5 can only reach that line. apn 6.2+ reaches a patched jwt-library 4. Version 0.5.0 required `^5.5` alone, which held a whole Fleetbase install on the refused chain.
+- **No code change.** Apple pushes still go through `edamov/pushok`, whose API is the same in the versions either range installs.
 
 ---
 ## Upgrading
 
-- **Requires fleetbase/core-api v2.0.0** (Laravel 12, PHP 8.2 or later). Upgrade the API to fleetbase/fleetbase v0.8.0 first, then this extension.
-- **Requires** `fleetbase/fleetops-api` ^0.7.0. Install those Laravel 12 releases first.
-- Run `php artisan migrate` after upgrading.
+- **PHP 8.4 is needed to get the fixed chain.** apn 6.2+ requires PHP `^8.4`. On PHP 8.2 or 8.3 Composer can still only pick apn 5.5, which it refuses on the advisories.
+- Upgrade `fleetbase/core-api` to v2.0.7 alongside this release; it accepts the same range.
+- No migrations.

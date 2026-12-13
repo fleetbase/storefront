@@ -1072,6 +1072,7 @@ test('authenticated customer order endpoints distinguish missing and unauthorize
         $table->string('uuid')->nullable();
         $table->string('payload_uuid')->nullable();
         $table->string('place_uuid')->nullable();
+        $table->integer('order')->default(0);
         $table->timestamp('deleted_at')->nullable();
     });
     $schema->create('checkouts', function ($table) {

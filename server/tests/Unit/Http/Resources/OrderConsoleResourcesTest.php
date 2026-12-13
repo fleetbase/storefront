@@ -68,6 +68,7 @@ test('the console order resource adds what a dispatcher needs; the public one do
     $order->setRelation('trackingStatuses', collect());
     $order->setRelation('comments', collect());
     $order->setRelation('files', collect());
+    $order->setRelation('deliveryAttempts', collect());
     $order->setRelation('customFieldValues', collect());
 
     $internalRequest = orderConsoleResourceRequest('int/v1/storefront/orders/order_console');
