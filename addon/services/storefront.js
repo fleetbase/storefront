@@ -46,6 +46,9 @@ export default class StorefrontService extends Service.extend(Evented) {
     @tracked createdStores = [];
     @tracked createdNetworks = [];
 
+    /** Whether a page shows its records on the canvas backdrop map (the trucks' map view), so it claims no window. */
+    @tracked showsBackdropMap = false;
+
     get hostRouter() {
         const owner = getOwner(this);
 

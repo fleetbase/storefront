@@ -10,6 +10,14 @@ export default class NetworksIndexNetworkTrucksController extends FoodTrucksInde
     queryParams = [{ query: 't_query' }];
     @tracked network;
 
+    get subtitleKey() {
+        return 'storefront.trucks.network.subtitle';
+    }
+
+    get emptyStateKey() {
+        return 'storefront.networks.index.network.trucks.empty-state';
+    }
+
     get newTruckAttributes() {
         return { network_uuid: this.network?.id, status: 'active' };
     }

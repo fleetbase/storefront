@@ -1,38 +1,115 @@
-<Storefront::PageHeader @title={{t "storefront.common.food-trucks"}} @subtitle={{t "storefront.trucks.index.subtitle"}} @searchQuery={{this.query}} @onSearch={{perform this.search}} @searchPlaceholder={{t "storefront.trucks.index.search"}} data-test-trucks-header>
-    <Button @size="sm" @icon="map" @text={{t "storefront.trucks.index.map"}} class={{if this.isMapView "storefront-filter-button is-active" "storefront-filter-button"}} @onClick={{this.toggleMapView}} data-test-trucks-map />
-    <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.trucks.index.new-truck"}} @onClick={{this.createFoodTruck}} @permission="storefront create food-truck" data-test-trucks-new />
-</Storefront::PageHeader>
-
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="storefront-status-tabs px-5 pt-4" role="tablist" data-test-truck-status-tabs>
-        {{#each this.statusTabs as |tab|}}
-            <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
-                <span>{{tab.label}}</span>
-                <span class="storefront-status-tab__count">{{tab.count}}</span>
-            </button>
-        {{/each}}
+{{#if this.isCanvasMap}}
+    {{! Map view on the canvas (S1): the trucks are on the backdrop map; the page is a floating panel over it. }}
+    <Storefront::ViewToggle @page={{true}} @options={{this.views}} @value={{this.view}} @onChange={{this.setView}} @label={{t "storefront.trucks.index.view"}} data-test-trucks-view-toggle />
+    <Storefront::Truck::MapLayer @trucks={{this.mappableTrucks}} @onSelect={{this.editFoodTruck}} @onOpenVehicle={{this.openVehicle}} />
+    <div class="storefront-trucks-map-chrome fb-canvas-passthrough" data-test-trucks-map-view>
+        <section class="storefront-trucks-map-panel fb-chrome-surface" aria-label={{t "storefront.common.food-trucks"}}>
+            <header class="storefront-trucks-map-panel__head">
+                <h2 class="storefront-trucks-map-panel__title">{{t "storefront.common.food-trucks"}}</h2>
+                <span class="storefront-trucks-map-panel__count">{{this.visibleTrucks.length}}</span>
+                <Button @type="primary" @size="xs" @icon="plus" @text={{t "storefront.trucks.index.new-truck"}} @onClick={{this.createFoodTruck}} @permission="storefront create food-truck" data-test-trucks-new />
+            </header>
+            <label class="storefront-trucks-map-panel__search">
+                <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+                <Input @type="text" @value={{this.query}} placeholder={{t "storefront.trucks.index.search"}} aria-label={{t "storefront.trucks.index.search"}} {{on "input" (perform this.search)}} />
+            </label>
+            <div class="storefront-status-tabs" role="tablist" data-test-truck-status-tabs>
+                {{#each this.statusTabs as |tab|}}
+                    <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
+                        <span>{{tab.label}}</span>
+                        <span class="storefront-status-tab__count">{{tab.count}}</span>
+                    </button>
+                {{/each}}
+            </div>
+            <ul class="storefront-trucks-map-panel__list">
+                {{#each this.visibleTrucks as |truck|}}
+                    <li>
+                        <button type="button" class="storefront-trucks-map-panel__row" {{on "click" (fn this.editFoodTruck truck)}} data-test-trucks-map-row>
+                            <Storefront::Truck::MapCard @truck={{truck}} @variant="row" />
+                        </button>
+                    </li>
+                {{else}}
+                    <li class="storefront-trucks-map-panel__empty">{{t this.emptyStateKey}}</li>
+                {{/each}}
+            </ul>
+            <p class="storefront-trucks-map-panel__note">{{t "storefront.trucks.index.map-note" count=this.mappableTrucks.length total=this.visibleTrucks.length}}</p>
+        </section>
     </div>
-    {{#if this.isMapView}}
-        <div class="storefront-page storefront-truck-map-page" data-test-trucks-map-view>
-            <Storefront::Truck::Map @trucks={{this.mappableTrucks}} @onSelect={{this.editFoodTruck}} @height="100%" class="storefront-truck-map--page" />
-            <p class="storefront-table-card__note">{{t "storefront.trucks.index.map-note" count=this.mappableTrucks.length total=this.visibleTrucks.length}}</p>
-        </div>
-    {{else}}
-        <Layout::Resource::CardsGrid
-            @resource="truck"
-            @data={{this.visibleTrucks}}
-            @columns="4"
-            @containerClass="p-5"
-            @emptyStateText={{t "storefront.trucks.index.empty-state"}}
-            @createButtonText={{t "storefront.trucks.index.new-truck"}}
-            @onCreateNew={{this.createFoodTruck}}
-            class="h-full"
-            as |Item|
-        >
-            <Storefront::Truck::Card @truck={{Item.model}} @onOpen={{this.editFoodTruck}} @onEdit={{this.editFoodTruck}} @onAssignCatalogs={{this.assignCatalogs}} @onOpenVehicle={{this.openVehicle}} @onDelete={{this.deleteFoodTruck}} />
-        </Layout::Resource::CardsGrid>
-    {{/if}}
-</Layout::Section::Body>
+{{else}}
+    <Storefront::PageHeader @title={{t "storefront.common.food-trucks"}} @subtitle={{t this.subtitleKey}} @searchQuery={{this.query}} @onSearch={{perform this.search}} @searchPlaceholder={{t "storefront.trucks.index.search"}} data-test-trucks-header>
+        <Storefront::ViewToggle @page={{true}} @options={{this.views}} @value={{this.view}} @onChange={{this.setView}} @label={{t "storefront.trucks.index.view"}} data-test-trucks-view-toggle />
+        <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.trucks.index.new-truck"}} @onClick={{this.createFoodTruck}} @permission="storefront create food-truck" data-test-trucks-new />
+    </Storefront::PageHeader>
+
+    <Layout::Section::Body class="overflow-y-scroll-i h-full">
+        {{#if this.isMapView}}
+            {{! The classic console has no backdrop: the map sits in the page. }}
+            <div class="storefront-status-tabs px-5 pt-4" role="tablist" data-test-truck-status-tabs>
+                {{#each this.statusTabs as |tab|}}
+                    <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
+                        <span>{{tab.label}}</span>
+                        <span class="storefront-status-tab__count">{{tab.count}}</span>
+                    </button>
+                {{/each}}
+            </div>
+            <div class="storefront-page storefront-truck-map-page" data-test-trucks-map-view>
+                <Storefront::Truck::Map @trucks={{this.mappableTrucks}} @onSelect={{this.editFoodTruck}} @height="100%" class="storefront-truck-map--page" />
+                <p class="storefront-table-card__note">{{t "storefront.trucks.index.map-note" count=this.mappableTrucks.length total=this.visibleTrucks.length}}</p>
+            </div>
+        {{else if this.isGridView}}
+            <div class="storefront-status-tabs px-5 pt-4" role="tablist" data-test-truck-status-tabs>
+                {{#each this.statusTabs as |tab|}}
+                    <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
+                        <span>{{tab.label}}</span>
+                        <span class="storefront-status-tab__count">{{tab.count}}</span>
+                    </button>
+                {{/each}}
+            </div>
+            <Layout::Resource::CardsGrid
+                @resource="truck"
+                @data={{this.visibleTrucks}}
+                @columns="4"
+                @containerClass="p-5"
+                @emptyStateText={{t this.emptyStateKey}}
+                @createButtonText={{t "storefront.trucks.index.new-truck"}}
+                @onCreateNew={{this.createFoodTruck}}
+                class="h-full"
+                as |Item|
+            >
+                <Storefront::Truck::Card @truck={{Item.model}} @onOpen={{this.editFoodTruck}} @onEdit={{this.editFoodTruck}} @onAssignCatalogs={{this.assignCatalogs}} @onOpenVehicle={{this.openVehicle}} @onDelete={{this.deleteFoodTruck}} />
+            </Layout::Resource::CardsGrid>
+        {{else}}
+            <div class="storefront-table-card" data-test-trucks-table-card>
+                <div class="storefront-table-card__toolbar">
+                    <div class="storefront-status-tabs" role="tablist" data-test-truck-status-tabs>
+                        {{#each this.statusTabs as |tab|}}
+                            <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
+                                <span>{{tab.label}}</span>
+                                <span class="storefront-status-tab__count">{{tab.count}}</span>
+                            </button>
+                        {{/each}}
+                    </div>
+                </div>
+                {{#if this.visibleTrucks.length}}
+                    <Table @wrapperClass="storefront-table-card__table" @rows={{this.visibleTrucks}} @columns={{this.registeredColumns}} @onSetup={{fn (mut this.table)}} @tfoot={{false}} />
+                {{else if this.trucks.length}}
+                    <div class="px-4 py-3">
+                        <div class="storefront-panel-sections__empty" data-test-trucks-filter-empty>{{t "storefront.trucks.index.none-with-status" status=this.activeStatusLabel}}</div>
+                    </div>
+                {{else}}
+                    <div class="flex flex-col items-center justify-center px-4 py-12 text-center" data-test-trucks-empty>
+                        <div class="flex items-center justify-center w-12 h-12 mb-4 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                            <FaIcon @icon="truck" @size="lg" />
+                        </div>
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{t "storefront.trucks.index.empty-title"}}</h3>
+                        <p class="max-w-md mt-2 mb-4 text-sm text-gray-500 dark:text-gray-400">{{t this.emptyStateKey}}</p>
+                        <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.trucks.index.new-truck"}} @onClick={{this.createFoodTruck}} @permission="storefront create food-truck" />
+                    </div>
+                {{/if}}
+            </div>
+        {{/if}}
+    </Layout::Section::Body>
+{{/if}}
 
 {{#if this.activeTruck}}
     <Storefront::Truck::Panel @truck={{this.activeTruck}} @tab={{this.panelTab}} @catalogs={{this.catalogs}} @onClose={{this.closeTruckPanel}} @onSaved={{this.onTruckSaved}} @onDelete={{this.deleteFoodTruck}} @onViewOrder={{this.viewOrder}} />

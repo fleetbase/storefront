@@ -47,7 +47,7 @@
                         </button>
                     {{/each}}
                 </div>
-                <Storefront::ViewToggle @options={{array (hash id="grouped" label=(t "storefront.networks.orders.group-by-checkout")) (hash id="flat" label=(t "storefront.networks.orders.flat"))}} @value={{if this.isGrouped "grouped" "flat"}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} />
+                <Storefront::ViewToggle @options={{array (hash id="grouped" label=(t "storefront.networks.orders.group-by-checkout")) (hash id="flat" label=(t "storefront.networks.orders.flat"))}} @value={{if this.isGrouped "grouped" "flat"}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} @page={{true}} />
             </div>
             <Table @wrapperClass="storefront-table-card__table storefront-network-orders-table" @rows={{this.rows}} @columns={{this.registeredColumns}} @onSetup={{fn (mut this.table)}} @tfoot={{false}} />
             <div class="storefront-table-card__footer">

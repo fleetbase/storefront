@@ -14376,3 +14376,312 @@ body[data-theme='dark'] .fb-dashboard-canvas .storefront-kpi-value {
 .fb-dashboard-canvas .grid-stack-item-content:has(.storefront-kpi-tile:hover) {
     transform: translateY(-1px);
 }
+
+/* ── Food trucks on the canvas backdrop map (S1) ─────────────────────────
+   The trucks pages register a backdrop; the map view puts its trucks on it and floats its
+   list in a panel at the left, as Fleet-Ops' map pages. The dot grid covers the map while
+   the page shows a list. */
+.storefront-truck-backdrop {
+    position: absolute;
+    inset: 0;
+}
+
+.storefront-truck-backdrop__map {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-color: var(--fb-canvas-bg);
+    visibility: hidden;
+}
+
+.storefront-truck-backdrop.is-showing .storefront-truck-backdrop__map {
+    visibility: visible;
+}
+
+.storefront-truck-backdrop .fb-canvas-dot-grid {
+    z-index: 1;
+}
+
+.storefront-truck-backdrop__unavailable {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+    color: var(--fb-muted);
+    font-size: 13px;
+}
+
+.storefront-truck-backdrop .leaflet-control-zoom {
+    margin: 0 16px calc(var(--fb-inset-bottom, 72px) + 16px) 0;
+    border: 1px solid var(--fb-chrome-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+.leaflet-marker-icon.storefront-truck-marker {
+    filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 35%));
+}
+
+/* Hover card and popover: the canvas' surface, not Leaflet's white boxes. */
+.leaflet-tooltip.storefront-truck-map-tooltip,
+.storefront-truck-map-popover .leaflet-popup-content-wrapper {
+    padding: 0;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+    color: var(--fb-text);
+}
+
+.leaflet-tooltip.storefront-truck-map-tooltip::before {
+    display: none;
+}
+
+.storefront-truck-map-popover .leaflet-popup-content {
+    width: auto !important;
+    margin: 0;
+    line-height: normal;
+}
+
+.storefront-truck-map-popover .leaflet-popup-tip {
+    border: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+    box-shadow: none;
+}
+
+.storefront-truck-map-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 272px;
+    padding: 14px;
+    font-size: 12px;
+    white-space: normal;
+}
+
+.storefront-truck-map-card.is-tooltip {
+    width: 248px;
+}
+
+/* A row of the map page's list: the vehicle over its presence, which lines up with the name. */
+.storefront-truck-map-card.is-row {
+    gap: 6px;
+    width: 100%;
+    padding: 8px 10px;
+}
+
+.storefront-truck-map-card.is-row .storefront-truck-map-card__presence {
+    padding-left: 38px;
+}
+
+.storefront-truck-map-card__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.storefront-truck-map-card__avatar {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
+.storefront-truck-map-card.is-row .storefront-truck-map-card__avatar {
+    width: 28px;
+    height: 28px;
+}
+
+.storefront-truck-map-card__identity {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.storefront-truck-map-card__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.storefront-truck-map-card__dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background-color: #ef4444;
+}
+
+.storefront-truck-map-card__dot.is-online {
+    background-color: #22c55e;
+}
+
+.storefront-truck-map-card__sub {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-truck-map-card__presence {
+    display: flex;
+    flex: none;
+}
+
+.storefront-truck-map-card__facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.storefront-truck-map-card__facts .is-wide {
+    grid-column: 1 / -1;
+}
+
+.storefront-truck-map-card__facts dt {
+    color: var(--fb-muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.storefront-truck-map-card__facts dd {
+    margin: 2px 0 0;
+    color: var(--fb-text);
+    font-size: 12px;
+}
+
+.storefront-truck-map-card__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+/* The page over the map: only its panel takes the pointer. */
+.storefront-trucks-map-chrome {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.storefront-trucks-map-panel {
+    position: absolute;
+    top: 16px;
+    bottom: 16px;
+    left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 320px;
+    max-height: calc(100% - 32px);
+    height: fit-content;
+    padding: 14px;
+    border-radius: 16px;
+    font-size: 13px;
+    pointer-events: auto;
+}
+
+.storefront-trucks-map-panel__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.storefront-trucks-map-panel__title {
+    color: var(--fb-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.storefront-trucks-map-panel__count {
+    padding: 0 7px;
+    border-radius: 9999px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.storefront-trucks-map-panel__head > :last-child {
+    margin-left: auto;
+}
+
+.storefront-trucks-map-panel__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+    background-color: var(--fb-surface);
+    color: var(--fb-muted);
+}
+
+.storefront-trucks-map-panel__search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13px;
+    box-shadow: none;
+}
+
+.storefront-trucks-map-panel__search input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.storefront-trucks-map-panel__list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+    margin: 0 -4px;
+    padding: 0 4px;
+    overflow-y: auto;
+}
+
+.storefront-trucks-map-panel__row {
+    display: block;
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    text-align: left;
+}
+
+.storefront-trucks-map-panel__row:hover,
+.storefront-trucks-map-panel__row:focus-visible {
+    border-color: var(--fb-border);
+    background-color: var(--fb-subtle);
+    outline: none;
+}
+
+.storefront-trucks-map-panel__empty,
+.storefront-trucks-map-panel__note {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.storefront-trucks-map-panel__empty {
+    padding: 16px 4px;
+    text-align: center;
+}

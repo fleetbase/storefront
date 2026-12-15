@@ -22,7 +22,7 @@
     </div>
     <div class="storefront-page-header__actions">
         {{#if @onSearch}}
-            <Input @type="text" @value={{@searchQuery}} aria-label={{t "common.search-input"}} placeholder={{or @searchPlaceholder (t "common.search")}} class="w-64 form-input form-input-sm storefront-page-header__search" {{on "input" @onSearch}} />
+            <Input @type="text" @value={{@searchQuery}} aria-label={{or @searchPlaceholder (t "common.search")}} placeholder={{or @searchPlaceholder (t "common.search")}} class="w-64 form-input form-input-sm storefront-page-header__search" {{on "input" @onSearch}} />
         {{/if}}
         {{yield}}
     </div>

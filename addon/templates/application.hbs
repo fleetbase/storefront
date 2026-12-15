@@ -32,9 +32,10 @@
     </EmberWormhole>
 {{/if}}
 
-<Layout::Section::Container>
+{{! A page showing its map on the backdrop (the trucks' map view) passes the pointer to the map around its panels. }}
+<Layout::Section::Container class={{if this.storefront.showsBackdropMap "fb-canvas-passthrough"}}>
     {{! On the canvas every Storefront page is a window except the dashboard, which sits on the canvas with its view pill. }}
-    <div class="storefront-window-page" {{window-claim this.claimsWindow}}>
+    <div class="storefront-window-page {{if this.storefront.showsBackdropMap 'fb-canvas-passthrough'}}" {{window-claim this.claimsWindow}}>
         {{outlet}}
     </div>
 </Layout::Section::Container>

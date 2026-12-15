@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { get } from '@ember/object';
 import { resolveResourceImage, getPlaceholderImage } from '@fleetbase/fleetops-data/utils/placeholder-images';
 import { catalogServingNow } from './panel';
+import truckPresence from '../../../utils/truck-presence';
 
 /**
  * A truck (the `food-truck` resource) on the shared card anatomy: the vehicle
@@ -80,20 +81,6 @@ export default class StorefrontTruckCardComponent extends Component {
 
     /** What the store needs to know at a glance: serving which catalog, active with nothing to sell, or inactive. */
     get presence() {
-        if (!this.isActive) {
-            return { status: 'inactive', labelKey: 'storefront.trucks.card.inactive' };
-        }
-
-        if (this.catalogs.length === 0) {
-            return { status: 'warning', labelKey: 'storefront.trucks.card.no-catalog' };
-        }
-
-        const serving = this.servingCatalogs;
-
-        if (serving.length === 0) {
-            return { status: 'warning', labelKey: 'storefront.trucks.card.no-catalog-in-hours' };
-        }
-
-        return { status: 'online', labelKey: 'storefront.trucks.card.serving', catalog: get(serving[0], 'name') };
+        return truckPresence(this.truck);
     }
 }

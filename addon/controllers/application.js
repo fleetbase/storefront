@@ -112,9 +112,9 @@ export default class ApplicationController extends Controller {
         this.#removeScope?.();
     }
 
-    /** Every page but the dashboard is a window on the canvas. */
+    /** Every page but the dashboard is a window on the canvas, and a page showing its map on the backdrop (the trucks' map view). */
     get claimsWindow() {
-        return this.hostRouter.currentRouteName !== 'console.storefront.home';
+        return this.hostRouter.currentRouteName !== 'console.storefront.home' && !this.storefront.showsBackdropMap;
     }
 
     /** `{ label, menu }` naming the store or network the pages show, with the others to switch to. */

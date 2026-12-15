@@ -1,5 +1,11 @@
 import { Widget, ExtensionComponent } from '@fleetbase/ember-core/contracts';
 
+/** Name of the backdrop the trucks pages show their map on. */
+export const STOREFRONT_TRUCKS_BACKDROP = 'storefront:trucks-map';
+
+/** The trucks pages: the store's and a network's. */
+export const STOREFRONT_TRUCKS_BACKDROP_ROUTES = ['console.storefront.food-trucks', 'console.storefront.networks.index.network.trucks'];
+
 function createStorefrontKeyMetricsWidget() {
     return new Widget({
         id: 'storefront-key-metrics-widget',
@@ -292,6 +298,14 @@ export default {
         const registryService = universe.getService('registry');
         const widgetService = universe.getService('widget');
         const intlService = app.lookup('service:intl');
+
+        // The trucks pages' map view puts its trucks on this backdrop (Storefront::Truck::BackdropMap).
+        if (typeof universe?.registerBackdrop === 'function') {
+            universe.registerBackdrop(STOREFRONT_TRUCKS_BACKDROP, new ExtensionComponent('@fleetbase/storefront-engine', 'storefront/truck/backdrop-map'), {
+                routes: STOREFRONT_TRUCKS_BACKDROP_ROUTES,
+                keepAlive: false,
+            });
+        }
 
         // The store's pages for the canvas dock flyout, in collapsible sections like Fleet-Ops'.
         registerStorefrontPages(registryService, (key) => intlService?.t(key), { apiHost: app.lookup('service:fetch')?.host });

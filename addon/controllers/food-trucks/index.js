@@ -1,12 +1,12 @@
-import Controller from '@ember/controller';
-import { tracked } from '@glimmer/tracking';
+import BaseController from '@fleetbase/storefront-engine/controllers/base-controller';
+import { tracked, cached } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
 import { truckLatLng } from '@fleetbase/storefront-engine/components/storefront/truck/map';
 import { isBlank } from '@ember/utils';
 import { task, timeout } from 'ember-concurrency';
 
-export default class FoodTrucksIndexController extends Controller {
+export default class FoodTrucksIndexController extends BaseController {
     @service store;
     @service intl;
     @service storefront;
@@ -14,6 +14,8 @@ export default class FoodTrucksIndexController extends Controller {
     @service notifications;
     @service crud;
     @service hostRouter;
+    @service appCache;
+    @service shell;
     queryParams = ['query'];
 
     @tracked query;
@@ -43,6 +45,10 @@ export default class FoodTrucksIndexController extends Controller {
     /** A truck takes orders while its status is active; whether its vehicle reports online has no say. */
     isActive(truck) {
         return get(truck, 'status') === 'active';
+    }
+
+    get activeStatusLabel() {
+        return this.statusTabs.find((tab) => tab.isActive)?.label ?? '';
     }
 
     get statusTabs() {
@@ -76,10 +82,38 @@ export default class FoodTrucksIndexController extends Controller {
         return { store_uuid: this.storefront.activeStore?.id, status: 'active' };
     }
 
-    @tracked view = 'cards';
+    /** `table`, `grid` or `map`: the page's view, kept across visits. */
+    @tracked view = this.appCache.get('storefront:trucks:view', 'table');
 
     get isMapView() {
         return this.view === 'map';
+    }
+
+    /** The map view on the canvas: the trucks go on the backdrop map and the page floats a panel over it. */
+    get isCanvasMap() {
+        return this.isMapView && Boolean(this.shell?.isCanvas);
+    }
+
+    /** Under the page title; the network's trucks page says whose trucks they are. */
+    get subtitleKey() {
+        return 'storefront.trucks.index.subtitle';
+    }
+
+    get emptyStateKey() {
+        return 'storefront.trucks.index.empty-state';
+    }
+
+    get isGridView() {
+        return this.view === 'grid';
+    }
+
+    /** The views on the page's switch: the map first, as Fleet-Ops' orders. */
+    get views() {
+        return [
+            { id: 'map', label: this.intl.t('storefront.trucks.index.map') },
+            { id: 'table', label: this.intl.t('storefront.trucks.index.table'), count: this.visibleTrucks.length },
+            { id: 'grid', label: this.intl.t('storefront.trucks.index.grid') },
+        ];
     }
 
     /** Trucks whose vehicle reported a position, for the map view. */
@@ -87,8 +121,97 @@ export default class FoodTrucksIndexController extends Controller {
         return this.visibleTrucks.filter((truck) => truckLatLng(truck));
     }
 
+    @action setView(view) {
+        this.view = view;
+        this.appCache.set('storefront:trucks:view', view);
+    }
+
     @action toggleMapView() {
-        this.view = this.isMapView ? 'cards' : 'map';
+        this.setView(this.isMapView ? 'table' : 'map');
+    }
+
+    @tracked table;
+
+    get columns() {
+        return [
+            {
+                id: 'vehicle',
+                label: this.intl.t('storefront.trucks.panel.vehicle'),
+                valuePath: 'vehicle.display_name',
+                mediaPath: 'vehicle.avatar_url',
+                width: '24%',
+                cellComponent: 'table/cell/vehicle-name',
+                action: this.editFoodTruck,
+                resizable: true,
+            },
+            {
+                id: 'presence',
+                label: this.intl.t('storefront.trucks.index.presence'),
+                valuePath: 'status',
+                width: '20%',
+                cellComponent: 'storefront/truck/presence-cell',
+                resizable: true,
+            },
+            {
+                id: 'driver',
+                label: this.intl.t('storefront.trucks.index.driver'),
+                valuePath: 'vehicle.driver_name',
+                width: '14%',
+                resizable: true,
+            },
+            {
+                id: 'service-area',
+                label: this.intl.t('storefront.trucks.panel.service-area'),
+                valuePath: 'service_area.name',
+                width: '14%',
+                resizable: true,
+            },
+            {
+                id: 'zone',
+                label: this.intl.t('storefront.trucks.panel.zone'),
+                valuePath: 'zone.name',
+                width: '12%',
+                resizable: true,
+            },
+            {
+                id: 'orders-today',
+                label: this.intl.t('storefront.trucks.index.orders-today'),
+                valuePath: 'today.orders',
+                width: '10%',
+                resizable: true,
+            },
+            {
+                id: 'row-actions',
+                label: '',
+                cellComponent: 'table/cell/dropdown',
+                ddButtonText: false,
+                ddButtonIcon: 'ellipsis-h',
+                ddButtonIconPrefix: 'fas',
+                ddMenuLabel: this.intl.t('storefront.common.more'),
+                cellClassNames: 'overflow-visible',
+                wrapperClass: 'flex items-center justify-end mx-2',
+                sticky: 'right',
+                width: 60,
+                actions: [
+                    { id: 'edit-truck', label: this.intl.t('storefront.common.edit'), fn: this.editFoodTruck, permission: 'storefront update food-truck' },
+                    { id: 'assign-catalogs', label: this.intl.t('storefront.trucks.card.assign-catalogs'), fn: this.assignCatalogs, permission: 'storefront update food-truck' },
+                    { id: 'open-vehicle', label: this.intl.t('storefront.trucks.panel.open-vehicle'), fn: this.openVehicle },
+                    { separator: true },
+                    {
+                        id: 'delete-truck',
+                        label: this.intl.t('storefront.trucks.panel.delete-truck'),
+                        fn: this.deleteFoodTruck,
+                        class: 'text-red-700 hover:text-red-800',
+                        permission: 'storefront delete food-truck',
+                    },
+                ],
+            },
+        ];
+    }
+
+    /** The columns with what extensions registered under `storefront:food-truck:table` merged in. */
+    @cached get registeredColumns() {
+        return this.mergeRegisteredColumns('food-truck', this.columns);
     }
 
     @action openVehicle(truck) {

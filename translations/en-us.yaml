@@ -615,8 +615,17 @@ storefront:
       subtitle: A Fleet-Ops vehicle that sells from a catalog inside a service area.
       new-truck: New truck
       map: Map
+      table: Table
+      grid: Grid
+      view: View
       search: Search trucks
       map-note: '{count} of {total} trucks have a reported position.'
+      presence: Selling
+      driver: Driver
+      orders-today: Orders today
+      open-truck: Open truck
+      empty-title: No trucks yet
+      none-with-status: No {status} trucks.
       active: Active
       inactive: Inactive
       empty-state: Add a truck to sell from a vehicle inside a service area.

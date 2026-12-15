@@ -1,5 +1,5 @@
 <Storefront::PageHeader @title={{t "storefront.promotions.hub.title"}} @subtitle={{t "storefront.promotions.hub.subtitle"}} @icon="tags" @searchQuery={{this.query}} @searchPlaceholder={{t "storefront.promotions.list.search-placeholder"}} @onSearch={{this.search}} data-test-promotions-header>
-    <Storefront::ViewToggle @options={{array (hash id="cards" label=(t "storefront.promotions.hub.cards")) (hash id="table" label=(t "storefront.promotions.hub.table"))}} @value={{if this.isCards "cards" "table"}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} data-test-promotions-view-toggle />
+    <Storefront::ViewToggle @options={{array (hash id="cards" label=(t "storefront.promotions.hub.cards")) (hash id="table" label=(t "storefront.promotions.hub.table"))}} @value={{if this.isCards "cards" "table"}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} data-test-promotions-view-toggle @page={{true}} />
     <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.promotions.list.new-promotion"}} @onClick={{this.createPromotion}} @permission="storefront create promotion" />
     <Layout::Resource::ActionButtons @buttons={{this.registeredActionButtons}} />
 </Storefront::PageHeader>
