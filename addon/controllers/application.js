@@ -42,6 +42,43 @@ export default class ApplicationController extends Controller {
     @service intl;
     @service abilities;
     @service store;
+    @service contextBar;
+
+    #removeScope = null;
+
+    constructor() {
+        super(...arguments);
+        // The active store (or network) is the crumb after "Storefront" on every page, and it switches them.
+        if (typeof this.contextBar?.registerScope === 'function') {
+            this.#removeScope = this.contextBar.registerScope('console.storefront', () => this.scopeCrumb);
+        }
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.#removeScope?.();
+    }
+
+    /** `{ label, menu }` naming the store or network the pages show, with the others to switch to. */
+    get scopeCrumb() {
+        const active = this.storefront.activeContext;
+        if (!active?.name) {
+            return null;
+        }
+        const networkContext = Boolean(this.storefront.activeNetwork);
+        const stores = Array.from(this.switcherStores ?? []).map((store) => ({
+            label: store.name,
+            checked: !networkContext && store.id === active.id,
+            action: () => this.switchActiveStore(store),
+        }));
+        const networks = Array.from(this.switcherNetworks ?? []).map((network) => ({
+            label: network.name,
+            checked: networkContext && network.id === active.id,
+            action: () => this.switchActiveNetwork(network),
+        }));
+        const menu = networks.length ? [...stores, { separator: true }, ...networks] : stores;
+        return menu.length > 1 ? { label: active.name, menu } : { label: active.name };
+    }
     /**
      * Native getters so the sidebar re-renders when the service's tracked ids change;
      * a computed alias onto a native getter never invalidates.
