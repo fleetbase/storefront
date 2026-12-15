@@ -37,6 +37,19 @@ export default class NetworksIndexNetworkCategoriesController extends BaseContro
         });
     }
 
+    get actionButtons() {
+        return [
+            {
+                id: 'new-category',
+                type: 'primary',
+                icon: 'plus',
+                text: this.intl.t('storefront.networks.categories.new-category'),
+                permission: 'storefront update network',
+                onClick: this.createCategory,
+            },
+        ];
+    }
+
     get columns() {
         return [
             {

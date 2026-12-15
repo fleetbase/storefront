@@ -209,6 +209,32 @@ export default class FoodTrucksIndexController extends BaseController {
         ];
     }
 
+    get isTableView() {
+        return !this.isMapView && !this.isGridView;
+    }
+
+    /** The table view's header: the map, table and grid views (the page's view switch) and a new truck. */
+    get actionButtons() {
+        return [
+            {
+                id: 'view',
+                layoutSwitch: true,
+                selected: this.view,
+                icon: 'display',
+                helpText: this.intl.t('storefront.trucks.index.view'),
+                items: this.views.map((view) => ({ id: view.id, label: view.label, viewLabel: view.label, onClick: () => this.setView(view.id) })),
+            },
+            {
+                id: 'new-truck',
+                type: 'primary',
+                icon: 'plus',
+                text: this.intl.t('storefront.trucks.index.new-truck'),
+                permission: 'storefront create food-truck',
+                onClick: this.createFoodTruck,
+            },
+        ];
+    }
+
     /** The columns with what extensions registered under `storefront:food-truck:table` merged in. */
     @cached get registeredColumns() {
         return this.mergeRegisteredColumns('food-truck', this.columns);

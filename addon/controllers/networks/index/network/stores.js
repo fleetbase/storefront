@@ -993,4 +993,45 @@ export default class NetworksIndexNetworkStoresController extends BaseController
     get registeredActionButtons() {
         return this.registeredTableActions('network-store');
     }
+
+    get actionButtons() {
+        return [
+            {
+                id: 'add-existing-store',
+                icon: 'plus',
+                text: this.intl.t('storefront.networks.invitations.add-existing-store'),
+                permission: 'storefront update network',
+                onClick: () => this.invite(this.network, 'own'),
+            },
+            {
+                id: 'invite-stores',
+                type: 'primary',
+                icon: 'envelope-open-text',
+                text: this.intl.t('storefront.networks.invitations.invite-stores'),
+                permission: 'storefront update network',
+                onClick: () => this.invite(this.network, 'email'),
+            },
+        ];
+    }
+
+    /** What the selection bar offers for the ticked stores. */
+    get bulkActions() {
+        return [
+            {
+                id: 'assign-category',
+                label: this.intl.t('storefront.networks.index.network.stores.assign-category'),
+                fn: this.assignCategoryToSelected,
+                permission: 'storefront update network',
+            },
+            { id: 'approve', label: this.intl.t('storefront.networks.index.network.stores.approve-short'), fn: this.approveSelected, permission: 'storefront update network' },
+            { id: 'suspend', label: this.intl.t('storefront.networks.index.network.stores.suspend-short'), fn: this.suspendSelected, permission: 'storefront update network' },
+            {
+                id: 'remove',
+                label: this.intl.t('storefront.networks.index.network.stores.remove-short'),
+                fn: this.removeSelected,
+                class: 'text-red-500',
+                permission: 'storefront update network',
+            },
+        ];
+    }
 }
