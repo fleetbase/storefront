@@ -16,7 +16,10 @@
 </EmberWormhole>
 
 <Layout::Section::Container>
-    {{outlet}}
+    {{! On the canvas every Storefront page is a window except the dashboard, which sits on the canvas with its view pill. }}
+    <div class="storefront-window-page" {{window-claim this.claimsWindow}}>
+        {{outlet}}
+    </div>
 </Layout::Section::Container>
 
 <ContextPanel />

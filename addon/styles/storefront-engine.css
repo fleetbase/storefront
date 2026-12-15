@@ -14219,3 +14219,52 @@ body .storefront-products-card__more-trigger {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+
+/* ── Map-Canvas+: Storefront pages in windows ───────────────────────────── */
+
+/* The wrapper only marks the pages that claim a window; it adds no box of its own. */
+.storefront-window-page {
+    display: contents;
+}
+
+/* In a window the window bar names the page, so a plain header keeps only its search and actions. */
+.fb-window-body .storefront-page-header.is-plain .storefront-page-header__text {
+    display: none;
+}
+
+.fb-window-body .storefront-page-header.is-plain {
+    justify-content: flex-end;
+}
+
+/* Products in a window: the filters are its left column and the grid fills the rest, no cards within the window. */
+.fb-window-body .storefront-products-canvas {
+    gap: 0;
+}
+
+.fb-window-body .storefront-canvas-filters {
+    border: 0;
+    border-right: 1px solid var(--fb-border);
+    border-radius: 0;
+    background: var(--fb-subtle);
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.fb-window-body .storefront-products-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* A table alone on its page runs edge to edge in the window, like the console's other tables. */
+.fb-window-body .storefront-page:has(> .storefront-table-card:only-child) {
+    height: 100%;
+    padding: 0;
+}
+
+.fb-window-body .storefront-page > .storefront-table-card:only-child {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}

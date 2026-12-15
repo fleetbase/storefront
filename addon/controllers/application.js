@@ -59,6 +59,11 @@ export default class ApplicationController extends Controller {
         this.#removeScope?.();
     }
 
+    /** Every page but the dashboard is a window on the canvas. */
+    get claimsWindow() {
+        return this.hostRouter.currentRouteName !== 'console.storefront.home';
+    }
+
     /** `{ label, menu }` naming the store or network the pages show, with the others to switch to. */
     get scopeCrumb() {
         const active = this.storefront.activeContext;
