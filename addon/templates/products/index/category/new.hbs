@@ -1,16 +1,24 @@
-<Overlay @position="right" @noBackdrop={{true}} @isResizable={{true}} @width="min(1040px, calc(100vw - 15rem))" @minResizeWidth={{760}} @fullHeight={{true}} @containerClass="border-l border-transparent dark:border-gray-700">
-    <Overlay::Header @onPressCancel={{this.transitionBack}} class="storefront-product-form__header" @actionsWrapperClass="storefront-product-form__header-actions">
-        <:default>
-            <div class="min-w-0">
-                <div class="storefront-panel-heading__title">{{if this.product.isNew this.overlayTitle this.product.name}}</div>
-                {{#unless this.product.isNew}}
-                    <div class="storefront-panel-heading__meta">{{this.product.public_id}}{{#if this.product.category.name}} · {{this.product.category.name}}{{/if}} · {{format-currency this.product.price (or this.product.currency this.activeStore.currency)}}</div>
-                {{/unless}}
-            </div>
-        </:default>
-    </Overlay::Header>
-
-    <Overlay::Body class="p-0i storefront-overlay-body" @wrapperClass="storefront-product-editor-shell">
+{{! The product editor: a sheet on the canvas (B2, as Fleet-Ops' forms), the right-hand overlay in the classic layout. }}
+<Layout::OverlaySheet
+    @title={{if this.product.isNew this.overlayTitle this.product.name}}
+    @width="min(1040px, calc(100vw - 15rem))"
+    @resizable={{true}}
+    @minWidth={{760}}
+    @maxWidth={{1280}}
+    @onClose={{this.transitionBack}}
+    @headerClass="storefront-product-form__header"
+    @bodyClass="storefront-overlay-body storefront-product-editor-shell"
+    data-test-product-editor
+>
+    <:header>
+        <div class="storefront-panel-heading__title">{{if this.product.isNew this.overlayTitle this.product.name}}</div>
+        {{#unless this.product.isNew}}
+            <div class="storefront-panel-heading__meta">{{this.product.public_id}}{{#if this.product.category.name}} · {{this.product.category.name}}{{/if}}
+                ·
+                {{format-currency this.product.price (or this.product.currency this.activeStore.currency)}}</div>
+        {{/unless}}
+    </:header>
+    <:body>
         <Storefront::Product::Form
             @product={{this.product}}
             @activeStore={{this.activeStore}}
@@ -38,5 +46,5 @@
             @saveText={{this.overlayActionButtonTitle}}
             @saveIcon={{this.overlayActionButtonIcon}}
         />
-    </Overlay::Body>
-</Overlay>
+    </:body>
+</Layout::OverlaySheet>
