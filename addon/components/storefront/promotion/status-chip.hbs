@@ -1,0 +1,4 @@
+{{! A promotion's lifecycle status as a pill with a dot: active, scheduled, paused, ended or draft. }}
+<span class="storefront-chip is-{{this.tone}}" data-test-promotion-status-chip={{this.status}} ...attributes><span class="storefront-chip__dot" aria-hidden="true"></span>{{t
+        (concat "storefront.promotions.statuses." this.status)
+    }}</span>

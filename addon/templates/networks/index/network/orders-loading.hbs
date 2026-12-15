@@ -1,13 +1,15 @@
-{{! Network orders: status tabs and the grouping toggle in the toolbar, rows that are not selectable. }}
-<Skeleton::Page
-    @hideAvatar={{true}}
-    @actions={{3}}
-    @tabs={{7}}
-    @checkbox={{false}}
-    @columns={{9}}
-    @rows={{12}}
-    @identityColumn={{1}}
-    @label={{t "storefront.common.loading"}}
-    class="storefront-loading"
-    data-test-storefront-loading="network-orders"
-/>
+{{! Network orders: the window's full-bleed table on the canvas; else status tabs and the grouping toggle over rows that are not selectable. }}
+<Storefront::TableLoading @name="network-orders" @columns={{9}} @rows={{16}}>
+    <Skeleton::Page
+        @hideAvatar={{true}}
+        @actions={{3}}
+        @tabs={{7}}
+        @checkbox={{false}}
+        @columns={{9}}
+        @rows={{12}}
+        @identityColumn={{1}}
+        @label={{t "storefront.common.loading"}}
+        class="storefront-loading"
+        data-test-storefront-loading="network-orders"
+    />
+</Storefront::TableLoading>

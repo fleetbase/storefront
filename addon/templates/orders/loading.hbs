@@ -1,12 +1,14 @@
-{{! Orders: search, filters, columns and new order; a selectable table without a toolbar. }}
-<Skeleton::Page
-    @hideAvatar={{true}}
-    @actions={{3}}
-    @toolbar={{false}}
-    @columns={{9}}
-    @rows={{12}}
-    @identityColumn={{1}}
-    @label={{t "storefront.common.loading"}}
-    class="storefront-loading"
-    data-test-storefront-loading="orders"
-/>
+{{! Orders: the window's full-bleed table on the canvas; else search, filters, columns and new order over a selectable table. }}
+<Storefront::TableLoading @name="orders" @columns={{9}} @rows={{16}}>
+    <Skeleton::Page
+        @hideAvatar={{true}}
+        @actions={{3}}
+        @toolbar={{false}}
+        @columns={{9}}
+        @rows={{12}}
+        @identityColumn={{1}}
+        @label={{t "storefront.common.loading"}}
+        class="storefront-loading"
+        data-test-storefront-loading="orders"
+    />
+</Storefront::TableLoading>

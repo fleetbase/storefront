@@ -1,11 +1,21 @@
-{{! A promotions hub page (campaigns, segments, push, redemptions): the hub tabs over a table. }}
-<Skeleton::Page @actions={{1}} @toolbar={{false}} @checkbox={{false}} @columns={{6}} @label={{t "storefront.common.loading"}} class="storefront-loading storefront-loading--hub" data-test-storefront-loading="promotions-hub">
-    <Skeleton::Tabs @count={{4}} @counts={{true}} />
-    <div class="ui-skeleton-table-card">
-        <Skeleton::Table @rows={{8}} @columns={{6}} />
-        <div class="ui-skeleton-table-card-footer">
-            <Skeleton @variant="text" @width="8rem" />
-            <Skeleton @variant="button" @width="9rem" />
+{{! A promotions hub page (campaigns, segments, push, redemptions): the header bar, the hub tabs, then its table. }}
+<div class="storefront-promotions-page storefront-promo-skeleton" role="status" aria-busy="true" aria-live="polite" data-test-storefront-loading="promotions-hub">
+    <span class="ui-skeleton-sr-only">{{t "storefront.common.loading"}}</span>
+    <div class="storefront-page-header storefront-page-header--bar" aria-hidden="true">
+        <div class="storefront-page-header__left">
+            <Skeleton @variant="rect" @width="30px" @height="30px" />
+            <Skeleton @variant="text" @width="6rem" />
+            <Skeleton @variant="text" @width="18rem" @height="0.625rem" />
         </div>
     </div>
-</Skeleton::Page>
+    <Storefront::Promotions::HubTabs />
+    <div class="storefront-promo-skeleton__body" aria-hidden="true">
+        <div class="ui-skeleton-table-card">
+            <Skeleton::Table @rows={{8}} @columns={{6}} />
+            <div class="ui-skeleton-table-card-footer">
+                <Skeleton @variant="text" @width="8rem" />
+                <Skeleton @variant="button" @width="9rem" />
+            </div>
+        </div>
+    </div>
+</div>

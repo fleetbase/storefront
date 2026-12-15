@@ -9,7 +9,7 @@
             {{else}}
                 <span class="storefront-card__title-text" data-test-promotion-name>{{n-a this.promotion.name}}</span>
             {{/if}}
-            <Badge @status={{this.displayStatus}} @size="xs" @hideStatusDot={{true}} @text={{t (concat "storefront.promotions.statuses." this.displayStatus)}} data-test-promotion-status />
+            <Storefront::Promotion::StatusChip @status={{this.displayStatus}} data-test-promotion-status />
         </div>
         <div class="storefront-card__subtitle">{{t (concat "storefront.promotions.types." this.promotion.type)}} · {{this.triggerLabel}}</div>
         <RegistryYield @registry="storefront:component:promotion:card:header:end" as |RegistryComponent|>

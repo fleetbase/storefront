@@ -1,10 +1,22 @@
-<Storefront::PageHeader @title={{t "storefront.promotions.hub.title"}} @subtitle={{t "storefront.promotions.hub.subtitle"}} @icon="tags" @searchQuery={{this.query}} @searchPlaceholder={{t "storefront.promotions.list.search-placeholder"}} @onSearch={{this.search}} data-test-promotions-header>
-    <Storefront::ViewToggle @options={{this.views}} @value={{this.currentView}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} data-test-promotions-view-toggle @page={{true}} />
-    <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.promotions.list.new-promotion"}} @onClick={{this.createPromotion}} @permission="storefront create promotion" />
+<Storefront::PageHeader
+    @title={{t "storefront.promotions.hub.title"}}
+    @subtitle={{t "storefront.promotions.hub.subtitle"}}
+    @icon="tags"
+    @wrapperClass="storefront-page-header--bar"
+    data-test-promotions-header
+>
+    <Storefront::ViewToggle
+        @options={{this.views}}
+        @value={{this.currentView}}
+        @onChange={{this.setView}}
+        @label={{t "storefront.common.view"}}
+        data-test-promotions-view-toggle
+        @page={{true}}
+    />
     <Layout::Resource::ActionButtons @buttons={{this.registeredActionButtons}} />
 </Storefront::PageHeader>
 
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
+<Layout::Section::Body class="overflow-y-scroll-i h-full storefront-promotions-page">
     <Storefront::Promotions::HubTabs />
 
     {{#if this.hasAny}}
@@ -32,17 +44,46 @@
         </div>
     {{/if}}
 
-    {{#if this.isCalendar}}
-        <div class="storefront-promotions-hub__cards-toolbar px-5 pt-4">
-            <div class="storefront-status-tabs" role="tablist" data-test-promotion-status-tabs>
-                {{#each this.tabs as |tab|}}
-                    <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
-                        <span>{{tab.label}}</span>
-                        {{#if tab.count}}<span class="storefront-status-tab__count">{{tab.count}}</span>{{/if}}
-                    </button>
-                {{/each}}
-            </div>
+    <div class="storefront-promo-toolbar" data-test-promotions-toolbar>
+        <div class="storefront-status-tabs storefront-status-tabs--pills" role="tablist" data-test-promotion-status-tabs>
+            {{#each this.tabs as |tab|}}
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={{if tab.isActive "true" "false"}}
+                    class="storefront-status-tab {{if tab.isActive 'is-active'}}"
+                    {{on "click" (fn this.selectStatusTab tab)}}
+                    data-test-status-tab={{tab.id}}
+                >
+                    <span>{{tab.label}}</span>
+                    {{#if tab.count}}<span class="storefront-status-tab__count">{{tab.count}}</span>{{/if}}
+                </button>
+            {{/each}}
         </div>
+        <span class="storefront-promo-toolbar__spacer"></span>
+        <label class="storefront-promo-toolbar__search">
+            <FaIcon @icon="magnifying-glass" @size="xs" />
+            <Input
+                @type="text"
+                @value={{this.query}}
+                aria-label={{t "storefront.promotions.list.search-placeholder"}}
+                placeholder={{t "storefront.promotions.list.search-placeholder"}}
+                {{on "input" this.search}}
+                data-test-promotions-search
+            />
+        </label>
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="plus"
+            @text={{t "storefront.promotions.list.new-promotion"}}
+            @onClick={{this.createPromotion}}
+            @permission="storefront create promotion"
+            data-test-promotions-new
+        />
+    </div>
+
+    {{#if this.isCalendar}}
         <Storefront::Promotion::Timeline
             @promotions={{this.rows}}
             @ownerId={{this.ownerId}}
@@ -52,94 +93,115 @@
             @onAnnounce={{this.announce}}
             @onSetStatus={{this.setStatus}}
             @onOpenCampaigns={{this.openCampaigns}}
-            class="m-5"
+            class="storefront-promo-view"
         />
     {{else if this.isCards}}
-        <div class="storefront-promotions-hub__cards-toolbar px-5 pt-4">
-            <div class="storefront-status-tabs" role="tablist" data-test-promotion-status-tabs>
-                {{#each this.tabs as |tab|}}
-                    <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
-                        <span>{{tab.label}}</span>
-                        {{#if tab.count}}<span class="storefront-status-tab__count">{{tab.count}}</span>{{/if}}
-                    </button>
-                {{/each}}
-            </div>
-        </div>
         {{#if this.rows.length}}
-            <Layout::Resource::CardsGrid @resource="promotion" @data={{this.rows}} @columns="3" @containerClass="p-5" @showPagination={{true}} @page={{this.page}} @onPageChange={{fn (mut this.page)}} @paginationMeta={{@model.meta}} class="h-full" as |Item|>
+            <Layout::Resource::CardsGrid
+                @resource="promotion"
+                @data={{this.rows}}
+                @columns="3"
+                @containerClass="storefront-promo-cards"
+                @showPagination={{true}}
+                @page={{this.page}}
+                @onPageChange={{fn (mut this.page)}}
+                @paginationMeta={{@model.meta}}
+                class="h-full"
+                as |Item|
+            >
                 <Storefront::Promotion::Card @promotion={{Item.model}} @onEdit={{this.editPromotion}} @actions={{this.cardActions}} />
             </Layout::Resource::CardsGrid>
         {{else}}
-            <div class="px-5 py-4">
+            <div class="storefront-promo-view">
                 {{#if this.hasAny}}
-                    <div class="storefront-panel-sections__empty storefront-promotions-hub__empty" data-test-promotions-filter-empty>{{t "storefront.promotions.list.none-with-status" status=this.activeTabLabel}}</div>
+                    <div class="storefront-promo-empty" data-test-promotions-filter-empty>{{t "storefront.promotions.list.none-with-status" status=this.activeTabLabel}}</div>
                 {{else}}
-                    <div class="flex flex-col items-center justify-center px-4 py-12 text-center">
-                        <div class="flex items-center justify-center w-12 h-12 mb-4 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                            <FaIcon @icon="tags" @size="lg" />
-                        </div>
-                        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{if this.query (t "storefront.promotions.common.no-results") (t "storefront.promotions.list.empty-title")}}</h3>
-                        <p class="max-w-md mt-2 mb-4 text-sm text-gray-500 dark:text-gray-400">{{if this.query (t "storefront.promotions.common.no-results-help") (t "storefront.promotions.list.empty-help")}}</p>
+                    <div class="storefront-promo-empty is-first" data-test-promotions-empty>
+                        <span class="storefront-promo-empty__icon"><FaIcon @icon="tags" /></span>
+                        <h3 class="storefront-promo-empty__title">{{if this.query (t "storefront.promotions.common.no-results") (t "storefront.promotions.list.empty-title")}}</h3>
+                        <p class="storefront-promo-empty__help">{{if this.query (t "storefront.promotions.common.no-results-help") (t "storefront.promotions.list.empty-help")}}</p>
                         {{#if this.query}}
                             <Button @size="sm" @icon="arrow-left" @text={{t "storefront.promotions.common.reset-filters"}} @onClick={{this.resetFilters}} />
                         {{else}}
-                            <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.promotions.list.new-promotion"}} @onClick={{this.createPromotion}} @permission="storefront create promotion" />
+                            <Button
+                                @type="primary"
+                                @size="sm"
+                                @icon="plus"
+                                @text={{t "storefront.promotions.list.new-promotion"}}
+                                @onClick={{this.createPromotion}}
+                                @permission="storefront create promotion"
+                            />
                         {{/if}}
                     </div>
                 {{/if}}
             </div>
         {{/if}}
     {{else}}
-        <div class="storefront-table-card" data-test-promotions-table-card>
-            <div class="storefront-table-card__toolbar">
-                <div class="storefront-status-tabs" role="tablist" data-test-promotion-status-tabs>
-                    {{#each this.tabs as |tab|}}
-                        <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
-                            <span>{{tab.label}}</span>
-                            {{#if tab.count}}<span class="storefront-status-tab__count">{{tab.count}}</span>{{/if}}
-                        </button>
-                    {{/each}}
-                </div>
+        {{#if this.hasSelection}}
+            <div class="storefront-promo-bulk" data-test-promotion-bulk-bar>
+                <strong class="storefront-promo-bulk__count">{{t "storefront.networks.invitations.selected-count" count=this.selectedPromotions.length}}</strong>
+                <span class="storefront-promo-bulk__rule" aria-hidden="true"></span>
+                <Button @size="xs" @icon="pause" @text={{t "storefront.promotions.list.pause"}} @onClick={{fn this.bulkSetStatus "paused"}} @permission="storefront update promotion" />
+                <Button @size="xs" @icon="play" @text={{t "storefront.promotions.list.activate"}} @onClick={{fn this.bulkSetStatus "active"}} @permission="storefront update promotion" />
+                <Button
+                    @size="xs"
+                    @icon="stop"
+                    @text={{t "storefront.promotions.list.end"}}
+                    @onClick={{fn this.bulkSetStatus "ended"}}
+                    @permission="storefront update promotion"
+                    class="storefront-promo-bulk__danger"
+                />
+                <a href="javascript:;" class="storefront-promo-bulk__clear" {{on "click" this.clearSelection}}>{{t "storefront.networks.invitations.clear"}}</a>
             </div>
-            {{#if this.hasSelection}}
-                <div class="storefront-table-card__bulk" data-test-promotion-bulk-bar>
-                    <span class="storefront-bulk-bar__count">{{t "storefront.networks.invitations.selected-count" count=this.selectedPromotions.length}}</span>
-                    <Button @size="xs" @icon="pause" @text={{t "storefront.promotions.list.pause"}} @onClick={{fn this.bulkSetStatus "paused"}} @permission="storefront update promotion" />
-                    <Button @size="xs" @icon="play" @text={{t "storefront.promotions.list.activate"}} @onClick={{fn this.bulkSetStatus "active"}} @permission="storefront update promotion" />
-                    <Button @size="xs" @type="danger" @icon="stop" @text={{t "storefront.promotions.list.end"}} @onClick={{fn this.bulkSetStatus "ended"}} @permission="storefront update promotion" />
-                    <a href="javascript:;" class="storefront-table-card__bulk-clear" {{on "click" this.clearSelection}}>{{t "storefront.networks.invitations.clear"}}</a>
-                </div>
-            {{/if}}
+        {{/if}}
+        <div class="storefront-promo-table {{if this.hasSelection 'has-bulk'}}" data-test-promotions-table-card>
             {{#if this.rows.length}}
-                <Table @wrapperClass="storefront-table-card__table" @rows={{this.rows}} @columns={{this.registeredColumns}} @selectable={{true}} @canSelectAll={{true}} @onSetup={{fn (mut this.table)}} @tfoot={{false}} />
+                <Table
+                    @wrapperClass="storefront-promo-table__table"
+                    @rows={{this.rows}}
+                    @columns={{this.registeredColumns}}
+                    @selectable={{true}}
+                    @canSelectAll={{true}}
+                    @onSetup={{fn (mut this.table)}}
+                    @tfoot={{false}}
+                />
             {{else}}
-                <div class="px-4 py-3">
                 {{#if this.hasAny}}
-                    <div class="storefront-panel-sections__empty storefront-promotions-hub__empty" data-test-promotions-filter-empty>{{t "storefront.promotions.list.none-with-status" status=this.activeTabLabel}}</div>
+                    <div class="storefront-promo-empty" data-test-promotions-filter-empty>{{t "storefront.promotions.list.none-with-status" status=this.activeTabLabel}}</div>
                 {{else}}
-                    <div class="flex flex-col items-center justify-center px-4 py-12 text-center">
-                        <div class="flex items-center justify-center w-12 h-12 mb-4 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                            <FaIcon @icon="tags" @size="lg" />
-                        </div>
-                        <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{if this.query (t "storefront.promotions.common.no-results") (t "storefront.promotions.list.empty-title")}}</h3>
-                        <p class="max-w-md mt-2 mb-4 text-sm text-gray-500 dark:text-gray-400">{{if this.query (t "storefront.promotions.common.no-results-help") (t "storefront.promotions.list.empty-help")}}</p>
+                    <div class="storefront-promo-empty is-first" data-test-promotions-empty>
+                        <span class="storefront-promo-empty__icon"><FaIcon @icon="tags" /></span>
+                        <h3 class="storefront-promo-empty__title">{{if this.query (t "storefront.promotions.common.no-results") (t "storefront.promotions.list.empty-title")}}</h3>
+                        <p class="storefront-promo-empty__help">{{if this.query (t "storefront.promotions.common.no-results-help") (t "storefront.promotions.list.empty-help")}}</p>
                         {{#if this.query}}
                             <Button @size="sm" @icon="arrow-left" @text={{t "storefront.promotions.common.reset-filters"}} @onClick={{this.resetFilters}} />
                         {{else}}
-                            <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.promotions.list.new-promotion"}} @onClick={{this.createPromotion}} @permission="storefront create promotion" />
+                            <Button
+                                @type="primary"
+                                @size="sm"
+                                @icon="plus"
+                                @text={{t "storefront.promotions.list.new-promotion"}}
+                                @onClick={{this.createPromotion}}
+                                @permission="storefront create promotion"
+                            />
                         {{/if}}
                     </div>
                 {{/if}}
-                </div>
             {{/if}}
-            <div class="storefront-table-card__footer">
-                <span class="storefront-table-card__note"></span>
-                <Pagination @meta={{@model.meta}} @currentPage={{this.page}} @onPageChange={{fn (mut this.page)}} />
-            </div>
+        </div>
+        <div class="storefront-promo-footer">
+            <Pagination @meta={{@model.meta}} @currentPage={{this.page}} @onPageChange={{fn (mut this.page)}} />
         </div>
     {{/if}}
 </Layout::Section::Body>
 
 {{#if this.builderPromotion}}
-    <Storefront::Promotion::Builder @promotion={{this.builderPromotion}} @currency={{or this.builderPromotion.currency this.ownerCurrency}} @storeId={{this.ownerId}} @isNetworkOwner={{this.isNetworkOwner}} @onClose={{this.closeBuilder}} @onSaved={{this.onBuilderSaved}} />
+    <Storefront::Promotion::Builder
+        @promotion={{this.builderPromotion}}
+        @currency={{or this.builderPromotion.currency this.ownerCurrency}}
+        @storeId={{this.ownerId}}
+        @isNetworkOwner={{this.isNetworkOwner}}
+        @onClose={{this.closeBuilder}}
+        @onSaved={{this.onBuilderSaved}}
+    />
 {{/if}}

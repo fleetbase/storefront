@@ -15237,3 +15237,553 @@ button.storefront-truck-card__name:hover {
     gap: 8px;
     min-width: 0;
 }
+
+/* ── Promotions (A · Ledger): a compact header bar, underlined hub tabs, the figures, one toolbar
+   row (status pills, search, new), a bordered table on the page gutters, and status pills. Every
+   colour is a canvas token, so light and dark both follow the theme. ── */
+body[data-theme] .storefront-page-header.storefront-page-header--bar {
+    min-height: 48px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--fb-border);
+    background: transparent;
+}
+
+.storefront-page-header.storefront-page-header--bar .storefront-page-header__text {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.storefront-page-header--bar .storefront-page-header__title {
+    flex: none;
+    color: var(--fb-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.storefront-page-header--bar .storefront-page-header__subtitle {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body[data-theme] .storefront-page-header--bar .storefront-page-header__icon {
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--fb-mod-storefront) 16%, transparent);
+    color: var(--fb-mod-storefront);
+    font-size: 14px;
+}
+
+/* The hub's sections: an underline under the current one, a count chip on each. */
+body[data-theme] .storefront-status-tabs.storefront-promotions-hub__tabs {
+    flex: none;
+    align-items: flex-end;
+    gap: 20px;
+    height: 40px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+body[data-theme] .storefront-promotions-hub__tabs .storefront-status-tab {
+    height: 40px;
+    margin-bottom: -1px;
+    padding: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--fb-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+body[data-theme] .storefront-promotions-hub__tabs .storefront-status-tab:hover {
+    color: var(--fb-text);
+}
+
+body[data-theme] .storefront-promotions-hub__tabs .storefront-status-tab.is-active {
+    border-bottom-color: var(--fb-accent);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+body[data-theme] .storefront-promotions-hub__tabs .storefront-status-tab__count,
+body[data-theme] .storefront-status-tabs--pills .storefront-status-tab__count {
+    padding: 1px 7px;
+    border-radius: 9999px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+/* The figures sit on the gutters, 12px under the tabs. */
+.storefront-promotions-page .storefront-promotions-kpis {
+    margin: 12px 18px 0;
+    background-color: var(--fb-subtle);
+}
+
+.storefront-promotions-page .storefront-promotions-kpis__tile {
+    padding: 9px 16px;
+}
+
+.storefront-promotions-page .storefront-promotions-kpis__label {
+    font-weight: 500;
+}
+
+.storefront-promotions-page .storefront-promotions-kpis__value {
+    font-size: 17px;
+}
+
+.storefront-promotions-page .storefront-promotions-kpis__hint {
+    font-size: 11.5px;
+}
+
+/* One row: the status pills, then search and New promotion on the right. */
+.storefront-promo-toolbar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 50px;
+    padding: 0 18px;
+}
+
+.storefront-promo-toolbar__spacer {
+    flex: 1 1 auto;
+}
+
+body[data-theme] .storefront-status-tabs.storefront-status-tabs--pills {
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+    border-bottom: 0;
+}
+
+body[data-theme] .storefront-status-tabs--pills .storefront-status-tab {
+    flex: none;
+    height: 28px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+body[data-theme] .storefront-status-tabs--pills .storefront-status-tab:hover {
+    color: var(--fb-text);
+}
+
+body[data-theme] .storefront-status-tabs--pills .storefront-status-tab.is-active {
+    background-color: var(--fb-border);
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+body[data-theme] .storefront-status-tabs--pills .storefront-status-tab.is-active .storefront-status-tab__count {
+    background-color: var(--fb-surface);
+}
+
+.storefront-promo-toolbar__search {
+    display: flex;
+    flex: 0 1 220px;
+    align-items: center;
+    gap: 8px;
+    min-width: 120px;
+    height: 30px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9px;
+    background-color: color-mix(in srgb, var(--fb-text) 4%, transparent);
+    color: var(--fb-muted);
+}
+
+.storefront-promo-toolbar__search:focus-within {
+    border-color: var(--fb-focus);
+}
+
+body[data-theme] .storefront-promo-toolbar__search input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+.storefront-promo-toolbar__search input::placeholder {
+    color: var(--fb-muted);
+}
+
+/* With rows selected: a tinted bar joined to the table's top edge. */
+.storefront-promo-bulk {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    margin: 0 18px;
+    padding: 0 8px 0 14px;
+    border: 1px solid color-mix(in srgb, var(--fb-accent) 45%, transparent);
+    border-radius: 10px 10px 0 0;
+    background-color: color-mix(in srgb, var(--fb-accent) 14%, transparent);
+    color: var(--fb-text);
+}
+
+.storefront-promo-bulk__count {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.storefront-promo-bulk__rule {
+    width: 1px;
+    height: 18px;
+    margin: 0 4px;
+    background-color: color-mix(in srgb, var(--fb-accent) 45%, transparent);
+}
+
+body[data-theme] .storefront-promo-bulk .btn {
+    height: 26px;
+    border-color: var(--fb-border);
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+body[data-theme] .storefront-promo-bulk .storefront-promo-bulk__danger .btn,
+body[data-theme] .storefront-promo-bulk .btn.storefront-promo-bulk__danger {
+    border-color: color-mix(in srgb, var(--fb-danger) 45%, transparent);
+    color: var(--fb-danger);
+}
+
+.storefront-promo-bulk__clear {
+    margin-left: auto;
+    padding: 0 6px;
+    color: var(--fb-accent);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+/* The table: on the gutters, a 1px frame, 34px headers and 44px rows. */
+.storefront-promo-table {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 160px;
+    margin: 0 18px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+}
+
+.storefront-promo-table.has-bulk {
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper > table {
+    width: 100%;
+    background: transparent;
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper > table > thead > tr > th {
+    height: 34px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper > table > tbody > tr > td {
+    height: 44px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper > table > tbody > tr:last-child > td {
+    border-bottom: 0;
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper > table > tbody > tr:hover > td {
+    background-color: color-mix(in srgb, var(--fb-text) 4%, var(--fb-surface));
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper > table > tbody > tr:has(input[type='checkbox']:checked) > td {
+    background-color: color-mix(in srgb, var(--fb-accent) 10%, var(--fb-surface));
+}
+
+body[data-theme] .storefront-promo-table .next-table-wrapper input[type='checkbox'] {
+    border-color: var(--fb-border);
+    color: var(--fb-accent);
+    accent-color: var(--fb-accent);
+}
+
+.storefront-promo-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.storefront-promo-name__title,
+.storefront-promo-name__meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body[data-theme] .storefront-promo-name__title {
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+body[data-theme] .storefront-promo-name__title:hover {
+    color: var(--fb-accent);
+}
+
+.storefront-promo-name__meta {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.storefront-promo-cell {
+    color: var(--fb-text);
+}
+
+.storefront-promo-cell.is-muted {
+    color: var(--fb-muted);
+}
+
+.storefront-promo-cell.is-strong {
+    font-weight: 600;
+}
+
+.storefront-promo-table__number {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Under the table: the count and the pager, on the gutters. */
+.storefront-promo-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.storefront-promo-footer .fleetbase-pagination {
+    flex: 1 1 auto;
+    padding: 0;
+}
+
+body[data-theme] .storefront-promo-footer .fleetbase-pagination-meta-info-content {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.storefront-promo-view {
+    margin: 0 18px 18px;
+}
+
+/* Nothing to list: a quiet line under a filter, a first-visit prompt otherwise. */
+.storefront-promo-empty {
+    padding: 28px 16px;
+    color: var(--fb-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.storefront-promo-empty.is-first {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 48px 16px;
+}
+
+.storefront-promo-empty__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-bottom: 4px;
+    border: 1px solid var(--fb-border);
+    border-radius: 9999px;
+    color: var(--fb-muted);
+}
+
+.storefront-promo-empty__title {
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.storefront-promo-empty__help {
+    max-width: 28rem;
+    margin: 0 0 8px;
+    font-size: 12.5px;
+}
+
+/* A status as a pill with a dot (active, scheduled, paused, ended, draft). */
+.storefront-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.storefront-chip__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: currentColor;
+}
+
+.storefront-chip.is-ok {
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.storefront-chip.is-info {
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.storefront-chip.is-warn {
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.storefront-chip.is-critical {
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-critical);
+}
+
+/* The cards view: three to a row on the gutters, on the window's surface and type. */
+.storefront-promo-cards {
+    padding: 0 18px 18px;
+}
+
+body[data-theme] .storefront-promotion-card.resource-card {
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+    box-shadow: none;
+    color: var(--fb-text);
+}
+
+body[data-theme] .storefront-promotion-card.resource-card:hover {
+    border-color: color-mix(in srgb, var(--fb-accent) 45%, var(--fb-border));
+}
+
+body[data-theme] .storefront-promotion-card > .resource-card-header,
+body[data-theme] .storefront-promotion-card > .resource-card-footer {
+    border-color: var(--fb-border);
+    background-color: transparent;
+}
+
+body[data-theme] .storefront-promotion-card .storefront-card__title-text {
+    color: var(--fb-text);
+}
+
+body[data-theme] .storefront-promotion-card a.storefront-card__title-text:hover {
+    color: var(--fb-accent);
+}
+
+body[data-theme] .storefront-promotion-card :is(.storefront-card__subtitle, .storefront-card__count, .storefront-promotion-card__facts, .storefront-promotion-card__description) {
+    color: var(--fb-muted);
+}
+
+body[data-theme] .storefront-promotion-card .storefront-promotion-card__value {
+    color: var(--fb-text);
+    font-size: 22px;
+    font-weight: 700;
+}
+
+/* A destructive item in a row's menu (delete). */
+body[data-theme] .next-dd-item.storefront-menu-item--danger {
+    color: var(--fb-danger);
+}
+
+/* Promotions loading: the page's own rows at their real sizes. */
+.storefront-promo-skeleton {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+}
+
+.storefront-promo-skeleton .storefront-page-header__left {
+    align-items: center;
+    gap: 10px;
+}
+
+.storefront-promo-skeleton .storefront-promotions-kpis__tile {
+    gap: 6px;
+}
+
+.storefront-promo-skeleton__body {
+    padding: 16px 18px;
+}
+
+/* A table page loading on the canvas fills its window, as the window's own skeleton does. */
+.storefront-window-skeleton.ui-skeleton-window-table {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+}
+
+/* On the canvas' card grid promotions take wider cards, about three to a full window. */
+.fb-canvas .fb-card-grid:has(.storefront-promotion-card) .fb-card-grid-items {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    padding: 0 18px 18px;
+}
