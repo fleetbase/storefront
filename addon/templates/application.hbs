@@ -1,19 +1,22 @@
-<EmberWormhole @to="sidebar-menu-items">
-    <StoreSelector
-        @stores={{this.switcherStores}}
-        @networks={{this.switcherNetworks}}
-        @activeStore={{this.activeStore}}
-        @activeNetwork={{this.activeNetwork}}
-        @buttonClass="mb-2"
-        @onCreateStore={{this.createNewStorefront}}
-        @onSwitchStore={{this.switchActiveStore}}
-        @onCreateNetwork={{this.createNewNetwork}}
-        @onSwitchNetwork={{this.switchActiveNetwork}}
-        @badge={{this.storefront.pendingInvitations.length}}
-    />
-    <Layout::Sidebar::Navigator @items={{this.navigationItems}} @searchPlaceholder="Search Storefront..." @searchProvider={{this.searchNavigation}} />
-    <Storefront::Network::SidebarGroup @id="member-of" @heading={{t "storefront.sidebar.member-of"}} @items={{this.memberOfItems}} @onSelect={{this.selectMemberNetwork}} />
-</EmberWormhole>
+{{! On the canvas the dock flyout lists Storefront's pages itself (extension.js, then registerFlyoutPages) and the crumb switches stores. }}
+{{#unless this.shell.isCanvas}}
+    <EmberWormhole @to="sidebar-menu-items">
+        <StoreSelector
+            @stores={{this.switcherStores}}
+            @networks={{this.switcherNetworks}}
+            @activeStore={{this.activeStore}}
+            @activeNetwork={{this.activeNetwork}}
+            @buttonClass="mb-2"
+            @onCreateStore={{this.createNewStorefront}}
+            @onSwitchStore={{this.switchActiveStore}}
+            @onCreateNetwork={{this.createNewNetwork}}
+            @onSwitchNetwork={{this.switchActiveNetwork}}
+            @badge={{this.storefront.pendingInvitations.length}}
+        />
+        <Layout::Sidebar::Navigator @items={{this.navigationItems}} @searchPlaceholder="Search Storefront..." @searchProvider={{this.searchNavigation}} />
+        <Storefront::Network::SidebarGroup @id="member-of" @heading={{t "storefront.sidebar.member-of"}} @items={{this.memberOfItems}} @onSelect={{this.selectMemberNetwork}} />
+    </EmberWormhole>
+{{/unless}}
 
 <Layout::Section::Container>
     {{! On the canvas every Storefront page is a window except the dashboard, which sits on the canvas with its view pill. }}

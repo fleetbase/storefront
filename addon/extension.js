@@ -186,11 +186,125 @@ export function registerWidgets(widgetService) {
     widgetService.registerWidgets('dashboard', [createStorefrontKeyMetricsWidget()]);
 }
 
+const CLOUD_API_HOST = 'api.fleetbase.io';
+const LAUNCH_TAGS = 'utm_campaign=launch&utm_source=console';
+
+/**
+ * Where "Launch App" goes. Fleetbase Cloud accounts sign in to the publishing service with the
+ * account they're already using; a self-hosted install has no account there yet, so it starts at
+ * the page that explains the service.
+ */
+export function launchAppUrl(apiHost) {
+    const isCloud =
+        String(apiHost ?? '')
+            .replace(/^https?:\/\//, '')
+            .replace(/\/.*$/, '') === CLOUD_API_HOST;
+    if (!isCloud) {
+        return `https://apphelm.fleetbase.io/storefront?${LAUNCH_TAGS}&utm_medium=sidebar_selfhosted`;
+    }
+    const next = encodeURIComponent(`/projects/new?app=storefront&resume=1&${LAUNCH_TAGS}&utm_medium=sidebar`);
+    return `https://apphelm.fleetbase.io/api/v1/auth/fleetbase/start?intent=signin&next=${next}&${LAUNCH_TAGS}&utm_medium=sidebar`;
+}
+
+/** Registry the dock flyout reads Storefront's pages from (`engine:<header item id>`). */
+export const STOREFRONT_PAGES_REGISTRY = 'engine:storefront';
+
+/**
+ * A store's pages in the dock flyout, in sections like Fleet-Ops'. A section's `key` names
+ * `storefront.sidebar.sections.<key>` (none: the untitled group at the top); a page is
+ * `[label key under storefront.sidebar, icon, route under console.storefront, ability that shows it]`.
+ */
+export const STOREFRONT_PAGE_SECTIONS = [
+    { key: null, items: [['dashboard', 'home', 'home', null]] },
+    {
+        key: 'sales',
+        items: [
+            ['orders', 'file-invoice-dollar', 'orders', 'storefront see order'],
+            ['customers', 'users', 'customers', 'storefront see user'],
+        ],
+    },
+    {
+        key: 'catalog',
+        items: [
+            ['products', 'box', 'products', 'storefront see product'],
+            ['catalogs', 'book-open', 'catalogs', 'storefront see catalog'],
+        ],
+    },
+    { key: 'marketing', items: [['promotions', 'bullhorn', 'promotions', 'storefront see promotions']] },
+    {
+        key: 'store',
+        items: [
+            ['food-trucks', 'truck', 'food-trucks', 'storefront see food-truck'],
+            ['settings', 'cogs', 'settings', 'storefront see settings'],
+            ['launch-app', 'rocket', null, null],
+        ],
+    },
+];
+
+function translate(t, key) {
+    if (typeof t !== 'function') {
+        return key;
+    }
+    try {
+        const text = t(key);
+        return typeof text === 'string' && text && !text.startsWith('Missing translation') ? text : key;
+    } catch {
+        return key;
+    }
+}
+
+/**
+ * The store's pages as dock flyout menu panels.
+ *
+ * @param {Function} t Translate function
+ * @param {Object} [options]
+ * @param {String} [options.apiHost] for Launch App's address
+ * @param {Function} [options.visible] shows the store sections (false while a network is open)
+ * @param {Object} [options.counts] page key → count or function returning it (e.g. orders to confirm)
+ */
+export function buildStorefrontPagePanels(t, { apiHost, visible, counts = {} } = {}) {
+    return STOREFRONT_PAGE_SECTIONS.map((section, sectionIndex) => ({
+        title: section.key ? translate(t, `storefront.sidebar.sections.${section.key}`) : null,
+        slug: `storefront-${section.key ?? 'home'}`,
+        open: true,
+        priority: sectionIndex,
+        _isMenuPanel: true,
+        ...(visible ? { visible } : {}),
+        items: section.items.map(([key, icon, route, permission], index) => ({
+            id: `storefront:${key}`,
+            title: translate(t, `storefront.sidebar.${key}`),
+            icon,
+            ...(route ? { route: `console.storefront.${route}` } : { action: () => window.open(launchAppUrl(apiHost), '_blank', 'noopener') }),
+            ...(permission ? { permission } : {}),
+            ...(counts[key] !== undefined ? { count: counts[key] } : {}),
+            priority: index,
+            section: section.key ?? 'home',
+            _isPanelItem: true,
+        })),
+    }));
+}
+
+/** Register a store's pages for the dock flyout; the engine replaces them with live ones once it loads. */
+export function registerStorefrontPages(registryService, t, options) {
+    if (!registryService || typeof registryService.register !== 'function') {
+        return [];
+    }
+    const panels = buildStorefrontPagePanels(t, options);
+    for (const panel of panels) {
+        registryService.register(STOREFRONT_PAGES_REGISTRY, 'menu-panel', panel.slug, panel);
+    }
+    return panels;
+}
+
 export default {
     setupExtension(app, universe) {
         const menuService = universe.getService('menu');
         const registryService = universe.getService('registry');
         const widgetService = universe.getService('widget');
+        const intlService = app.lookup('service:intl');
+
+        // The store's pages for the canvas dock flyout, in collapsible sections like Fleet-Ops'.
+        registerStorefrontPages(registryService, (key) => intlService?.t(key), { apiHost: app.lookup('service:fetch')?.host });
 
         // Register menu item in header
         menuService.registerHeaderMenuItem('Storefront', 'console.storefront', {

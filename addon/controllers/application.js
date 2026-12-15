@@ -1,6 +1,7 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { launchAppUrl, STOREFRONT_PAGES_REGISTRY, buildStorefrontPagePanels } from '../extension';
 
 /**
  * A list the engine loaded, with the records created since added in front (newest first, as
@@ -14,24 +15,21 @@ export function withCreatedRecords(loaded, created = []) {
     return [...added, ...records].filter((record) => record && !record.isDeleted);
 }
 
-const CLOUD_API_HOST = 'api.fleetbase.io';
-const LAUNCH_TAGS = 'utm_campaign=launch&utm_source=console';
+export { launchAppUrl };
 
-/**
- * Where "Launch App" goes. Fleetbase Cloud accounts sign in to the publishing service with the
- * account they're already using; a self-hosted install has no account there yet, so it starts at
- * the page that explains the service.
- */
-export function launchAppUrl(apiHost) {
-    const isCloud =
-        String(apiHost ?? '')
-            .replace(/^https?:\/\//, '')
-            .replace(/\/.*$/, '') === CLOUD_API_HOST;
-    if (!isCloud) {
-        return `https://apphelm.fleetbase.io/storefront?${LAUNCH_TAGS}&utm_medium=sidebar_selfhosted`;
-    }
-    const next = encodeURIComponent(`/projects/new?app=storefront&resume=1&${LAUNCH_TAGS}&utm_medium=sidebar`);
-    return `https://apphelm.fleetbase.io/api/v1/auth/fleetbase/start?intent=signin&next=${next}&${LAUNCH_TAGS}&utm_medium=sidebar`;
+/** A Layout::Sidebar::Navigator item (a network's page) as a dock flyout page. */
+function toFlyoutPage(item) {
+    return {
+        id: item.id,
+        title: item.label,
+        icon: item.icon,
+        ...(item.permission ? { permission: item.permission } : {}),
+        ...(item.visible !== undefined ? { visible: item.visible } : {}),
+        ...(item.badge ? { count: item.badge } : {}),
+        activeWhen: item.activeWhen,
+        action: item.onClick,
+        _isPanelItem: true,
+    };
 }
 
 export default class ApplicationController extends Controller {
@@ -43,6 +41,8 @@ export default class ApplicationController extends Controller {
     @service abilities;
     @service store;
     @service contextBar;
+    @service universe;
+    @service shell;
 
     #removeScope = null;
 
@@ -51,6 +51,61 @@ export default class ApplicationController extends Controller {
         // The active store (or network) is the crumb after "Storefront" on every page, and it switches them.
         if (typeof this.contextBar?.registerScope === 'function') {
             this.#removeScope = this.contextBar.registerScope('console.storefront', () => this.scopeCrumb);
+        }
+        this.registerFlyoutPages();
+    }
+
+    /**
+     * The dock flyout's pages, live: the store's sections (registered at boot in extension.js) while no network is
+     * open, with Orders counting the orders to confirm; the open network's pages while one is; and the networks the
+     * store belongs to. Panels read their items and visibility on each render, so they follow the context.
+     */
+    registerFlyoutPages() {
+        const registry = this.universe?.getService?.('registry');
+        if (!registry || typeof registry.register !== 'function') {
+            return;
+        }
+        const t = (key) => this.intl.t(key);
+        const controller = this;
+        const panels = [
+            ...buildStorefrontPagePanels(t, {
+                apiHost: this.fetch.host,
+                visible: () => !controller.isNetworkContext,
+                counts: { orders: () => controller.ordersToConfirm || null },
+            }),
+            {
+                slug: 'storefront-network',
+                open: true,
+                _isMenuPanel: true,
+                visible: () => controller.isNetworkContext,
+                get title() {
+                    return controller.activeNetwork?.name ?? controller.intl.t('storefront.sidebar.networks');
+                },
+                get items() {
+                    return controller.isNetworkContext ? controller.networkNavigationItems.map(toFlyoutPage) : [];
+                },
+            },
+            {
+                slug: 'storefront-member-of',
+                open: true,
+                _isMenuPanel: true,
+                visible: () => controller.memberOfItems.length > 0,
+                get title() {
+                    return controller.intl.t('storefront.sidebar.member-of');
+                },
+                get items() {
+                    return controller.memberOfItems.map((item) => ({
+                        id: `storefront:member-of:${item.id}`,
+                        title: item.name,
+                        icon: item.icon,
+                        action: () => controller.selectMemberNetwork(item),
+                        _isPanelItem: true,
+                    }));
+                },
+            },
+        ];
+        for (const panel of panels) {
+            registry.register(STOREFRONT_PAGES_REGISTRY, 'menu-panel', panel.slug, panel);
         }
     }
 
@@ -81,8 +136,13 @@ export default class ApplicationController extends Controller {
             checked: networkContext && network.id === active.id,
             action: () => this.switchActiveNetwork(network),
         }));
-        const menu = networks.length ? [...stores, { separator: true }, ...networks] : stores;
-        return menu.length > 1 ? { label: active.name, menu } : { label: active.name };
+        const t = (key) => this.intl.t(`storefront.component.store-selector.${key}`);
+        const create = [
+            { label: t('new-store'), action: () => this.createNewStorefront() },
+            { label: t('new-network'), action: () => this.createNewNetwork() },
+        ];
+        const menu = [...stores, ...(networks.length ? [{ separator: true }, ...networks] : []), { separator: true }, ...create];
+        return { label: active.name, menu };
     }
     /**
      * Native getters so the sidebar re-renders when the service's tracked ids change;
