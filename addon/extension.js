@@ -210,31 +210,21 @@ export function launchAppUrl(apiHost) {
 export const STOREFRONT_PAGES_REGISTRY = 'engine:storefront';
 
 /**
- * A store's pages in the dock flyout, in sections like Fleet-Ops'. A section's `key` names
- * `storefront.sidebar.sections.<key>` (none: the untitled group at the top); a page is
+ * A store's pages in the dock flyout: one list, in the order of Storefront's own sidebar
+ * (a section's `key` names `storefront.sidebar.sections.<key>`; this one has none). A page is
  * `[label key under storefront.sidebar, icon, route under console.storefront, ability that shows it]`.
  */
 export const STOREFRONT_PAGE_SECTIONS = [
-    { key: null, items: [['dashboard', 'home', 'home', null]] },
     {
-        key: 'sales',
+        key: null,
         items: [
+            ['dashboard', 'home', 'home', null],
             ['orders', 'file-invoice-dollar', 'orders', 'storefront see order'],
-            ['customers', 'users', 'customers', 'storefront see user'],
-        ],
-    },
-    {
-        key: 'catalog',
-        items: [
             ['products', 'box', 'products', 'storefront see product'],
             ['catalogs', 'book-open', 'catalogs', 'storefront see catalog'],
-        ],
-    },
-    { key: 'marketing', items: [['promotions', 'bullhorn', 'promotions', 'storefront see promotions']] },
-    {
-        key: 'store',
-        items: [
+            ['customers', 'users', 'customers', 'storefront see user'],
             ['food-trucks', 'truck', 'food-trucks', 'storefront see food-truck'],
+            ['promotions', 'bullhorn', 'promotions', 'storefront see promotions'],
             ['settings', 'cogs', 'settings', 'storefront see settings'],
             ['launch-app', 'rocket', null, null],
         ],

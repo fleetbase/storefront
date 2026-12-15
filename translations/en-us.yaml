@@ -98,11 +98,6 @@ storefront:
     catalog: Catalog
     catalogs: Catalogs
   sidebar:
-    sections:
-      sales: Sales
-      catalog: Catalog
-      marketing: Marketing
-      store: Store
     all-products: All products
     descriptions:
       network-overview: Members, invitations, orders and revenue across the network.

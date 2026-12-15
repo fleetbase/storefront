@@ -77,10 +77,8 @@ export default class ApplicationController extends Controller {
                 slug: 'storefront-network',
                 open: true,
                 _isMenuPanel: true,
+                title: null,
                 visible: () => controller.isNetworkContext,
-                get title() {
-                    return controller.activeNetwork?.name ?? controller.intl.t('storefront.sidebar.networks');
-                },
                 get items() {
                     return controller.isNetworkContext ? controller.networkNavigationItems.map(toFlyoutPage) : [];
                 },
