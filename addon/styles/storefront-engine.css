@@ -15807,3 +15807,101 @@ body[data-theme] .next-dd-item.storefront-menu-item--danger {
 .storefront-save-bar__dot.is-saved {
     color: var(--fb-ok);
 }
+
+/* A page loading in its window (Storefront::WindowLoading): the page's own rows on the window's surface, no page header of its own. */
+.storefront-window-loading {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--fb-surface);
+}
+
+.storefront-window-loading__head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 57px;
+    padding: 0 20px;
+}
+
+.storefront-window-loading__spacer {
+    flex: 1 1 auto;
+}
+
+.storefront-window-loading__tabs {
+    padding: 16px 20px 0;
+}
+
+.storefront-window-loading__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 20px;
+}
+
+/* The dashboard loading on the canvas: its default widgets as cards on the dot grid, 12px apart (the content keeps its insets, so the cards start under the top bar). */
+.storefront-dashboard-loading {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: min-content;
+    gap: 12px;
+    height: 100%;
+    overflow: hidden;
+    padding: 16px;
+}
+
+.storefront-dashboard-loading__card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--fb-border);
+    border-radius: 16px;
+    background-color: var(--fb-surface);
+}
+
+.storefront-dashboard-loading__card.is-wide {
+    grid-column: 1 / -1;
+}
+
+.storefront-dashboard-loading__card.is-kpi {
+    justify-content: center;
+    height: 124px;
+}
+
+.storefront-dashboard-loading__card.is-half {
+    grid-column: span 2;
+    height: 340px;
+}
+
+.storefront-dashboard-loading__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.storefront-dashboard-loading__cells {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.storefront-dashboard-loading__chart {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+@media (width <= 900px) {
+    .storefront-dashboard-loading {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .storefront-dashboard-loading__cells {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

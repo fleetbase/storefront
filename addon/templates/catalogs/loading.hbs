@@ -1,5 +1,32 @@
-{{! Catalogs: a borderless header without a subtitle, status tabs, then catalog cards without media. }}
-<Skeleton::Page @hideAvatar={{true}} @hideSubtitle={{true}} @borderlessHeader={{true}} @actions={{2}} @label={{t "storefront.common.loading"}} class="storefront-loading" data-test-storefront-loading="catalogs">
-    <Skeleton::Tabs @count={{3}} @counts={{true}} />
-    <Skeleton::CardsGrid @count={{8}} @columns={{4}} @hideMedia={{true}} @subtitle={{true}} @status="badge" @lines={{3}} @footerActions={{2}} @footerLines={{1}} />
-</Skeleton::Page>
+{{! Catalogs as their window draws them: the header row (title; search, sort and New catalog), the status tabs, then catalog cards without media. The classic layout keeps its page skeleton. }}
+<Storefront::WindowLoading as |isCanvas|>
+    {{#if isCanvas}}
+        <div class="storefront-window-loading" role="status" aria-busy="true" aria-live="polite" data-test-storefront-loading="catalogs" data-test-loading-view="window-cards">
+            <span class="ui-skeleton-sr-only">{{t "storefront.common.loading"}}</span>
+            <div class="storefront-window-loading__head" aria-hidden="true">
+                <Skeleton @variant="text" @width="5.5rem" @height="0.875rem" />
+                <span class="storefront-window-loading__spacer"></span>
+                <Skeleton @variant="button" @width="16rem" @height="30px" />
+                <Skeleton @variant="button" @width="7rem" @height="30px" />
+                <Skeleton @variant="button" @width="8rem" @height="30px" />
+            </div>
+            <Skeleton::Tabs @count={{3}} @counts={{true}} class="storefront-window-loading__tabs" />
+            <div class="storefront-window-loading__body">
+                <Skeleton::CardsGrid @count={{8}} @columns={{4}} @hideMedia={{true}} @subtitle={{true}} @status="badge" @lines={{3}} @footerActions={{2}} @footerLines={{1}} />
+            </div>
+        </div>
+    {{else}}
+        <Skeleton::Page
+            @hideAvatar={{true}}
+            @hideSubtitle={{true}}
+            @borderlessHeader={{true}}
+            @actions={{2}}
+            @label={{t "storefront.common.loading"}}
+            class="storefront-loading"
+            data-test-storefront-loading="catalogs"
+        >
+            <Skeleton::Tabs @count={{3}} @counts={{true}} />
+            <Skeleton::CardsGrid @count={{8}} @columns={{4}} @hideMedia={{true}} @subtitle={{true}} @status="badge" @lines={{3}} @footerActions={{2}} @footerLines={{1}} />
+        </Skeleton::Page>
+    {{/if}}
+</Storefront::WindowLoading>
