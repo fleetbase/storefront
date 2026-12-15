@@ -21,6 +21,7 @@ export default class CatalogsIndexEditController extends Controller {
     @service intl;
     @service notifications;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service hostRouter;
     @service crud;
     @service fetch;
@@ -374,7 +375,7 @@ export default class CatalogsIndexEditController extends Controller {
     @action editCategory(category) {
         const before = category.getProperties('name', ...CATEGORY_DETAILS);
 
-        return this.modalsManager.show('modals/create-product-category', {
+        return this.storefrontFormSheet.show('modals/create-product-category', {
             title: this.intl.t('storefront.catalogs.editor.edit-category-title', { name: category.name }),
             acceptButtonText: this.intl.t('storefront.catalogs.editor.apply-category'),
             acceptButtonIcon: 'check',
@@ -590,7 +591,7 @@ export default class CatalogsIndexEditController extends Controller {
         const memberStoreIds = new Set(catalog.storeSubjects.map((subject) => subject.id));
         const memberTruckIds = new Set(catalog.truckSubjects.map((subject) => subject.id));
 
-        this.modalsManager.show('modals/assign-catalog-subjects', {
+        this.storefrontFormSheet.show('modals/assign-catalog-subjects', {
             title: this.intl.t('storefront.catalogs.editor.served-by-title', { name: catalog.name }),
             acceptButtonText: this.intl.t('common.save'),
             acceptButtonIcon: 'save',
@@ -599,8 +600,8 @@ export default class CatalogsIndexEditController extends Controller {
             trucks: this.trucks,
             selectedStores: this.stores.filter((store) => memberStoreIds.has(store.id)),
             selectedTrucks: this.trucks.filter((truck) => memberTruckIds.has(truck.id)),
-            setStores: (stores) => this.modalsManager.setOption('selectedStores', Array.from(stores ?? [])),
-            setTrucks: (trucks) => this.modalsManager.setOption('selectedTrucks', Array.from(trucks ?? [])),
+            setStores: (stores) => this.storefrontFormSheet.setOption('selectedStores', Array.from(stores ?? [])),
+            setTrucks: (trucks) => this.storefrontFormSheet.setOption('selectedTrucks', Array.from(trucks ?? [])),
             confirm: async (modal) => {
                 modal.startLoading();
 

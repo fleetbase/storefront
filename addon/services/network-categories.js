@@ -10,6 +10,7 @@ export default class NetworkCategoriesService extends Service {
     @service fetch;
     @service intl;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service notifications;
 
     /** A new category owned by the network, or nested under `parentCategory`. */
@@ -51,7 +52,7 @@ export default class NetworkCategoriesService extends Service {
     edit(network, category, options = {}) {
         const { onSaved, successMessage, ...modalOptions } = options;
 
-        return this.modalsManager.show('modals/create-network-category', {
+        return this.storefrontFormSheet.show('modals/create-network-category', {
             title: this.intl.t('storefront.networks.index.network.stores.edit-category', { categoryName: category.name }),
             acceptButtonText: this.intl.t('storefront.networks.index.network.stores.save-change'),
             acceptButtonIcon: 'save',
@@ -60,7 +61,7 @@ export default class NetworkCategoriesService extends Service {
             category,
             parentCategory: null,
             setParentCategory: (parentCategory) => {
-                this.modalsManager.setOption('parentCategory', parentCategory);
+                this.storefrontFormSheet.setOption('parentCategory', parentCategory);
                 category.setProperties({ parent_uuid: parentCategory?.id ?? null });
             },
             clearImage: () => {

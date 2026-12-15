@@ -13,6 +13,7 @@ export default class NetworksIndexNetworkStoresController extends BaseController
     @service notifications;
     @service intl;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service crud;
     @service fetch;
     @service store;
@@ -911,7 +912,7 @@ export default class NetworksIndexNetworkStoresController extends BaseController
      * @param {Object} [options={}] - Additional options for the modal.
      */
     @action editStore(store, options = {}) {
-        this.modalsManager.show('modals/store-form', {
+        this.storefrontFormSheet.show('modals/store-form', {
             title: this.intl.t('storefront.networks.index.network.stores.editing-storefront', { storeName: store.name }),
             acceptButtonText: this.intl.t('storefront.networks.index.network.stores.save-change'),
             hideDeclineButton: true,

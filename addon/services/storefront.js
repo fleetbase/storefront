@@ -32,6 +32,7 @@ export default class StorefrontService extends Service.extend(Evented) {
     @service notifications;
     @service currentUser;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service abilities;
     @service socket;
     @tracked activeStoreId;
@@ -377,7 +378,7 @@ export default class StorefrontService extends Service.extend(Evented) {
             store.setProperties({ currency });
         }
 
-        this.modalsManager.show('modals/create-store', {
+        this.storefrontFormSheet.show('modals/create-store', {
             title: this.intl.t('storefront.service.storefront.create-new-storefront'),
             acceptButtonIcon: 'check',
             acceptButtonIconPrefix: 'fas',
@@ -438,7 +439,7 @@ export default class StorefrontService extends Service.extend(Evented) {
             network.setProperties({ currency });
         }
 
-        this.modalsManager.show('modals/create-network', {
+        this.storefrontFormSheet.show('modals/create-network', {
             title: this.intl.t('storefront.networks.index.create-new-network'),
             acceptButtonIcon: 'check',
             acceptButtonIconPrefix: 'fas',
@@ -493,7 +494,7 @@ export default class StorefrontService extends Service.extend(Evented) {
     createCustomer({ onSaved } = {}) {
         const draft = new CustomerDraft();
 
-        this.modalsManager.show('modals/new-customer', {
+        this.storefrontFormSheet.show('modals/new-customer', {
             title: this.intl.t('storefront.customers.create.title'),
             acceptButtonText: this.intl.t('storefront.customers.create.save'),
             acceptButtonIcon: 'check',
@@ -538,7 +539,7 @@ export default class StorefrontService extends Service.extend(Evented) {
             }
         };
 
-        this.modalsManager.show('modals/store-location-form', {
+        this.storefrontFormSheet.show('modals/store-location-form', {
             title: this.intl.t('storefront.customers.addresses.new-title', { name: customer.name }),
             acceptButtonText: this.intl.t('storefront.customers.addresses.save'),
             acceptButtonIcon: 'check',
@@ -548,7 +549,7 @@ export default class StorefrontService extends Service.extend(Evented) {
                 const name = place.name;
                 place.setProperties({ ...selected, name: name || selected.name });
 
-                const coordinatesInput = this.modalsManager.getOption('coordinatesInputComponent');
+                const coordinatesInput = this.storefrontFormSheet.getOption('coordinatesInputComponent');
                 const coordinates = selected.location?.coordinates;
                 if (coordinatesInput && Array.isArray(coordinates)) {
                     const [longitude, latitude] = coordinates;
@@ -556,7 +557,7 @@ export default class StorefrontService extends Service.extend(Evented) {
                 }
             },
             setCoordinatesInput: (coordinatesInput) => {
-                this.modalsManager.setOption('coordinatesInputComponent', coordinatesInput);
+                this.storefrontFormSheet.setOption('coordinatesInputComponent', coordinatesInput);
             },
             updatePlaceCoordinates: ({ latitude, longitude }) => {
                 place.setProperties({ location: new Point(longitude, latitude) });

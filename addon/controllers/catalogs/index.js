@@ -10,6 +10,7 @@ export default class CatalogsIndexController extends Controller {
     @service intl;
     @service storefront;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service notifications;
     @service crud;
     @service hostRouter;
@@ -87,20 +88,13 @@ export default class CatalogsIndexController extends Controller {
         this.statusTab = tab.id ?? tab;
     }
 
-    /**
-     * The editor route renders in this template's outlet; the grid hides while it is open.
-     */
-    get isEditing() {
-        return String(this.hostRouter.currentRouteName ?? '').endsWith('catalogs.index.edit');
-    }
-
     @action createCatalog() {
         const catalog = this.store.createRecord('catalog', {
             store_uuid: this.storefront.activeStore.id,
             status: 'draft',
         });
 
-        this.modalsManager.show('modals/create-catalog', {
+        this.storefrontFormSheet.show('modals/create-catalog', {
             title: this.intl.t('storefront.catalogs.index.create-catalog'),
             acceptButtonText: this.intl.t('storefront.catalogs.editor.create-and-open'),
             acceptButtonIcon: 'arrow-right',
