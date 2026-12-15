@@ -9,7 +9,7 @@
             {{else}}
                 <span class="storefront-card__title-text" data-test-network-name>{{n-a this.network.name}}</span>
             {{/if}}
-            <FaIcon @icon="circle" @size="xs" class="storefront-card__indicator {{if this.isOnline 'text-green-500' 'text-gray-400'}}" title={{if this.isOnline (t "storefront.common.online") (t "storefront.common.offline")}} data-test-network-indicator />
+            <FaIcon @icon="circle" @size="xs" class="storefront-card__indicator {{if this.isOnline 'storefront-tone-ok' 'storefront-tone-muted'}}" title={{if this.isOnline (t "storefront.common.online") (t "storefront.common.offline")}} data-test-network-indicator />
         </div>
         <div class="storefront-card__subtitle">{{n-a this.network.currency}} · {{t "storefront.networks.card.stores-count" count=this.storesCount}}</div>
         <RegistryYield @registry="storefront:component:network:card:header:end" as |RegistryComponent|>

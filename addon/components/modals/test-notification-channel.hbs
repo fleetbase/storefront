@@ -18,10 +18,10 @@
         {{/if}}
 
         {{#if @options.results}}
-            <div class="p-2 rounded-md my-2 border border-gray-200 dark:border-gray-800">
-                <h4 class="mb-2 font-semibold text-sm dark:text-white">{{t "storefront.component.modals.test-notification-channel.result"}}</h4>
+            <div class="p-2 rounded-md my-2 border storefront-tone-border">
+                <h4 class="mb-2 font-semibold text-sm storefront-tone-text">{{t "storefront.component.modals.test-notification-channel.result"}}</h4>
                 {{#each @options.results as |result|}}
-                    <div class="text-xs font-mono dark:text-gray-200 mb-1">
+                    <div class="text-xs font-mono storefront-tone-text mb-1">
                         {{#if result.environment}}[{{result.environment}}]{{/if}}
                         {{result.status}}
                         {{#if result.reason}}- {{result.reason}}{{/if}}

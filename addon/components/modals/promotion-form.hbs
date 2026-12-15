@@ -40,7 +40,7 @@
                         <InputGroup @name={{t "storefront.promotions.form.get-discount-percent"}} as |inputId|>
                             <Input id={{inputId}} @type="number" min="0" max="100" class="form-input w-full" placeholder="100" @value={{this.bogo.discount_percent}} {{on "input" (fn this.setBogo "discount_percent")}} />
                         </InputGroup>
-                        <p class="sm:col-span-3 text-xs text-gray-500 dark:text-gray-400">{{t "storefront.promotions.form.bogo-help"}}</p>
+                        <p class="sm:col-span-3 text-xs storefront-tone-muted">{{t "storefront.promotions.form.bogo-help"}}</p>
                     </div>
                 {{/if}}
 
@@ -62,7 +62,7 @@
                 <InputGroup @name={{t "storefront.promotions.form.ends-at"}}>
                     <DateTimeInput role="group" aria-label={{t "storefront.promotions.form.ends-at"}} class="form-input w-full" @value={{this.promotion.ends_at}} @onUpdate={{fn (mut this.promotion.ends_at)}} />
                 </InputGroup>
-                <p class="md:col-span-2 text-xs text-gray-500 dark:text-gray-400">{{t "storefront.promotions.form.schedule-help"}}</p>
+                <p class="md:col-span-2 text-xs storefront-tone-muted">{{t "storefront.promotions.form.schedule-help"}}</p>
             </div>
         </ContentPanel>
 
@@ -86,7 +86,7 @@
         </ContentPanel>
 
         <ContentPanel @title={{t "storefront.promotions.form.targeting"}} @open={{false}} @wrapperClass="bordered-top">
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">{{t "storefront.promotions.form.targeting-help"}}</p>
+            <p class="text-xs storefront-tone-muted mb-2">{{t "storefront.promotions.form.targeting-help"}}</p>
             <InputGroup @name={{t "storefront.promotions.form.products"}} as |inputId|>
                 <ModelSelectMultiple
                     @triggerId={{inputId}}
@@ -151,7 +151,7 @@
                 <InputGroup @name={{t "storefront.promotions.form.max-discount-amount"}} as |inputId|>
                     <MoneyInput id={{inputId}} class="w-full" placeholder="0.00" @currency={{@options.currency}} @value={{this.promotion.max_discount_amount}} @canSelectCurrency={{false}} @onChange={{fn this.setMoney "max_discount_amount"}} />
                 </InputGroup>
-                <p class="md:col-span-2 text-xs text-gray-500 dark:text-gray-400">{{t "storefront.promotions.form.limits-help"}}</p>
+                <p class="md:col-span-2 text-xs storefront-tone-muted">{{t "storefront.promotions.form.limits-help"}}</p>
             </div>
         </ContentPanel>
 

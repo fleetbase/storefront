@@ -94,7 +94,7 @@
                                         {{/if}}
                                     </div>
                                 {{else if (eq step.id "targets")}}
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">{{t "storefront.promotions.form.targeting-help"}}</p>
+                                    <p class="text-xs storefront-tone-muted mb-2">{{t "storefront.promotions.form.targeting-help"}}</p>
                                     <InputGroup @name={{t "storefront.promotions.form.products"}} as |inputId|>
                                         <ModelSelectMultiple @triggerId={{inputId}} @modelName="product" @query={{this.productQuery}} @placeholder={{t "storefront.promotions.form.products-placeholder"}} @selectedModel={{this.products}} @onChange={{fn this.setTargets "products" "products"}} @triggerClass="form-select form-input w-full" @renderInPlace={{true}} @infiniteScroll={{false}} as |model|>
                                             {{model.name}}
@@ -130,7 +130,7 @@
                                         <InputGroup @name={{t "storefront.promotions.form.ends-at"}}>
                                             <DateTimeInput role="group" aria-label={{t "storefront.promotions.form.ends-at"}} class="form-input w-full" @value={{this.promotion.ends_at}} @onUpdate={{fn (mut this.promotion.ends_at)}} />
                                         </InputGroup>
-                                        <p class="md:col-span-2 text-xs text-gray-500 dark:text-gray-400">{{t "storefront.promotions.form.schedule-help"}}</p>
+                                        <p class="md:col-span-2 text-xs storefront-tone-muted">{{t "storefront.promotions.form.schedule-help"}}</p>
                                         <InputGroup @name={{t "storefront.promotions.form.usage-limit"}} as |inputId|>
                                             <Input id={{inputId}} @type="number" min="1" class="form-input w-full" placeholder={{t "storefront.promotions.form.no-limit"}} @value={{this.promotion.usage_limit}} {{on "input" (fn this.setNumber "usage_limit")}} />
                                         </InputGroup>

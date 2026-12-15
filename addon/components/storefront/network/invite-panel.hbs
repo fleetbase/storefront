@@ -67,7 +67,7 @@
                         <p class="storefront-invite-panel__hint" data-test-link-joins>{{t "storefront.networks.invitations.link-joins" count=this.linkJoins}}</p>
                         <InputGroup @name={{t "storefront.networks.invitations.link"}}>
                             <div class="flex items-center space-x-2">
-                                <ClickToCopy @value={{this.shareableLink}} class="rounded-md border dark:border-gray-900 dark:bg-gray-900 truncate px-4 py-2.5 text-sm text-green-500 dark:text-green-300 flex-1 min-w-0" />
+                                <ClickToCopy @value={{this.shareableLink}} class="rounded-md border truncate px-4 py-2.5 text-sm storefront-tone-ok flex-1 min-w-0" />
                                 <Button @size="sm" @icon="rotate" @text={{t "storefront.networks.invitations.regenerate"}} @onClick={{this.regenerateLink}} @isLoading={{this.updateLink.isRunning}} @permission="storefront update network" data-test-link-regenerate />
                             </div>
                         </InputGroup>

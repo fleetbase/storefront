@@ -14,7 +14,7 @@
                 {{/each}}
                 {{#if @row.category.id}}
                     <div class="next-dd-menu-seperator"></div>
-                    <a href="javascript:;" class="next-dd-item text-red-500" {{on "click" (dropdown-fn dd @column.onRemove @row)}}>{{t "storefront.networks.index.network.stores.remove-category"}}</a>
+                    <a href="javascript:;" class="next-dd-item storefront-tone-critical" {{on "click" (dropdown-fn dd @column.onRemove @row)}}>{{t "storefront.networks.index.network.stores.remove-category"}}</a>
                 {{/if}}
             </div>
         </div>

@@ -2,7 +2,7 @@
     {{#let (or @place.place @place) as |place|}}
         {{#if (is-empty place)}}
             <div class={{@noAddressClass}}>
-                <span class="text-red-500">
+                <span class="storefront-tone-critical">
                     {{#if @type}}
                         {{t "fleet-ops.component.display-panel.no-address" htmlSafe=true type=@type}}
                     {{else}}
@@ -44,7 +44,7 @@
                     {{/if}}
                 </div>
                 {{#if place.phone}}
-                    <a href="tel:{{place.phone}}" class="text-blue-500 hover:text-blue-400">{{place.phone}}</a><br />
+                    <a href="tel:{{place.phone}}" class="storefront-tone-accent hover:text-blue-400">{{place.phone}}</a><br />
                 {{/if}}
             </address>
         {{/if}}

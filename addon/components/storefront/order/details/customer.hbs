@@ -9,7 +9,7 @@
         {{#unless @resource.meta.is_pickup}}
             <div class="storefront-order-detail-block">
                 <div class="storefront-order-detail-block__label">{{t "storefront.order.sections.delivery-address"}}</div>
-                <DisplayPlace @place={{@resource.payload.dropoff}} @type="dropoff" @addressClass="text-sm dark:text-gray-100" @noAddressClass="text-sm" />
+                <DisplayPlace @place={{@resource.payload.dropoff}} @type="dropoff" @addressClass="text-sm storefront-tone-text" @noAddressClass="text-sm" />
             </div>
         {{/unless}}
     </div>

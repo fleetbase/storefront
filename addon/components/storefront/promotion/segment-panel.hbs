@@ -52,9 +52,9 @@
             <div class="storefront-save-bar storefront-form-panel__save-bar {{if this.isDirty 'is-dirty'}}" data-test-segment-panel-save-bar>
                 <div class="storefront-save-bar__status">
                     {{#if this.isDirty}}
-                        <FaIcon @icon="circle" @size="xs" class="text-amber-500 mr-2" />{{t "storefront.trucks.panel.unsaved"}}
+                        <FaIcon @icon="circle" @size="xs" class="storefront-tone-warn mr-2" />{{t "storefront.trucks.panel.unsaved"}}
                     {{else}}
-                        <FaIcon @icon="check" @size="xs" class="text-green-500 mr-2" />{{t "storefront.settings.save-bar.saved"}}
+                        <FaIcon @icon="check" @size="xs" class="storefront-tone-ok mr-2" />{{t "storefront.settings.save-bar.saved"}}
                     {{/if}}
                 </div>
                 <div class="storefront-save-bar__actions">

@@ -2,10 +2,10 @@
     <div class="space-y-2">
         {{#if this.queueFile.isRunning}}
             <div
-                class="dropzone w-full rounded-lg px-4 py-8 bg-gray-50 dark:bg-gray-900 bg-opacity-25 text-gray-900 dark:text-white text-center flex flex-col items-center justify-center border-2 border-dashed border-gray-200 dark:border-indigo-500"
+                class="dropzone w-full rounded-lg px-4 py-8 storefront-tone-subtle bg-opacity-25 storefront-tone-text text-center flex flex-col items-center justify-center border-2 border-dashed storefront-tone-border"
             >
                 <div class="flex items-center justify-center py-5">
-                    <Spinner class="text-sm dar:text-gray-100" @loadingMessage={{concat (t "common.uploading") "..."}} />
+                    <Spinner class="text-sm storefront-tone-text" @loadingMessage={{concat (t "common.uploading") "..."}} />
                 </div>
             </div>
         {{else}}
@@ -49,11 +49,11 @@
             {{#if this.uploadQueue}}
                 <div class="mx-0.5">
                     <div class="flex items-center justify-between">
-                        <span class="leading-6 text-sm font-semibold dark:text-gray-100">{{t "dropzone.upload-queue"}}</span>
+                        <span class="leading-6 text-sm font-semibold storefront-tone-text">{{t "dropzone.upload-queue"}}</span>
                     </div>
                     <div class="space-y-2 mb-2">
                         {{#each this.uploadQueue as |file|}}
-                            <div class="flex items-center justify-between bg-blue-100 border border-blue-800 dark:border-blue-800 py-1.5 shadow-sm rounded-lg px-4">
+                            <div class="flex items-center justify-between storefront-tone-accent-subtle border border-blue-800 py-1.5 shadow-sm rounded-lg px-4">
                                 <div class="text-xs text-blue-900 truncate">{{truncate-filename file.name 50}}</div>
                                 <div class="flex items-center text-sm">
                                     <Spinner class="text-blue-900 mr-2" />

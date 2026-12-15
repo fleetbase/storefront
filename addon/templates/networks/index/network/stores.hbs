@@ -149,7 +149,9 @@
                     </div>
                     {{#if this.hasActiveFilters}}
                         <div class="storefront-filter-menu__group">
-                            <a href="javascript:;" class="next-dd-item text-red-500" {{on "click" (dropdown-fn dd this.clearFilters)}}>{{t "storefront.promotions.common.reset-filters"}}</a>
+                            <a href="javascript:;" class="next-dd-item storefront-tone-critical" {{on "click" (dropdown-fn dd this.clearFilters)}}>{{t
+                                    "storefront.promotions.common.reset-filters"
+                                }}</a>
                         </div>
                     {{/if}}
                 </div>
