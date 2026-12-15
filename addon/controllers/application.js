@@ -26,6 +26,8 @@ function toFlyoutPage(item) {
         ...(item.permission ? { permission: item.permission } : {}),
         ...(item.visible !== undefined ? { visible: item.visible } : {}),
         ...(item.badge ? { count: item.badge } : {}),
+        // The route lets the flyout open the page in a tab or the split; a click still runs the item's own action.
+        ...(item.route ? { route: item.route, models: item.models } : {}),
         activeWhen: item.activeWhen,
         action: item.onClick,
         _isPanelItem: true,
@@ -209,6 +211,8 @@ export default class ApplicationController extends Controller {
                 id: `network:${publicId}:${key}`,
                 ...item,
                 // These routes share one dynamic segment, so route-name matching alone cannot tell networks apart.
+                route,
+                models: [publicId],
                 activeWhen: () => [route, ...alsoActiveOn.map((name) => `console.storefront.networks.index.network.${name}`)].some((name) => this.hostRouter.isActive(name, publicId)),
                 onClick: () => this.hostRouter.transitionTo(route, publicId),
             };

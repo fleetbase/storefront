@@ -195,7 +195,8 @@ export default class ProductsIndexCategoryNewController extends BaseController {
         this.product.primary_image = file;
     }
 
-    @action transitionBack({ closeOverlay }) {
+    /** The classic overlay's header passes `{ closeOverlay }`; the canvas sheet's × passes nothing and closes as the page leaves. */
+    @action transitionBack({ closeOverlay = (done) => done() } = {}) {
         if (this.product.hasDirtyAttributes) {
             // details have been added warn user it will lost
             return this.modalsManager.confirm({

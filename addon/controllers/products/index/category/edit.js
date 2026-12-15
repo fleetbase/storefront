@@ -28,7 +28,8 @@ export default class ProductsIndexCategoryEditController extends ProductsIndexCa
         this.notifications.success(this.intl.t('storefront.products.index.edit.changes-saved'));
     }
 
-    @action transitionBack({ closeOverlay }) {
+    /** The classic overlay's header passes `{ closeOverlay }`; the canvas sheet's × passes nothing and closes as the page leaves. */
+    @action transitionBack({ closeOverlay = (done) => done() } = {}) {
         if (this.isSaving) {
             return;
         }

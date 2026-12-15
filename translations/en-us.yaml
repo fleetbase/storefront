@@ -2074,7 +2074,7 @@ storefront:
       payment: Payment
       delivery: Delivery
       order-alerts: Order alerts
-      locations-hours: Locations and hours
+      locations-hours: Locations and Hours
       group-store: Store
       group-network: Network
       group-selling: Selling
@@ -2083,17 +2083,17 @@ storefront:
       select-gateway-type: Select gateway type
       hours: Hours
       locations: Locations
-      payment-gateways: Payment gateways
-      notification-channels: Notification channels
+      payment-gateways: Payment Gateways
+      notification-channels: Notification Channels
       danger: Danger zone
       general: General
-      branding: Branding and media
-      checkout-rules: Checkout rules
+      branding: Branding and Media
+      checkout-rules: Checkout Rules
       checkout-rules-lede: What the app allows in the cart and at checkout.
-      messages: Order messages
+      messages: Order Messages
       messages-lede: The quick replies offered when the store messages a customer about an order.
       alerts: Alerts
-      api-keys: API keys
+      api-keys: API Keys
       store-key: Store key
       timezone: Timezone
       timezone-help: Hours and scheduled orders are read in this timezone.

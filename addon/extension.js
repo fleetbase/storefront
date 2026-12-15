@@ -325,7 +325,7 @@ export function buildStorefrontPagePanels(t, { apiHost, visible, counts = {} } =
             id: `storefront:${key}`,
             title: translate(t, `storefront.sidebar.${key}`),
             icon,
-            ...(route ? { route: `console.storefront.${route}` } : { action: () => window.open(launchAppUrl(apiHost), '_blank', 'noopener') }),
+            ...(route ? { route: `console.storefront.${route}` } : { action: () => window.open(launchAppUrl(apiHost), '_blank', 'noopener'), external: true }),
             ...(permission ? { permission } : {}),
             ...(counts[key] !== undefined ? { count: counts[key] } : {}),
             priority: index,
