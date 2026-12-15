@@ -1276,6 +1276,7 @@ storefront:
       expand-hint: Expand for each store's order
       group-note: Group status is the least-advanced child; a group leaves "Needs action" when every child has a driver or is ready for pickup.
     join:
+      title: Network invitation
       eyebrow: You are invited to join
       sent-by: "sent by {name}"
       expires: "expires {when}"
@@ -2514,6 +2515,9 @@ storefront:
       sending: Sending
       sent: Sent
       canceled: Canceled
+      reserved: Reserved
+      redeemed: Redeemed
+      released: Released
     list:
       none-with-status: "No {status} promotions."
       bulk-updated: "{count, plural, one {# promotion updated.} other {# promotions updated.}}"

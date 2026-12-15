@@ -1,26 +1,45 @@
-<Storefront::PageHeader @title={{t "storefront.promotions.hub.title"}} @wrapperClass="storefront-page-header--bar" @subtitle={{t "storefront.promotions.hub.subtitle"}} @icon="tags" @searchQuery={{this.query}} @searchPlaceholder={{t "storefront.promotions.redemptions.search-placeholder"}} @onSearch={{perform this.search}} data-test-promotions-header>
-    {{#if (or this.promotion this.status)}}
-        <Button @size="sm" @icon="times" @text={{t "storefront.promotions.common.reset-filters"}} @onClick={{this.resetFilters}} />
-    {{/if}}
-</Storefront::PageHeader>
+<Storefront::PageHeader
+    @title={{t "storefront.promotions.hub.title"}}
+    @subtitle={{t "storefront.promotions.hub.subtitle"}}
+    @icon="tags"
+    @wrapperClass="storefront-page-header--bar"
+    data-test-promotions-header
+/>
 
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
+<Layout::Section::Body class="overflow-y-scroll-i h-full storefront-promotions-page">
     <Storefront::Promotions::HubTabs />
-    {{#if @model.length}}
-        <div class="storefront-table-card" data-test-promotions-table-card>
-            <Table @wrapperClass="storefront-table-card__table" @rows={{@model}} @columns={{this.registeredColumns}} @selectable={{false}} @tfoot={{false}} />
-            <div class="storefront-table-card__footer">
-                <span class="storefront-table-card__note"></span>
-                <Pagination @meta={{@model.meta}} @currentPage={{this.page}} @onPageChange={{fn (mut this.page)}} />
+
+    <Storefront::Promotions::Toolbar
+        @tabs={{this.tabs}}
+        @onSelectTab={{this.selectStatusTab}}
+        @query={{this.query}}
+        @onSearch={{perform this.search}}
+        @searchPlaceholder={{t "storefront.promotions.redemptions.search-placeholder"}}
+    >
+        {{#if this.promotion}}
+            <Button @size="sm" @icon="times" @text={{t "storefront.promotions.common.reset-filters"}} @onClick={{this.resetFilters}} data-test-redemptions-reset />
+        {{/if}}
+    </Storefront::Promotions::Toolbar>
+
+    <div class="storefront-promo-table" data-test-promotions-table-card>
+        {{#if @model.length}}
+            <Table @wrapperClass="storefront-promo-table__table" @rows={{@model}} @columns={{this.registeredColumns}} @selectable={{false}} @tfoot={{false}} />
+        {{else if this.hasFilters}}
+            <div class="storefront-promo-empty is-first" data-test-redemptions-filter-empty>
+                <span class="storefront-promo-empty__icon"><FaIcon @icon="receipt" /></span>
+                <h3 class="storefront-promo-empty__title">{{t "storefront.promotions.common.no-results"}}</h3>
+                <p class="storefront-promo-empty__help">{{t "storefront.promotions.common.no-results-help"}}</p>
+                <Button @size="sm" @icon="arrow-left" @text={{t "storefront.promotions.common.reset-filters"}} @onClick={{this.resetFilters}} />
             </div>
-        </div>
-    {{else}}
-        <div class="flex flex-col items-center justify-center px-4 py-12 text-center" data-test-redemptions-empty>
-            <div class="flex items-center justify-center w-12 h-12 mb-4 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                <FaIcon @icon="receipt" @size="lg" />
+        {{else}}
+            <div class="storefront-promo-empty is-first" data-test-redemptions-empty>
+                <span class="storefront-promo-empty__icon"><FaIcon @icon="receipt" /></span>
+                <h3 class="storefront-promo-empty__title">{{t "storefront.promotions.redemptions.empty-title"}}</h3>
+                <p class="storefront-promo-empty__help">{{t "storefront.promotions.redemptions.empty-help"}}</p>
             </div>
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{t "storefront.promotions.redemptions.empty-title"}}</h3>
-            <p class="max-w-md mt-2 text-sm text-gray-500 dark:text-gray-400">{{t "storefront.promotions.redemptions.empty-help"}}</p>
-        </div>
-    {{/if}}
+        {{/if}}
+    </div>
+    <div class="storefront-promo-footer">
+        <Pagination @meta={{@model.meta}} @currentPage={{this.page}} @onPageChange={{fn (mut this.page)}} />
+    </div>
 </Layout::Section::Body>

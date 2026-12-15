@@ -19,14 +19,33 @@ export default class PromotionsCampaignsController extends BaseController {
     @tracked status;
     @tracked page = 1;
 
+    /** The status pills over the table; each filters the list on the server. */
+    statusTabs = ['all', 'draft', 'scheduled', 'sending', 'sent', 'canceled'];
+
+    get tabs() {
+        const active = this.status ?? 'all';
+
+        return this.statusTabs.map((id) => ({ id, label: this.intl.t(`storefront.promotions.statuses.${id}`), isActive: id === active }));
+    }
+
+    get hasFilters() {
+        return Boolean(this.query || this.status || this.page > 1);
+    }
+
+    @action selectStatusTab(tab) {
+        this.status = tab.id === 'all' ? undefined : tab.id;
+        this.page = 1;
+    }
+
     get columns() {
         return [
             {
                 id: 'name',
                 label: this.intl.t('storefront.promotions.common.name'),
                 valuePath: 'name',
-                width: '22%',
-                cellComponent: 'table/cell/anchor',
+                metaPath: 'title',
+                width: '28%',
+                cellComponent: 'storefront/promotion/title-cell',
                 action: this.editCampaign,
                 resizable: true,
             },
@@ -34,36 +53,35 @@ export default class PromotionsCampaignsController extends BaseController {
                 id: 'status',
                 label: this.intl.t('storefront.promotions.common.status'),
                 valuePath: 'status',
-                width: '10%',
-                cellComponent: 'table/cell/status',
+                width: '12%',
+                cellComponent: 'storefront/promotion/chip-cell',
                 resizable: true,
             },
             {
                 id: 'segment-name',
                 label: this.intl.t('storefront.promotions.campaigns.audience'),
                 valuePath: 'segment_name',
-                width: '16%',
-                resizable: true,
-            },
-            {
-                id: 'title',
-                label: this.intl.t('storefront.promotions.campaigns.title-label'),
-                valuePath: 'title',
-                width: '20%',
+                width: '18%',
+                cellComponent: 'storefront/promotion/text-cell',
+                emptyText: this.intl.t('storefront.promotions.common.all-customers'),
                 resizable: true,
             },
             {
                 id: 'send-at-formatted',
                 label: this.intl.t('storefront.promotions.campaigns.send-at'),
                 valuePath: 'sendAtFormatted',
-                width: '14%',
+                width: '16%',
+                cellComponent: 'storefront/promotion/text-cell',
+                muted: true,
                 resizable: true,
             },
             {
                 id: 'targeted',
                 label: this.intl.t('storefront.promotions.campaigns.targeted'),
                 valuePath: 'targeted',
-                width: '10%',
+                width: '12%',
+                cellComponent: 'storefront/promotion/text-cell',
+                cellClassNames: 'storefront-promo-table__number',
                 resizable: true,
             },
             {
@@ -73,6 +91,7 @@ export default class PromotionsCampaignsController extends BaseController {
                 ddButtonText: false,
                 ddButtonIcon: 'ellipsis-h',
                 ddButtonIconPrefix: 'fas',
+                ddMenuLabel: this.intl.t('storefront.promotions.list.actions'),
                 cellClassNames: 'overflow-visible',
                 wrapperClass: 'flex items-center justify-end mx-2',
                 sticky: 'right',
@@ -86,7 +105,7 @@ export default class PromotionsCampaignsController extends BaseController {
                         id: 'delete-campaign',
                         label: this.intl.t('storefront.promotions.common.delete'),
                         fn: this.deleteCampaign,
-                        class: 'text-red-700 hover:text-red-800',
+                        class: 'storefront-menu-item--danger',
                         permission: 'storefront delete campaign',
                     },
                 ],

@@ -95,6 +95,13 @@ export const PROMOTION_STATUS_TONES = {
     paused: 'warn',
     ended: 'muted',
     draft: 'muted',
+    // A campaign's send, and a redemption's hold on its discount.
+    sending: 'info',
+    sent: 'ok',
+    canceled: 'muted',
+    reserved: 'warn',
+    redeemed: 'ok',
+    released: 'muted',
 };
 
 export default promotionSummary;
