@@ -14268,3 +14268,111 @@ body .storefront-products-card__more-trigger {
     border-radius: 0;
     box-shadow: none;
 }
+
+/* ── The dashboard on the canvas (C2_Dashboard) ──────────────────────────
+   As on the home dashboard: the grid item is the card (16px corners, the
+   surface colour); a widget draws no second card inside it, and its header
+   is 40px over a rule. */
+.storefront-dashboard-create-wrapper.fb-dashboard-canvas .grid-stack-item-content {
+    border-radius: 16px;
+}
+
+.fb-dashboard-canvas .storefront-dashboard-widget,
+.fb-dashboard-canvas .storefront-dashboard-widget:hover,
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-dashboard-widget,
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-dashboard-widget:hover {
+    border: 0;
+    border-radius: 0;
+    color: var(--fb-text);
+    background-color: transparent;
+    box-shadow: none;
+    transform: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.fb-dashboard-canvas .storefront-widget-header {
+    min-height: 40px;
+    padding: 8px 14px;
+    border-bottom-color: var(--fb-border);
+}
+
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-widget-header {
+    border-bottom-color: var(--fb-border);
+}
+
+.fb-dashboard-canvas .storefront-widget-title,
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-widget-title {
+    color: var(--fb-text);
+    font-size: 13px;
+    line-height: 18px;
+}
+
+.fb-dashboard-canvas .storefront-widget-subtitle,
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-widget-subtitle {
+    margin-top: 0;
+    color: var(--fb-muted);
+    font-size: 12px;
+    line-height: 16px;
+}
+
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-list-row:hover {
+    background-color: var(--fb-subtle);
+}
+
+/* KPI tiles read as the home dashboard's: a card washed blue in the corner,
+   green or rose when the period's trend is good or bad, a 10px label with a
+   small grey icon and a 24px figure. */
+.fb-dashboard-canvas .storefront-dashboard-widget.storefront-kpi-tile,
+.fb-dashboard-canvas .storefront-dashboard-widget.storefront-kpi-tile:hover {
+    border: 1px solid #e5e7eb;
+    border-radius: inherit;
+    background-color: #fff;
+    background-image: linear-gradient(135deg, rgb(52 133 226 / 5%) 0%, rgb(52 133 226 / 0%) 65%);
+}
+
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-dashboard-widget.storefront-kpi-tile,
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-dashboard-widget.storefront-kpi-tile:hover {
+    border-color: #374151;
+    background-color: #1f2937;
+    background-image: linear-gradient(135deg, rgb(52 133 226 / 10%) 0%, rgb(52 133 226 / 0%) 65%);
+}
+
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-dashboard-widget.storefront-kpi-tile.storefront-kpi-trend-good {
+    border-color: rgb(16 185 129 / 40%);
+    background-image: linear-gradient(135deg, rgb(16 185 129 / 12%) 0%, rgb(16 185 129 / 0%) 60%);
+}
+
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-dashboard-widget.storefront-kpi-tile.storefront-kpi-trend-bad {
+    border-color: rgb(244 63 94 / 40%);
+    background-image: linear-gradient(135deg, rgb(244 63 94 / 12%) 0%, rgb(244 63 94 / 0%) 60%);
+}
+
+.fb-dashboard-canvas .storefront-kpi-tile > .flex {
+    padding: 8px 10px 10px;
+}
+
+.fb-dashboard-canvas .storefront-kpi-tile .storefront-kpi-icon {
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    color: #6b7280;
+    background: none;
+    font-size: 11px;
+}
+
+.fb-dashboard-canvas .storefront-kpi-value,
+body[data-theme='dark'] .fb-dashboard-canvas .storefront-kpi-value {
+    margin-top: 4px;
+    color: var(--fb-text);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.fb-dashboard-canvas .grid-stack-item-content:has(.storefront-kpi-tile) {
+    transition: transform 180ms ease-out;
+}
+
+.fb-dashboard-canvas .grid-stack-item-content:has(.storefront-kpi-tile:hover) {
+    transform: translateY(-1px);
+}
