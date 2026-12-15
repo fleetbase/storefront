@@ -1,17 +1,19 @@
 {{! On the canvas the dock flyout lists Storefront's pages itself (extension.js, then registerFlyoutPages); the store and network switcher sits above them, and in the crumb. }}
 {{#if this.shell.isCanvas}}
     <EmberWormhole @to="dock-flyout-context">
-        <StoreSelector
-            @stores={{this.switcherStores}}
-            @networks={{this.switcherNetworks}}
-            @activeStore={{this.activeStore}}
-            @activeNetwork={{this.activeNetwork}}
-            @onCreateStore={{this.createNewStorefront}}
-            @onSwitchStore={{this.switchActiveStore}}
-            @onCreateNetwork={{this.createNewNetwork}}
-            @onSwitchNetwork={{this.switchActiveNetwork}}
-            @badge={{this.storefront.pendingInvitations.length}}
-        />
+        <div data-dock-context-for="console.storefront">
+            <StoreSelector
+                @stores={{this.switcherStores}}
+                @networks={{this.switcherNetworks}}
+                @activeStore={{this.activeStore}}
+                @activeNetwork={{this.activeNetwork}}
+                @onCreateStore={{this.createNewStorefront}}
+                @onSwitchStore={{this.switchActiveStore}}
+                @onCreateNetwork={{this.createNewNetwork}}
+                @onSwitchNetwork={{this.switchActiveNetwork}}
+                @badge={{this.storefront.pendingInvitations.length}}
+            />
+        </div>
     </EmberWormhole>
 {{else}}
     <EmberWormhole @to="sidebar-menu-items">
