@@ -1,7 +1,7 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { launchAppUrl, STOREFRONT_PAGES_REGISTRY, buildStorefrontPagePanels } from '../extension';
+import { launchAppUrl, STOREFRONT_PAGES_REGISTRY, buildStorefrontPagePanels, buildSettingsPages, STOREFRONT_SETTINGS_PAGES, NETWORK_SETTINGS_PAGES } from '../extension';
 
 /**
  * A list the engine loaded, with the records created since added in front (newest first, as
@@ -29,6 +29,18 @@ function toFlyoutPage(item) {
         activeWhen: item.activeWhen,
         action: item.onClick,
         _isPanelItem: true,
+    };
+}
+
+/** A settings page as a classic sidebar item. */
+function toNavigatorItem(page) {
+    return {
+        id: page.id,
+        label: page.title,
+        icon: page.icon,
+        route: page.route,
+        ...(page.models ? { models: page.models } : {}),
+        permission: page.permission,
     };
 }
 
@@ -80,7 +92,20 @@ export default class ApplicationController extends Controller {
                 title: null,
                 visible: () => controller.isNetworkContext,
                 get items() {
-                    return controller.isNetworkContext ? controller.networkNavigationItems.map(toFlyoutPage) : [];
+                    // The network's settings pages are a section of their own below.
+                    return controller.isNetworkContext ? controller.networkNavigationItems.filter((item) => !item.children).map(toFlyoutPage) : [];
+                },
+            },
+            {
+                slug: 'storefront-network-settings',
+                open: true,
+                _isMenuPanel: true,
+                visible: () => controller.isNetworkContext,
+                get title() {
+                    return controller.intl.t('storefront.sidebar.settings');
+                },
+                get items() {
+                    return controller.isNetworkContext ? controller.networkSettingsPages : [];
                 },
             },
             {
@@ -252,8 +277,26 @@ export default class ApplicationController extends Controller {
                 icon: 'cog',
                 permission: 'storefront update network',
                 keywords: ['settings', 'general', 'gateways', 'notifications'],
+                children: this.networkSettingsPages.map(toNavigatorItem),
             }),
         ];
+    }
+
+    /** The open network's settings pages (the settings rail and the flyout's Settings section). */
+    get networkSettingsPages() {
+        const publicId = this.activeNetwork?.public_id;
+
+        return buildSettingsPages((key) => this.intl.t(key), NETWORK_SETTINGS_PAGES, {
+            idPrefix: `network:${publicId}:settings`,
+            routePrefix: 'console.storefront.networks.index.network.',
+            models: [publicId],
+            permission: 'storefront update network',
+        });
+    }
+
+    /** The store's settings pages, for the classic sidebar (the canvas registers them in extension.js). */
+    get storeSettingsPages() {
+        return buildSettingsPages((key) => this.intl.t(key), STOREFRONT_SETTINGS_PAGES);
     }
 
     get storeNavigationItems() {
@@ -339,6 +382,7 @@ export default class ApplicationController extends Controller {
                 visible: this.can('storefront see settings'),
                 disabled: !hasActiveStore,
                 keywords: ['settings', 'general', 'locations', 'gateways', 'payments', 'notifications', 'api', 'hours', 'checkout'],
+                children: this.storeSettingsPages.map(toNavigatorItem),
             },
             {
                 label: this.intl.t('storefront.sidebar.launch-app'),

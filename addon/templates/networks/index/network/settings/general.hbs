@@ -1,0 +1,85 @@
+{{! The network's General settings: identity, defaults and contact. The canvas settings bar saves the network. }}
+<Settings::Page @title={{t "storefront.common.general"}} data-test-network-settings>
+    <Settings::Section @title={{t "storefront.settings.sections.network"}} @tip={{t "storefront.networks.index.network.index.general-network-settings-subtitle"}}>
+        <Settings::Row
+            @label={{t "storefront.networks.index.network.index.general-network-settings-form.name"}}
+            @sub={{t "storefront.networks.index.network.index.general-network-settings-form.name-help-text"}}
+        >
+            <Input
+                @value={{@model.name}}
+                placeholder={{t "storefront.networks.index.network.index.general-network-settings-form.name-placeholder"}}
+                class="form-input"
+                aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.name"}}
+            />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.sections.network-key"}} @sub={{t "storefront.settings.sections.network-key-help"}}>
+            <ClickToCopy @value={{@model.key}} class="form-input fb-settings-copy" data-settings-ignore>{{n-a @model.key}}</ClickToCopy>
+        </Settings::Row>
+        <Settings::Row
+            @label={{t "storefront.networks.index.network.index.general-network-settings-form.description"}}
+            @sub={{t "storefront.networks.index.network.index.general-network-settings-form.description-help-text"}}
+            @stacked={{true}}
+        >
+            <Textarea
+                @value={{@model.description}}
+                rows="3"
+                placeholder={{t "storefront.networks.index.network.index.general-network-settings-form.description-placeholder"}}
+                class="form-input"
+                aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.description"}}
+            />
+        </Settings::Row>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.defaults"}}>
+        <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.currency"}}>
+            <CurrencySelect @currency={{@model.currency}} @onCurrencyChange={{fn this.setAttribute "currency"}} @triggerClass="form-select" />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.sections.default-order-config"}} @sub={{t "storefront.settings.sections.default-order-config-help"}}>
+            <Select
+                @value={{@model.order_config_uuid}}
+                @options={{this.orderConfigs}}
+                @optionValue="id"
+                @optionLabel="name"
+                @onSelect={{fn this.setAttribute "order_config_uuid"}}
+                @placeholder={{t "storefront.settings.sections.default-order-config-placeholder"}}
+            />
+        </Settings::Row>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.contact-social"}}>
+        <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.phone"}}>
+            <PhoneInput @value={{@model.phone}} @onInput={{fn this.setAttribute "phone"}} class="form-input" />
+        </Settings::Row>
+        <Settings::Row
+            @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.email"}}
+            @sub={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.email-help-text"}}
+        >
+            <Input
+                @type="email"
+                @value={{@model.email}}
+                class="form-input"
+                aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.email"}}
+            />
+        </Settings::Row>
+        <Settings::Row
+            @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.website"}}
+            @sub={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.website-help-text"}}
+        >
+            <Input
+                @value={{@model.website}}
+                placeholder="https://"
+                class="form-input"
+                aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.website"}}
+            />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.facebook"}}>
+            <Input @value={{@model.facebook}} class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.facebook"}} />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.instagram"}}>
+            <Input @value={{@model.instagram}} class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.instagram"}} />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.twitter"}}>
+            <Input @value={{@model.twitter}} class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.twitter"}} />
+        </Settings::Row>
+    </Settings::Section>
+</Settings::Page>

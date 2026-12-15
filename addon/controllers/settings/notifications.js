@@ -36,7 +36,9 @@ export default class SettingsNotificationsController extends Controller {
         });
     }
 
-    @action editChannel(channel, options = {}) {
+    @action editChannel(channel, options) {
+        // A row passes null, so the click event is not read as the dialog's options.
+        options = options ?? {};
         const schemas = getNotificationSchemas();
         const schemaOptions = [
             { name: 'Apple Push Notification Service (APN)', value: 'apn' },

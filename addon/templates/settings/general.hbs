@@ -1,0 +1,96 @@
+{{! The store's General settings: identity, defaults, contact, and deleting the store. The canvas settings bar saves the store. }}
+<Settings::Page @title={{t "storefront.common.general"}} data-test-store-settings>
+    <Settings::Section @title={{t "storefront.settings.sections.store"}} @tip={{t "storefront.settings.index.general-settings-message"}}>
+        <Settings::Row @label={{t "storefront.common.name"}} @sub={{t "storefront.settings.index.name-help-text"}}>
+            <Input @value={{@model.name}} placeholder={{t "storefront.settings.index.name-placeholder"}} class="form-input" aria-label={{t "storefront.common.name"}} />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.sections.store-key"}} @sub={{t "storefront.settings.sections.store-key-help"}}>
+            <ClickToCopy @value={{@model.key}} class="form-input fb-settings-copy" data-settings-ignore>{{n-a @model.key}}</ClickToCopy>
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.common.description"}} @sub={{t "storefront.settings.index.description-help-text"}} @stacked={{true}}>
+            <Textarea
+                @value={{@model.description}}
+                rows="3"
+                placeholder={{t "storefront.settings.index.description-placeholder"}}
+                class="form-input"
+                aria-label={{t "storefront.common.description"}}
+            />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.common.tag"}} @stacked={{true}}>
+            <TagInput
+                class="form-input"
+                @placeholder={{t "storefront.settings.index.tags-placeholder"}}
+                @allowSpacesInTags={{true}}
+                @tags={{@model.tags}}
+                @addTag={{this.addTag}}
+                @removeTagAtIndex={{this.removeTag}}
+                as |tag|
+            >
+                {{tag}}
+            </TagInput>
+        </Settings::Row>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.defaults"}}>
+        <Settings::Row @label={{t "storefront.common.currency"}}>
+            <CurrencySelect @currency={{@model.currency}} @onCurrencyChange={{fn this.setAttribute "currency"}} @triggerClass="form-select" />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.sections.timezone"}} @sub={{t "storefront.settings.sections.timezone-help"}}>
+            <PowerSelect
+                @options={{this.timezones}}
+                @selected={{@model.timezone}}
+                @searchEnabled={{true}}
+                @searchPlaceholder={{t "storefront.settings.sections.timezone-search"}}
+                @placeholder={{t "storefront.settings.sections.timezone"}}
+                @onChange={{fn this.setAttribute "timezone"}}
+                @triggerClass="form-select form-input"
+                data-test-settings-timezone
+                as |zone|
+            >
+                {{zone}}
+            </PowerSelect>
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.sections.default-order-config"}} @sub={{t "storefront.settings.sections.default-order-config-help"}}>
+            <Select
+                @value={{@model.order_config_uuid}}
+                @options={{this.orderConfigs}}
+                @optionValue="id"
+                @optionLabel="name"
+                @onSelect={{fn this.setAttribute "order_config_uuid"}}
+                @placeholder={{t "storefront.settings.sections.default-order-config-placeholder"}}
+            />
+        </Settings::Row>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.index.contact-social"}}>
+        <Settings::Row @label={{t "storefront.common.phone"}}>
+            <PhoneInput @value={{@model.phone}} @onInput={{fn this.setAttribute "phone"}} class="form-input" />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.common.website"}} @sub={{t "storefront.settings.index.website-help-text"}}>
+            <Input @value={{@model.website}} placeholder="https://" class="form-input" aria-label={{t "storefront.common.website"}} />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.common.facebook"}}>
+            <Input @value={{@model.facebook}} placeholder={{t "storefront.settings.index.facebook-placeholder"}} class="form-input" aria-label={{t "storefront.common.facebook"}} />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.common.instagram"}}>
+            <Input @value={{@model.instagram}} placeholder={{t "storefront.settings.index.instagram-placeholder"}} class="form-input" aria-label={{t "storefront.common.instagram"}} />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.common.twitter"}}>
+            <Input @value={{@model.twitter}} placeholder={{t "storefront.settings.index.twitter-placeholder"}} class="form-input" aria-label={{t "storefront.common.twitter"}} />
+        </Settings::Row>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.danger"}} @tip={{t "storefront.settings.danger.lede"}} class="storefront-settings-danger" data-settings-ignore>
+        <Settings::Row @label={{t "storefront.settings.danger.delete-title" name=@model.name}} @sub={{t "storefront.settings.danger.delete-description"}}>
+            <Button
+                @type="danger"
+                @size="xs"
+                @icon="trash"
+                @text={{t "storefront.settings.danger.delete-button"}}
+                @onClick={{this.deleteStore}}
+                @permission="storefront delete store"
+                data-test-delete-store
+            />
+        </Settings::Row>
+    </Settings::Section>
+</Settings::Page>

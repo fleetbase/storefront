@@ -1,0 +1,107 @@
+{{! The store's Checkout rules: a switch per rule, with its value below while it is on. }}
+<Settings::Page @title={{t "storefront.settings.sections.checkout-rules"}} data-test-settings-checkout>
+    <Settings::Section @title={{t "storefront.settings.sections.ordering"}} @tip={{t "storefront.settings.sections.checkout-rules-lede"}}>
+        <Storefront::SettingRule
+            @label={{t "storefront.common.online"}}
+            @description={{t "storefront.settings.rules.online"}}
+            @value={{@model.online}}
+            @onToggle={{fn this.setAttribute "online"}}
+            data-test-rule="online"
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.pickup-label"}}
+            @description={{t "storefront.settings.rules.pickup"}}
+            @value={{@model.options.pickup_enabled}}
+            @onToggle={{fn this.setOption "pickup_enabled"}}
+            data-test-rule="pickup"
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.minimum-label"}}
+            @description={{t "storefront.settings.rules.minimum"}}
+            @value={{@model.options.required_checkout_min}}
+            @onToggle={{fn this.setOption "required_checkout_min"}}
+            data-test-rule="minimum"
+        >
+            <Settings::Row @label={{t "storefront.settings.index.minimum-order-amount"}} class="is-bare">
+                <MoneyInput @wrapperClass="mb-0" @value={{@model.options.required_checkout_min_amount}} @currency={{@model.currency}} />
+            </Settings::Row>
+        </Storefront::SettingRule>
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.auto-accept-label"}}
+            @description={{t "storefront.settings.rules.auto-accept"}}
+            @value={{@model.options.auto_accept_orders}}
+            @onToggle={{fn this.setOption "auto_accept_orders"}}
+            data-test-rule="auto-accept"
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.auto-dispatch-label"}}
+            @description={{t "storefront.settings.rules.auto-dispatch"}}
+            @value={{@model.options.auto_dispatch}}
+            @onToggle={{fn this.setOption "auto_dispatch"}}
+            data-test-rule="auto-dispatch"
+        />
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.payment"}}>
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.tips-label"}}
+            @description={{t "storefront.settings.rules.tips"}}
+            @value={{@model.options.tips_enabled}}
+            @onToggle={{fn this.setOption "tips_enabled"}}
+            data-test-rule="tips"
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.delivery-tips-label"}}
+            @description={{t "storefront.settings.rules.delivery-tips"}}
+            @value={{@model.options.delivery_tips_enabled}}
+            @onToggle={{fn this.setOption "delivery_tips_enabled"}}
+            data-test-rule="delivery-tips"
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.cod-label"}}
+            @description={{t "storefront.settings.rules.cod"}}
+            @value={{@model.options.cod_enabled}}
+            @onToggle={{fn this.setOption "cod_enabled"}}
+            data-test-rule="cod"
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.tax-label"}}
+            @description={{t "storefront.settings.rules.tax"}}
+            @value={{@model.options.tax_enabled}}
+            @onToggle={{fn this.setOption "tax_enabled"}}
+            data-test-rule="tax"
+        >
+            <Settings::Row @label={{t "storefront.settings.index.tax-percentage"}} @sub={{t "storefront.settings.index.tax-percentage-help-text"}} class="is-bare">
+                <Settings::Unit @unit="%">
+                    <Input
+                        @type="number"
+                        @value={{@model.options.tax_percentage}}
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        class="form-input"
+                        aria-label={{t "storefront.settings.index.tax-percentage"}}
+                    />
+                </Settings::Unit>
+            </Settings::Row>
+        </Storefront::SettingRule>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.delivery"}}>
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.pod-label"}}
+            @description={{t "storefront.settings.rules.pod"}}
+            @value={{@model.options.require_pod}}
+            @onToggle={{fn this.setOption "require_pod"}}
+            data-test-rule="pod"
+        >
+            <Settings::Row @label={{t "storefront.settings.index.proof-of-delivery-method"}} class="is-bare">
+                <Select @options={{this.podMethods}} @optionValue="value" @optionLabel="name" @value={{@model.pod_method}} @onSelect={{fn this.setAttribute "pod_method"}} />
+            </Settings::Row>
+        </Storefront::SettingRule>
+    </Settings::Section>
+
+    {{#if this.memberNetworks.length}}
+        <div class="fb-settings-notice"><FaIcon @icon="circle-info" /><span class="fb-settings-notice-text">{{t "storefront.settings.rules.network-note"}}</span></div>
+    {{/if}}
+</Settings::Page>

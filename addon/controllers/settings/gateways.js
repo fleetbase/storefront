@@ -43,7 +43,9 @@ export default class SettingsGatewaysController extends Controller {
         });
     }
 
-    @action editGateway(gateway, options = {}) {
+    @action editGateway(gateway, options) {
+        // A row passes null, so the click event is not read as the dialog's options.
+        options = options ?? {};
         const schemas = getGatewaySchemas();
         const schemaOptions = Object.keys(schemas);
 

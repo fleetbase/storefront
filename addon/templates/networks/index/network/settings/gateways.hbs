@@ -1,0 +1,22 @@
+{{! The network's payment gateways. }}
+<Settings::Page @title={{t "storefront.settings.sections.payment-gateways"}} data-test-network-settings-gateways>
+    <Settings::Section
+        @title={{t "storefront.settings.sections.payment-gateways"}}
+        @tip={{t "storefront.networks.index.network.index.payment-gateways-panel.panel-description"}}
+        @count={{this.gateways.length}}
+        data-settings-ignore
+    >
+        <:actions>
+            <Button
+                @size="xs"
+                @icon="plus"
+                @text={{t "storefront.networks.index.network.index.payment-gateways-panel.new-gateway-button-text"}}
+                @onClick={{this.createGateway}}
+                @permission="storefront create gateway"
+            />
+        </:actions>
+        <:default>
+            <Storefront::SettingsGatewayList @gateways={{this.gateways}} @onEdit={{this.editGateway}} @onDelete={{this.deleteGateway}} />
+        </:default>
+    </Settings::Section>
+</Settings::Page>

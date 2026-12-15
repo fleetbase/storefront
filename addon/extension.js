@@ -231,11 +231,66 @@ export const STOREFRONT_PAGE_SECTIONS = [
             ['customers', 'users', 'customers', 'storefront see user'],
             ['food-trucks', 'truck', 'food-trucks', 'storefront see food-truck'],
             ['promotions', 'bullhorn', 'promotions', 'storefront see promotions'],
-            ['settings', 'cogs', 'settings', 'storefront see settings'],
             ['launch-app', 'rocket', null, null],
         ],
     },
 ];
+
+/**
+ * A store's settings pages, in the settings rail and the flyout's Settings section (as Fleet-Ops'):
+ * `[id, icon, route under console.storefront, label key, group key under storefront.settings.sections]`.
+ */
+export const STOREFRONT_SETTINGS_PAGES = [
+    ['general', 'store', 'settings.general', 'storefront.common.general', 'group-store'],
+    ['branding', 'image', 'settings.branding', 'storefront.settings.sections.branding', 'group-store'],
+    ['locations', 'map-marker-alt', 'settings.locations', 'storefront.settings.sections.locations-hours', 'group-store'],
+    ['checkout', 'cart-shopping', 'settings.checkout', 'storefront.settings.sections.checkout-rules', 'group-selling'],
+    ['gateways', 'cash-register', 'settings.gateways', 'storefront.settings.sections.payment-gateways', 'group-selling'],
+    ['alerts', 'bell', 'settings.alerts', 'storefront.common.alerts', 'group-communication'],
+    ['messages', 'comments', 'settings.messages', 'storefront.settings.sections.messages', 'group-communication'],
+    ['notifications', 'bell-concierge', 'settings.notifications', 'storefront.settings.sections.notification-channels', 'group-communication'],
+    ['api', 'code', 'settings.api', 'storefront.settings.sections.api-keys', 'group-developers'],
+    ['app-review', 'user-check', 'settings.app-review', 'storefront.settings.sections.app-review', 'group-developers'],
+];
+
+/** A network's settings pages, as the store's; routes are under console.storefront.networks.index.network. */
+export const NETWORK_SETTINGS_PAGES = [
+    ['general', 'network-wired', 'settings.general', 'storefront.common.general', 'group-network'],
+    ['branding', 'image', 'settings.branding', 'storefront.settings.sections.branding', 'group-network'],
+    ['checkout', 'cart-shopping', 'settings.checkout', 'storefront.settings.sections.checkout-rules', 'group-selling'],
+    ['gateways', 'cash-register', 'settings.gateways', 'storefront.settings.sections.payment-gateways', 'group-selling'],
+    ['alerts', 'bell', 'settings.alerts', 'storefront.common.alerts', 'group-communication'],
+    ['notifications', 'bell-concierge', 'settings.notifications', 'storefront.settings.sections.notification-channels', 'group-communication'],
+    ['api', 'code', 'settings.api', 'storefront.settings.sections.api-keys', 'group-developers'],
+    ['app-review', 'user-check', 'settings.app-review', 'storefront.settings.sections.app-review', 'group-developers'],
+];
+
+/**
+ * Settings pages as flyout and rail items. A network's pass `routePrefix` for the network's routes
+ * and `models` (its public id), since they share the network's dynamic segment.
+ *
+ * @param {Function} t Translate function
+ * @param {Array} pages STOREFRONT_SETTINGS_PAGES or NETWORK_SETTINGS_PAGES
+ * @param {Object} [options]
+ * @param {String} [options.idPrefix]
+ * @param {String} [options.routePrefix]
+ * @param {Array} [options.models]
+ * @param {String} [options.permission]
+ */
+export function buildSettingsPages(t, pages, { idPrefix = 'storefront:settings', routePrefix = 'console.storefront.', models, permission = 'storefront see settings' } = {}) {
+    return pages.map(([id, icon, route, label, group], index) => ({
+        id: `${idPrefix}:${id}`,
+        title: translate(t, label),
+        icon,
+        route: `${routePrefix}${route}`,
+        ...(models ? { models } : {}),
+        permission,
+        group: translate(t, `storefront.settings.sections.${group}`),
+        priority: index,
+        section: 'settings',
+        _isPanelItem: true,
+    }));
+}
 
 function translate(t, key) {
     if (typeof t !== 'function') {
@@ -259,7 +314,7 @@ function translate(t, key) {
  * @param {Object} [options.counts] page key → count or function returning it (e.g. orders to confirm)
  */
 export function buildStorefrontPagePanels(t, { apiHost, visible, counts = {} } = {}) {
-    return STOREFRONT_PAGE_SECTIONS.map((section, sectionIndex) => ({
+    const pagePanels = STOREFRONT_PAGE_SECTIONS.map((section, sectionIndex) => ({
         title: section.key ? translate(t, `storefront.sidebar.sections.${section.key}`) : null,
         slug: `storefront-${section.key ?? 'home'}`,
         open: true,
@@ -278,6 +333,19 @@ export function buildStorefrontPagePanels(t, { apiHost, visible, counts = {} } =
             _isPanelItem: true,
         })),
     }));
+
+    return [
+        ...pagePanels,
+        {
+            title: translate(t, 'storefront.sidebar.settings'),
+            slug: 'storefront-settings',
+            open: true,
+            priority: pagePanels.length,
+            _isMenuPanel: true,
+            ...(visible ? { visible } : {}),
+            items: buildSettingsPages(t, STOREFRONT_SETTINGS_PAGES),
+        },
+    ];
 }
 
 /** Register a store's pages for the dock flyout; the engine replaces them with live ones once it loads. */
