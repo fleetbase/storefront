@@ -5,6 +5,7 @@ import { action, get } from '@ember/object';
 import { truckLatLng } from '@fleetbase/storefront-engine/components/storefront/truck/map';
 import { isBlank } from '@ember/utils';
 import { task, timeout } from 'ember-concurrency';
+import truckPresence from '@fleetbase/storefront-engine/utils/truck-presence';
 
 export default class FoodTrucksIndexController extends BaseController {
     @service store;
@@ -110,15 +111,50 @@ export default class FoodTrucksIndexController extends BaseController {
     /** The views on the page's switch: the map first, as Fleet-Ops' orders. */
     get views() {
         return [
-            { id: 'map', label: this.intl.t('storefront.trucks.index.map') },
-            { id: 'table', label: this.intl.t('storefront.trucks.index.table'), count: this.visibleTrucks.length },
-            { id: 'grid', label: this.intl.t('storefront.trucks.index.grid') },
+            { id: 'map', label: this.intl.t('storefront.trucks.index.map'), icon: 'map' },
+            { id: 'table', label: this.intl.t('storefront.trucks.index.table'), icon: 'table-list', count: this.visibleTrucks.length },
+            { id: 'grid', label: this.intl.t('storefront.trucks.index.grid'), icon: 'table-cells-large' },
         ];
     }
 
     /** Trucks whose vehicle reported a position, for the map view. */
     get mappableTrucks() {
         return this.visibleTrucks.filter((truck) => truckLatLng(truck));
+    }
+
+    /** The network's trucks page groups its trucks by who runs them (the map's list and the grid's board). */
+    get groupsByOwner() {
+        return false;
+    }
+
+    /**
+     * The visible trucks by who runs them (the network first, then each store), each group with
+     * how many of its trucks serve now and their orders today.
+     */
+    get ownerGroups() {
+        const groups = new Map();
+
+        for (const truck of this.visibleTrucks) {
+            const isNetwork = Boolean(get(truck, 'network_uuid'));
+            const key = isNetwork ? `network:${get(truck, 'network_uuid')}` : `store:${get(truck, 'store_uuid') ?? get(truck, 'store_summary.uuid') ?? ''}`;
+
+            if (!groups.has(key)) {
+                groups.set(key, { key, name: get(truck, 'ownerName') ?? this.intl.t('storefront.trucks.index.no-owner'), isNetwork, trucks: [], serving: 0, ordersToday: 0 });
+            }
+
+            const group = groups.get(key);
+            group.trucks.push(truck);
+            group.ordersToday += Number(get(truck, 'today.orders') ?? 0);
+            if (truckPresence(truck).status === 'online') {
+                group.serving++;
+            }
+        }
+
+        return [...groups.values()].sort((a, b) => Number(b.isNetwork) - Number(a.isNetwork) || String(a.name).localeCompare(String(b.name)));
+    }
+
+    @action setupTable(table) {
+        this.table = table;
     }
 
     @action setView(view) {
@@ -138,9 +174,8 @@ export default class FoodTrucksIndexController extends BaseController {
                 id: 'vehicle',
                 label: this.intl.t('storefront.trucks.panel.vehicle'),
                 valuePath: 'vehicle.display_name',
-                mediaPath: 'vehicle.avatar_url',
                 width: '24%',
-                cellComponent: 'table/cell/vehicle-name',
+                cellComponent: 'storefront/truck/vehicle-cell',
                 action: this.editFoodTruck,
                 resizable: true,
             },
@@ -222,7 +257,7 @@ export default class FoodTrucksIndexController extends BaseController {
                 selected: this.view,
                 icon: 'display',
                 helpText: this.intl.t('storefront.trucks.index.view'),
-                items: this.views.map((view) => ({ id: view.id, label: view.label, viewLabel: view.label, onClick: () => this.setView(view.id) })),
+                items: this.views.map((view) => ({ id: view.id, label: view.label, viewLabel: view.label, icon: view.icon, onClick: () => this.setView(view.id) })),
             },
             {
                 id: 'new-truck',

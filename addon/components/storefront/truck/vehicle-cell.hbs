@@ -1,0 +1,13 @@
+{{! The trucks table's first column: the vehicle's avatar, whether it reports online, its name (opens the truck) and its make, model and plate. }}
+<div class="storefront-truck-vehicle-cell" data-test-truck-vehicle-cell>
+    <Image src={{this.avatarUrl}} @fallbackSrc={{config "defaultValues.vehicleAvatar"}} alt="" class="storefront-truck-vehicle-cell__avatar" />
+    <div class="storefront-truck-vehicle-cell__identity">
+        <div class="storefront-truck-vehicle-cell__name">
+            <span class="storefront-truck-map-card__dot {{if this.isOnline 'is-online'}}" aria-hidden="true"></span>
+            <a href="javascript:;" class="truncate" {{on "click" this.open}}>{{this.name}}</a>
+        </div>
+        {{#if this.detail}}
+            <div class="storefront-truck-vehicle-cell__sub">{{this.detail}}</div>
+        {{/if}}
+    </div>
+</div>

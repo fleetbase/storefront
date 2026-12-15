@@ -20,7 +20,18 @@
                 {{/if}}
             </div>
             <div class="min-w-0">
-                <div class="storefront-truck-panel__title">{{this.title}}</div>
+                <div class="storefront-truck-panel__title-row">
+                    <span class="storefront-truck-panel__title">{{this.title}}</span>
+                    {{#unless this.truck.isNew}}
+                        <Badge
+                            @status={{this.presence.status}}
+                            @text={{t this.presence.labelKey catalog=this.presence.catalog}}
+                            @disableHumanize={{true}}
+                            @size="xs"
+                            data-test-truck-panel-presence
+                        />
+                    {{/unless}}
+                </div>
                 <div class="storefront-truck-panel__meta">{{this.subtitle}}</div>
             </div>
         </div>
@@ -81,6 +92,28 @@
             <div class="storefront-truck-panel__sections">
 
                 {{#if (eq this.tab "details")}}
+                    {{#unless this.truck.isNew}}
+                        <div class="storefront-truck-panel__section" data-test-truck-today>
+                            <h3 class="storefront-truck-panel__section-title">{{t "storefront.trucks.panel.sections.today"}}</h3>
+                            <div class="storefront-truck-panel__kpis">
+                                <div class="storefront-stat-tile">
+                                    <span class="storefront-stat-tile__label">{{t "storefront.common.orders"}}</span>
+                                    <span class="storefront-stat-tile__value" data-test-truck-today-orders>{{this.today.orders}}</span>
+                                </div>
+                                <div class="storefront-stat-tile">
+                                    <span class="storefront-stat-tile__label">{{t "storefront.trucks.panel.today.revenue"}}</span>
+                                    <span class="storefront-stat-tile__value" data-test-truck-today-revenue>{{format-currency this.today.revenue this.today.currency}}</span>
+                                </div>
+                                <div class="storefront-stat-tile">
+                                    <span class="storefront-stat-tile__label">{{t "storefront.trucks.panel.today.avg-prep"}}</span>
+                                    <span class="storefront-stat-tile__value" data-test-truck-today-prep>{{#if this.today.hasPrep}}{{t
+                                                "storefront.trucks.panel.today.minutes"
+                                                value=this.today.avgPrep
+                                            }}{{else}}–{{/if}}</span>
+                                </div>
+                            </div>
+                        </div>
+                    {{/unless}}
                     <div class="storefront-truck-panel__section" data-test-truck-details>
                         <h3 class="storefront-truck-panel__section-title">{{t "storefront.trucks.panel.sections.vehicle-crew"}}</h3>
                         <InputGroup @name={{t "storefront.trucks.panel.vehicle"}} @helpText={{t "storefront.trucks.panel.vehicle-help"}}>
@@ -98,6 +131,33 @@
                                 <SelectOption::Vehicle @option={{model}} />
                             </ModelSelect>
                         </InputGroup>
+                        {{#if this.truck.vehicle.id}}
+                            <div class="storefront-truck-panel__driver" data-test-truck-driver>
+                                {{#if this.driver.name}}
+                                    <span class="storefront-truck-panel__driver-initials" aria-hidden="true">{{this.driver.initials}}</span>
+                                    <div class="storefront-truck-panel__driver-identity">
+                                        <div class="storefront-truck-panel__driver-name">{{this.driver.name}}</div>
+                                        <div class="storefront-truck-panel__driver-meta">{{if
+                                                this.driver.isOnline
+                                                (t "storefront.trucks.panel.driver-online")
+                                                (t "storefront.trucks.panel.driver-offline")
+                                            }}{{#if this.position.updatedAgo}} · {{t "storefront.trucks.panel.ago" value=this.position.updatedAgo}}{{/if}}</div>
+                                    </div>
+                                    <Badge
+                                        @status={{if this.driver.isOnline "online" "inactive"}}
+                                        @size="xs"
+                                        @disableHumanize={{true}}
+                                        @text={{if this.driver.isOnline (t "storefront.trucks.panel.online") (t "storefront.trucks.panel.offline")}}
+                                    />
+                                {{else}}
+                                    <span class="storefront-truck-panel__driver-initials" aria-hidden="true"><FaIcon @icon="user" @size="xs" /></span>
+                                    <div class="storefront-truck-panel__driver-identity">
+                                        <div class="storefront-truck-panel__driver-name">{{t "storefront.trucks.card.no-driver"}}</div>
+                                        <div class="storefront-truck-panel__driver-meta">{{t "storefront.trucks.panel.no-driver-help"}}</div>
+                                    </div>
+                                {{/if}}
+                            </div>
+                        {{/if}}
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4">
                             <InputGroup @name={{t "storefront.trucks.panel.service-area"}}>
                                 <ModelSelect
@@ -135,9 +195,18 @@
                                 {{/if}}
                             </InputGroup>
                         </div>
-                        <InputGroup @name={{t "storefront.common.status"}} @helpText={{t "storefront.trucks.panel.status-help"}} @wrapperClass="mb-0">
-                            <Select class="w-full" @value={{this.truck.status}} @options={{this.statusOptions}} @onSelect={{this.setStatus}} @humanize={{true}} />
-                        </InputGroup>
+                        <div class="storefront-truck-panel__toggle-row" data-test-truck-active>
+                            <div class="min-w-0">
+                                <div class="storefront-truck-panel__toggle-label">{{t "storefront.trucks.panel.active"}}</div>
+                                <div class="storefront-truck-panel__toggle-help">{{t "storefront.trucks.panel.status-help"}}</div>
+                            </div>
+                            <Toggle
+                                @isToggled={{this.isActive}}
+                                @onToggle={{this.toggleActive}}
+                                @permission="storefront update food-truck"
+                                aria-label={{t "storefront.trucks.panel.active"}}
+                            />
+                        </div>
                     </div>
                 {{/if}}
 
@@ -179,35 +248,7 @@
                     </div>
                 {{/if}}
 
-                {{#if (eq this.tab "details")}}
-                    {{#unless this.truck.isNew}}
-                        <div class="storefront-truck-panel__section" data-test-truck-today>
-                            <h3 class="storefront-truck-panel__section-title">{{t "storefront.trucks.panel.sections.today"}}</h3>
-                            <div class="storefront-truck-panel__kpis">
-                                <div class="storefront-stat-tile">
-                                    <span class="storefront-stat-tile__label">{{t "storefront.common.orders"}}</span>
-                                    <span class="storefront-stat-tile__value" data-test-truck-today-orders>{{this.today.orders}}</span>
-                                </div>
-                                <div class="storefront-stat-tile">
-                                    <span class="storefront-stat-tile__label">{{t "storefront.trucks.panel.today.revenue"}}</span>
-                                    <span class="storefront-stat-tile__value" data-test-truck-today-revenue>{{format-currency this.today.revenue this.today.currency}}</span>
-                                </div>
-                                <div class="storefront-stat-tile">
-                                    <span class="storefront-stat-tile__label">{{t "storefront.trucks.panel.today.avg-prep"}}</span>
-                                    <span class="storefront-stat-tile__value" data-test-truck-today-prep>{{#if this.today.hasPrep}}{{t
-                                                "storefront.trucks.panel.today.minutes"
-                                                value=this.today.avgPrep
-                                            }}{{else}}–{{/if}}</span>
-                                </div>
-                            </div>
-                            {{#if this.position.hasPosition}}
-                                <Storefront::Truck::Map @trucks={{array this.truck}} @height="200px" class="mt-3" />
-                            {{else}}
-                                <div class="storefront-truck-panel__map-empty">{{t "storefront.trucks.panel.no-position"}}</div>
-                            {{/if}}
-                        </div>
-                    {{/unless}}
-                {{else if (eq this.tab "orders")}}
+                {{#if (eq this.tab "orders")}}
                     <div class="storefront-truck-panel__section" data-test-truck-orders>
                         <p class="storefront-truck-panel__lede">{{t "storefront.trucks.panel.orders-lede"}}</p>
                         {{#if this.loadOrders.isRunning}}
@@ -242,35 +283,34 @@
                         <p class="storefront-truck-panel__lede">{{t "storefront.trucks.panel.location-lede"}}</p>
                         {{#if this.position.hasVehicle}}
                             {{#if this.position.hasPosition}}
-                                <Storefront::Truck::Map @trucks={{array this.truck}} @height="280px" class="mb-3" />
+                                <Storefront::Truck::Map @trucks={{array this.truck}} @height="240px" class="mb-3" />
+                            {{else}}
+                                <div class="storefront-truck-panel__map-empty mb-3"><FaIcon @icon="location-dot" class="mr-2" />{{t "storefront.trucks.panel.no-position"}}</div>
                             {{/if}}
-                            <div class="storefront-kv">
-                                <div class="storefront-kv__row">
-                                    <span class="storefront-kv__key">{{t "storefront.trucks.panel.last-position"}}</span>
-                                    <span class="storefront-kv__value">{{#if this.position.hasPosition}}{{this.position.latitude}}, {{this.position.longitude}}{{else}}{{t
-                                                "storefront.trucks.panel.no-position"
-                                            }}{{/if}}</span>
+                            <dl class="storefront-truck-panel__facts">
+                                <div>
+                                    <dt>{{t "storefront.trucks.panel.last-position"}}</dt>
+                                    <dd>{{#if this.position.hasPosition}}{{or this.position.place (concat this.position.latitude ", " this.position.longitude)}}{{else}}–{{/if}}</dd>
                                 </div>
-                                {{#if this.position.updatedAgo}}
-                                    <div class="storefront-kv__row">
-                                        <span class="storefront-kv__key">{{t "storefront.trucks.panel.last-seen"}}</span>
-                                        <span class="storefront-kv__value">{{t "storefront.trucks.panel.ago" value=this.position.updatedAgo}}</span>
-                                    </div>
-                                {{/if}}
-                                <div class="storefront-kv__row">
-                                    <span class="storefront-kv__key">{{t "storefront.trucks.panel.service-area"}}</span>
-                                    <span class="storefront-kv__value">{{n-a this.position.serviceArea}}{{#if this.position.zone}} · {{this.position.zone}}{{/if}}</span>
+                                <div>
+                                    <dt>{{t "storefront.trucks.panel.last-update"}}</dt>
+                                    <dd>{{#if this.position.updatedAgo}}{{t "storefront.trucks.panel.ago" value=this.position.updatedAgo}}{{else}}–{{/if}}</dd>
                                 </div>
+                            </dl>
+                            {{#if (eq this.presence.status "warning")}}
+                                <div class="storefront-truck-panel__callout" data-test-truck-location-callout>{{t this.presence.hintKey}}</div>
+                            {{/if}}
+                            <div class="storefront-truck-panel__buttons">
+                                <Button
+                                    @icon="map"
+                                    @size="sm"
+                                    @text={{t "storefront.trucks.panel.open-map"}}
+                                    @onClick={{this.openMap}}
+                                    @permission="fleet-ops view order"
+                                    data-test-truck-open-map
+                                />
+                                <Button @icon="truck" @size="sm" @text={{t "storefront.trucks.panel.open-vehicle"}} @onClick={{this.openVehicle}} @permission="fleet-ops view vehicle" />
                             </div>
-                            <Button
-                                @icon="map"
-                                @size="sm"
-                                @text={{t "storefront.trucks.panel.open-map"}}
-                                @onClick={{this.openMap}}
-                                @permission="fleet-ops view order"
-                                class="mt-3"
-                                data-test-truck-open-map
-                            />
                         {{else}}
                             <div class="storefront-empty-row"><span>{{t "storefront.trucks.panel.no-vehicle-yet"}}</span></div>
                         {{/if}}

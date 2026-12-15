@@ -1,0 +1,16 @@
+{{! The trucks pages' status tabs (All, Active, Inactive) with their counts. }}
+<div class="storefront-status-tabs" role="tablist" data-test-truck-status-tabs ...attributes>
+    {{#each @tabs as |tab|}}
+        <button
+            type="button"
+            role="tab"
+            aria-selected={{if tab.isActive "true" "false"}}
+            class="storefront-status-tab {{if tab.isActive 'is-active'}}"
+            {{on "click" (fn @onSelect tab)}}
+            data-test-status-tab={{tab.id}}
+        >
+            <span>{{tab.label}}</span>
+            <span class="storefront-status-tab__count">{{tab.count}}</span>
+        </button>
+    {{/each}}
+</div>

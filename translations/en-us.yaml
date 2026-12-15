@@ -607,6 +607,16 @@ storefront:
       unsaved: Unsaved changes
       create: Create truck
       saved: Truck saved.
+      active: Active
+      driver: Driver
+      driver-online: Driver · online
+      driver-offline: Driver · offline
+      online: Online
+      offline: Offline
+      no-driver-help: Fleet-Ops has no driver on this vehicle.
+      last-update: Last update
+      hint-no-catalog: 'Active, no catalog: the app shows this truck with nothing to sell. Assign a catalog on the Catalogs tab.'
+      hint-no-catalog-in-hours: 'Active, no catalog in hours: the app hides this truck until one of its catalogs opens.'
     network:
       subtitle: Trucks run by this network and by the stores that sell through it.
     map:
@@ -630,7 +640,14 @@ storefront:
       inactive: Inactive
       empty-state: Add a truck to sell from a vehicle inside a service area.
       create-truck: Add truck
+      owner: Owner
+      no-owner: Unassigned
+      network-badge: Network
+      group-summary: '{trucks, plural, one {# truck} other {# trucks}} · {serving} serving · {orders, plural, one {# order} other {# orders}} today'
+      nothing-on-map: Nothing to show on the map
     card:
+      today: Today
+      today-value: '{orders, plural, one {# order} other {# orders}} · {revenue}'
       no-vehicle: No vehicle assigned
       no-driver: No driver assigned
       service-area: '{name} service area'
@@ -1188,6 +1205,9 @@ storefront:
       through-network: Through the network
       no-orders: No orders through the network yet.
       no-customers: No customers through the network yet.
+      open-orders: Open in network orders
+      manage: Manage this store
+      joined: "Joined {date}"
     card:
       stores-count: "{count, plural, =0 {No stores} one {# store} other {# stores}}"
     overview:
@@ -1519,6 +1539,18 @@ storefront:
           invite-stores-button-text: Invite Stores
           created-at: Created At
           view-store-details: View store
+          view-store-sheet: View store details
+          view: View
+          table-view: Table
+          map-view: Map
+          map-legend: Pin size = orders · 7 days
+          map-note: "{count} of {total} on the map; a store needs a location with an address to get a pin."
+          map-empty: No pins yet
+          map-loading: Finding the stores' locations…
+          orders-summary: "{category} · {count, plural, one {# order} other {# orders}} · 7d"
+          manage: Manage
+          add-short: Add
+          invite-short: Invite
           edit-store: Open store
           assign-category: Change category
           remove-category: Remove category
@@ -2327,6 +2359,43 @@ storefront:
       discount-given: Discount given
       cards: Cards
       table: Table
+      calendar: Calendar
+      redemptions: Redemptions
+      automatic-and-code: "{automatic} automatic · {code} with a code"
+      next-starts: "next starts {date}"
+      none-scheduled: Nothing scheduled
+      kpi-discount-hint: "across {count, plural, one {# promotion} other {# promotions}}"
+      kpi-redemptions-hint: "{count, plural, one {# promotion used} other {# promotions used}}"
+    timeline:
+      on-the-calendar: On the calendar
+      summary: "{promotions, plural, one {# promotion} other {# promotions}} · {sends, plural, one {# send} other {# sends}} · bars show redemptions and discount given so far"
+      six-weeks: 6 weeks
+      quarter: Quarter
+      year: Year
+      today: Today
+      earlier: Earlier
+      later: Later
+      span: Span
+      promotion: Promotion
+      sends: Campaign sends
+      starts: "starts {date}"
+      code-starts: "code · {date}"
+      always: "Always · {count}"
+      ends: Ends
+      ends-in: "{count, plural, =0 {today} one {in # day} other {in # days}}"
+      open: Open
+      manage-codes: Manage codes
+      announce: Announce
+      close: Close
+      empty: No promotions run in these weeks.
+      needs-attention: Needs attention
+      send-due: "{name} sends {count, plural, =0 {today} one {tomorrow} other {in # days}}"
+      is-paused: "{name} is paused"
+      paused-meta: "Paused after {count, plural, one {# redemption} other {# redemptions}}"
+      no-schedule: "{name} has no schedule"
+      draft-meta: Draft · not live until it is scheduled and activated
+      edit-campaign: Edit campaign
+      open-builder: Open builder
     redemptions:
       tab-title: Redemptions
       header: Redemptions

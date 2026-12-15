@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { resolveResourceImage, getPlaceholderImage } from '@fleetbase/fleetops-data/utils/placeholder-images';
+import truckPresence from '../../../utils/truck-presence';
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
@@ -121,23 +122,49 @@ export default class StorefrontTruckPanelComponent extends Component {
         return get(this.truck, 'status') === 'active';
     }
 
-    /** The header's second line: id, owner, and whether the truck is active. */
+    /** The header's second line: the vehicle's make and model, its plate, and who runs the truck (its presence is a badge beside the title). */
     get subtitle() {
-        const parts = [];
-
         if (this.truck?.isNew) {
             return this.intl.t('storefront.trucks.panel.new-subtitle');
         }
 
-        parts.push(this.truck?.public_id);
+        const model = [get(this.truck, 'vehicle.make'), get(this.truck, 'vehicle.model')].filter(Boolean).join(' ');
+        const plate = get(this.truck, 'vehicle.plate_number');
+        const parts = [model, plate !== this.title ? plate : null];
 
         if (this.truck?.ownerName) {
             parts.push(this.intl.t('storefront.trucks.card.owned-by', { name: this.truck.ownerName }));
         }
 
-        parts.push(this.isActive ? this.intl.t('storefront.trucks.index.active') : this.intl.t('storefront.trucks.index.inactive'));
+        const subtitle = parts.filter(Boolean).join(' · ');
 
-        return parts.filter(Boolean).join(' · ');
+        return subtitle || this.truck?.public_id;
+    }
+
+    /** What the truck sells now (serving, active with nothing to sell, inactive), with what to do about a warning. */
+    get presence() {
+        const presence = truckPresence(this.truck);
+        const hints = {
+            'storefront.trucks.card.no-catalog': 'storefront.trucks.panel.hint-no-catalog',
+            'storefront.trucks.card.no-catalog-in-hours': 'storefront.trucks.panel.hint-no-catalog-in-hours',
+        };
+
+        return { ...presence, hintKey: hints[presence.labelKey] ?? null };
+    }
+
+    /** The driver Fleet-Ops has on the vehicle, and whether the vehicle reports online. */
+    get driver() {
+        const name = get(this.truck, 'vehicle.driver_name') ?? get(this.truck, 'vehicle.driver.name') ?? null;
+        const initials = name
+            ? name
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0].toUpperCase())
+                  .join('')
+            : '';
+
+        return { name, initials, isOnline: Boolean(get(this.truck, 'vehicle.online')) };
     }
 
     /** Today's numbers as the API reports them for the truck. */
@@ -217,6 +244,7 @@ export default class StorefrontTruckPanelComponent extends Component {
             latitude,
             longitude,
             updatedAgo: get(vehicle, 'updatedAgo'),
+            place: get(vehicle, 'location_name') ?? get(vehicle, 'address') ?? null,
             serviceArea: get(this.truck, 'service_area.name'),
             zone: get(this.truck, 'zone.name'),
         };
@@ -255,6 +283,10 @@ export default class StorefrontTruckPanelComponent extends Component {
     @action setZone(zone) {
         this.truck.set('zone', zone);
         this.revision++;
+    }
+
+    @action toggleActive(isActive) {
+        this.setStatus(isActive ? 'active' : 'inactive');
     }
 
     @action setStatus(status) {

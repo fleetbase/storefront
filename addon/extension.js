@@ -3,8 +3,8 @@ import { Widget, ExtensionComponent } from '@fleetbase/ember-core/contracts';
 /** Name of the backdrop the trucks pages show their map on. */
 export const STOREFRONT_TRUCKS_BACKDROP = 'storefront:trucks-map';
 
-/** The trucks pages: the store's and a network's. */
-export const STOREFRONT_TRUCKS_BACKDROP_ROUTES = ['console.storefront.food-trucks', 'console.storefront.networks.index.network.trucks'];
+/** The trucks pages (the store's and a network's) and a network's stores page, whose map views draw on the backdrop. */
+export const STOREFRONT_TRUCKS_BACKDROP_ROUTES = ['console.storefront.food-trucks', 'console.storefront.networks.index.network.trucks', 'console.storefront.networks.index.network.stores'];
 
 function createStorefrontKeyMetricsWidget() {
     return new Widget({
@@ -367,7 +367,7 @@ export default {
         const widgetService = universe.getService('widget');
         const intlService = app.lookup('service:intl');
 
-        // The trucks pages' map view puts its trucks on this backdrop (Storefront::Truck::BackdropMap).
+        // The trucks pages' and the network stores page's map views draw on this backdrop (Storefront::Truck::BackdropMap).
         if (typeof universe?.registerBackdrop === 'function') {
             universe.registerBackdrop(STOREFRONT_TRUCKS_BACKDROP, new ExtensionComponent('@fleetbase/storefront-engine', 'storefront/truck/backdrop-map'), {
                 routes: STOREFRONT_TRUCKS_BACKDROP_ROUTES,

@@ -3,13 +3,23 @@ import { tracked } from '@glimmer/tracking';
 import { action, get } from '@ember/object';
 import { next } from '@ember/runloop';
 import { truckLatLng } from './map';
+import { truckTone } from './tile';
+import { storeInitials, storeTone, storeLogoUrl } from '../network/store-avatar';
+
+/** Text for a marker's HTML. */
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+}
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const MARKER_SIZE = 32;
+const MARKER_SIZE = 28;
 
 /** The type of the layer the trucks page puts on the backdrop (`Storefront::Truck::MapLayer`). */
 export const TRUCKS_LAYER = 'storefront-trucks';
+
+/** The type of the layer a network's stores page puts on the backdrop (`Storefront::Network::StoreMapLayer`). */
+export const STORES_LAYER = 'storefront-stores';
 
 /**
  * Room the canvas chrome takes over the map, so fitting the trucks keeps them clear of the
@@ -19,8 +29,13 @@ const FIT_PADDING = { paddingTopLeft: [360, 110], paddingBottomRight: [48, 120],
 
 /** The trucks layer in the backdrop's merged state, or null. */
 export function trucksLayerOf(state) {
+    return layerOf(state, TRUCKS_LAYER);
+}
+
+/** The first layer of `type` in the backdrop's merged state, or null. */
+export function layerOf(state, type) {
     for (const group of state?.layers ?? []) {
-        const layer = (group?.layers ?? []).find((candidate) => candidate?.type === TRUCKS_LAYER);
+        const layer = (group?.layers ?? []).find((candidate) => candidate?.type === type);
         if (layer) {
             return layer;
         }
@@ -30,10 +45,13 @@ export function trucksLayerOf(state) {
 
 /**
  * `Storefront::Truck::BackdropMap` — the map Storefront registers as the canvas backdrop of its
- * trucks pages (extension.js). The page's map view puts its trucks on it as a layer; without
- * that layer (the table and grid views) the canvas' dot grid shows.
+ * trucks pages and a network's stores page (extension.js). A page's map view puts its trucks, or
+ * its stores, on it as a layer; without one (the table and grid views) the canvas' dot grid shows.
  *
- * Each truck with a position is a marker of its vehicle's avatar, turned to its heading. Hovering
+ * A store is a round pin of its logo or initials, sized by its orders this week and ringed in its
+ * status' tone; clicking opens its card as a popover (`Storefront::Network::StoreMapCard`).
+ *
+ * Each truck with a position is a chip of its vehicle's avatar and name in its presence's tone. Hovering
  * shows its card as a tooltip; clicking opens the card as a popover with Open truck. The cards are
  * components rendered into the tooltip's and popover's elements.
  *
@@ -57,7 +75,25 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
     }
 
     get layer() {
-        return trucksLayerOf(this.params.state);
+        return trucksLayerOf(this.params.state) ?? layerOf(this.params.state, STORES_LAYER);
+    }
+
+    get isStores() {
+        return this.layer?.type === STORES_LAYER;
+    }
+
+    /** What the layer puts on the map: `{ id, kind, record, latlng, … }` for each truck or store with a position. */
+    get items() {
+        if (this.isStores) {
+            const pins = this.layer?.stores ?? [];
+            const largest = Math.max(1, ...pins.map((pin) => Number(get(pin.store, 'orders_7d') ?? 0)));
+
+            return pins.map((pin) => ({ ...pin, id: `store:${get(pin.store, 'public_id')}`, kind: 'store', record: pin.store, largest }));
+        }
+
+        return this.trucks
+            .map((truck) => ({ id: `truck:${get(truck, 'id') ?? get(truck, 'public_id')}`, kind: 'truck', record: truck, truck, latlng: truckLatLng(truck) }))
+            .filter((item) => item.latlng);
     }
 
     get isShowing() {
@@ -97,7 +133,7 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         if (!this.isShowing) {
             // Back to a list: nothing of the map stays open over it.
             this.map?.closePopup();
-            this.map?.closeTooltip?.();
+            this.markers.forEach((entry) => entry.marker.closeTooltip());
         }
         this.sync();
     }
@@ -112,24 +148,19 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         const entries = [];
         const points = [];
 
-        for (const truck of this.trucks) {
-            const latlng = truckLatLng(truck);
-            if (!latlng) {
-                continue;
-            }
-            const id = get(truck, 'id') ?? get(truck, 'public_id');
+        for (const item of this.items) {
+            const { id, latlng } = item;
             seen.add(id);
             points.push(latlng);
 
             let entry = this.markers.get(id);
             if (!entry) {
-                entry = this.createMarker(L, truck, latlng);
+                entry = this.createMarker(L, item);
                 this.markers.set(id, entry);
             } else {
-                entry.truck = truck;
+                Object.assign(entry, item);
                 entry.marker.setLatLng(latlng);
-                entry.marker.setIcon(this.iconFor(L, truck));
-                entry.marker.setRotationAngle?.(this.headingOf(truck));
+                entry.marker.setIcon(this.iconFor(L, item));
             }
             entries.push(entry);
         }
@@ -162,28 +193,64 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         }
     }
 
-    headingOf(truck) {
-        return Number(get(truck, 'vehicle.heading') ?? 0) || 0;
-    }
-
-    iconFor(L, truck) {
-        const url = get(truck, 'vehicle.avatar_url') || get(truck, 'vehicle.avatarUrl');
-        if (!url) {
-            return new L.Icon.Default();
+    /**
+     * A truck's marker: a chip with its vehicle's avatar and name, outlined in its presence's tone
+     * (serving, active with nothing to sell, inactive), as the map mockup (A) draws them.
+     */
+    iconFor(L, item) {
+        if (item.kind === 'store') {
+            return this.storeIconFor(L, item);
         }
-        return L.icon({ iconUrl: url, iconSize: [MARKER_SIZE, MARKER_SIZE], iconAnchor: [MARKER_SIZE / 2, MARKER_SIZE / 2], className: 'storefront-truck-marker' });
+
+        const truck = item.truck;
+        const name = get(truck, 'vehicle.display_name') ?? get(truck, 'vehicle.plate_number') ?? get(truck, 'public_id') ?? '';
+        const avatar = get(truck, 'vehicle.avatar_url') || get(truck, 'vehicle.avatarUrl');
+        const figure = avatar ? `<img src="${escapeHtml(avatar)}" alt="">` : '';
+
+        return L.divIcon({
+            className: `storefront-truck-marker is-${truckTone(truck)}`,
+            html: `<span class="storefront-truck-marker__figure">${figure}</span><span class="storefront-truck-marker__name">${escapeHtml(name)}</span>`,
+            iconSize: null,
+            iconAnchor: [MARKER_SIZE / 2, MARKER_SIZE / 2],
+        });
     }
 
-    createMarker(L, truck, latlng) {
-        const id = get(truck, 'id') ?? get(truck, 'public_id');
+    /**
+     * A store's pin: its logo or initials in a circle 24–44px across by its share of the
+     * busiest store's orders this week, ringed in its status' tone (online, offline, suspended,
+     * awaiting approval), as the coverage map (B) draws them.
+     */
+    storeIconFor(L, item) {
+        const store = item.store;
+        const name = get(store, 'name') ?? '';
+        const orders = Number(get(store, 'orders_7d') ?? 0);
+        const size = Math.round(24 + 20 * Math.sqrt(orders / item.largest));
+        const logo = storeLogoUrl(store);
+        const status = get(store, 'isPendingApproval') ? 'awaiting' : get(store, 'isSuspended') ? 'suspended' : get(store, 'online') ? 'online' : 'offline';
+        const face = logo ? `<img src="${escapeHtml(logo)}" alt="">` : escapeHtml(storeInitials(name));
+        const fill = logo ? '' : ` style="background-color: ${storeTone(name)}; font-size: ${Math.round(size * 0.34)}px"`;
+
+        return L.divIcon({
+            className: `storefront-store-pin is-${status}`,
+            html: `<span class="storefront-store-pin__face"${fill}>${face}</span>`,
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+        });
+    }
+
+    createMarker(L, item) {
+        const { latlng } = item;
+        const isTruck = item.kind === 'truck';
         const tooltipElement = document.createElement('div');
         const popupElement = document.createElement('div');
-        const marker = L.marker(latlng, { icon: this.iconFor(L, truck), rotationAngle: this.headingOf(truck), rotationOrigin: 'center center', riseOnHover: true });
+        const marker = L.marker(latlng, { icon: this.iconFor(L, item), riseOnHover: true, title: isTruck ? '' : (get(item.store, 'name') ?? '') });
 
-        // Before the tooltip's own handler: a marker in the map's upper half shows its card
-        // below it, so the card does not open under the top bar.
-        marker.on('mouseover', () => this.placeTooltip(marker));
-        marker.bindTooltip(tooltipElement, { direction: 'top', offset: [0, -MARKER_SIZE / 2], sticky: false, className: 'storefront-truck-map-tooltip', opacity: 1 });
+        if (isTruck) {
+            // Before the tooltip's own handler: a marker in the map's upper half shows its card
+            // below it, so the card does not open under the top bar.
+            marker.on('mouseover', () => this.placeTooltip(marker));
+            marker.bindTooltip(tooltipElement, { direction: 'top', offset: [0, -MARKER_SIZE / 2], sticky: false, className: 'storefront-truck-map-tooltip', opacity: 1 });
+        }
         marker.bindPopup(popupElement, {
             closeButton: false,
             offset: [0, -MARKER_SIZE / 2],
@@ -197,7 +264,7 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         marker.on('popupopen', () => marker.closeTooltip());
         marker.addTo(this.layerGroup);
 
-        return { id, truck, marker, tooltipElement, popupElement };
+        return { ...item, marker, tooltipElement, popupElement };
     }
 
     placeTooltip(marker) {
@@ -213,6 +280,16 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
     @action openTruck(truck) {
         this.map?.closePopup();
         this.layer?.onSelect?.(truck);
+    }
+
+    @action openStore(store) {
+        this.map?.closePopup();
+        this.layer?.onSelect?.(store);
+    }
+
+    @action manageStore(store) {
+        this.map?.closePopup();
+        this.layer?.onManage?.(store);
     }
 
     @action openVehicle(truck) {

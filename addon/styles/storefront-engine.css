@@ -3385,6 +3385,15 @@ body[data-theme='dark'] .storefront-network-page__meta {
     color: #9ca3af;
 }
 
+/* Over the shared map (a network's trucks or stores map) the page's wrapper passes the pointer through. */
+.fb-canvas-passthrough .storefront-network-page {
+    pointer-events: none;
+}
+
+.fb-canvas-passthrough .storefront-network-page > :not(.storefront-trucks-map-chrome) {
+    pointer-events: auto;
+}
+
 .storefront-network-page__body {
     display: flex;
     flex-direction: column;
@@ -14116,4 +14125,1115 @@ body[data-theme='dark'] .fb-dashboard-canvas .storefront-kpi-value {
 .storefront-trucks-map-panel__empty {
     padding: 16px 4px;
     text-align: center;
+}
+
+/* ── Trucks: map list groups, markers, grid cards with a map tile, the board ── */
+.storefront-trucks-map-panel__empty strong,
+.storefront-trucks-map-panel__empty span {
+    display: block;
+}
+
+.storefront-trucks-map-panel__empty strong {
+    margin-bottom: 4px;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.storefront-trucks-map-panel__empty-icon {
+    margin-bottom: 8px;
+    color: var(--fb-muted);
+}
+
+.storefront-trucks-map-panel__group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 10px 2px;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.storefront-trucks-map-panel__network {
+    flex: none;
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 9999px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 10.5px;
+    letter-spacing: 0;
+    line-height: 17px;
+    text-transform: none;
+}
+
+.storefront-truck-map-card__orders {
+    flex: none;
+    margin-left: auto;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.storefront-trucks-map-chrome__notice {
+    position: absolute;
+    top: 16px;
+    left: 352px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    color: var(--fb-text);
+    font-size: 12px;
+    pointer-events: auto;
+}
+
+.leaflet-marker-icon.storefront-truck-marker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto !important;
+    height: 28px !important;
+    padding: 0 10px 0 3px;
+    border: 1.5px solid var(--fb-muted);
+    border-radius: 9999px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+.leaflet-marker-icon.storefront-truck-marker.is-ok {
+    border-color: #22c55e;
+}
+
+.leaflet-marker-icon.storefront-truck-marker.is-warn {
+    border-color: #f59e0b;
+}
+
+.storefront-truck-marker__figure {
+    display: inline-flex;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background-color: var(--fb-subtle);
+}
+
+.storefront-truck-marker.is-ok .storefront-truck-marker__figure {
+    background-color: #22c55e;
+}
+
+.storefront-truck-marker.is-warn .storefront-truck-marker__figure {
+    background-color: #f59e0b;
+}
+
+.storefront-truck-marker__figure img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.storefront-truck-vehicle-cell {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.storefront-truck-vehicle-cell__avatar {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background-color: var(--fb-subtle);
+    object-fit: contain;
+}
+
+.storefront-truck-vehicle-cell__identity {
+    min-width: 0;
+}
+
+.storefront-truck-vehicle-cell__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.storefront-truck-vehicle-cell__sub {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A grid card (C): the map tile, then the vehicle, presence, facts and buttons. */
+.storefront-truck-card.storefront-card {
+    gap: 10px;
+    padding: 12px;
+}
+
+.storefront-truck-card > .storefront-truck-card__media {
+    flex: none;
+    padding: 0;
+}
+
+.storefront-truck-card > .storefront-truck-card__head,
+.storefront-truck-card > .storefront-truck-card__foot {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.storefront-truck-card > .storefront-truck-card__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.storefront-truck-card > .storefront-truck-card__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 0;
+}
+
+.storefront-truck-card__identity {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.storefront-truck-card__name {
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+button.storefront-truck-card__name:hover {
+    color: var(--fb-accent);
+}
+
+.storefront-truck-card__driver {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-truck-card__presence {
+    display: flex;
+}
+
+.storefront-truck-card__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    font-size: 12px;
+}
+
+.storefront-truck-card__facts dt {
+    color: var(--fb-muted);
+    font-weight: 400;
+}
+
+.storefront-truck-card__facts dd {
+    margin: 2px 0 0;
+    color: var(--fb-text);
+    font-weight: 500;
+}
+
+.storefront-truck-card__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* On the canvas' card grid: wider cards (four across a full window), no section padding, and text buttons. */
+.fb-canvas .fb-card-grid:has(.storefront-truck-card) .fb-card-grid-items {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+
+.fb-canvas .fb-card-grid .resource-card.storefront-truck-card > .resource-card-header,
+.fb-canvas .fb-card-grid .resource-card.storefront-truck-card > .resource-card-footer {
+    padding: 0;
+}
+
+.fb-canvas .fb-card-grid .resource-card.storefront-truck-card .storefront-truck-card__buttons .btn {
+    width: auto;
+    padding: 0 10px;
+    border-color: var(--fb-border);
+    color: var(--fb-text);
+}
+
+.storefront-truck-tile {
+    position: relative;
+    height: 96px;
+    overflow: hidden;
+    border-radius: 10px;
+    background-color: var(--fb-subtle);
+}
+
+.storefront-truck-tile__map {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-color: var(--fb-subtle);
+}
+
+.storefront-truck-tile.is-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px dashed var(--fb-border);
+    background-color: transparent;
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.storefront-truck-tile__place {
+    position: absolute;
+    bottom: 6px;
+    left: 8px;
+    z-index: 500;
+    max-width: calc(100% - 16px);
+    overflow: hidden;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background-color: var(--fb-chrome);
+    color: var(--fb-text);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-truck-tile__marker span {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border: 2px solid #ffffff;
+    border-radius: 9999px;
+    background-color: #9ca3af;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.storefront-truck-tile__marker.is-ok span {
+    background-color: #22c55e;
+}
+
+.storefront-truck-tile__marker.is-warn span {
+    background-color: #f59e0b;
+}
+
+/* A network's trucks grid: a column per owner. */
+.storefront-truck-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+    align-items: start;
+    padding: 4px 1.25rem 1.25rem;
+}
+
+.storefront-truck-board__column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-subtle);
+}
+
+.storefront-truck-board__name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.storefront-truck-board__meta {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.storefront-truck-board__cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* The truck sheet: presence beside the title, the driver, the Active switch, the location's facts. */
+.storefront-truck-panel__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.storefront-truck-panel__title-row .storefront-truck-panel__title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-truck-panel__driver {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -4px 0 16px;
+    padding: 10px 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 10px;
+}
+
+.storefront-truck-panel__driver-initials {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.storefront-truck-panel__driver-identity {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.storefront-truck-panel__driver-name {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.storefront-truck-panel__driver-meta,
+.storefront-truck-panel__toggle-help {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.storefront-truck-panel__toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.storefront-truck-panel__toggle-label {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.storefront-truck-panel__facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 12px;
+    font-size: 13px;
+}
+
+.storefront-truck-panel__facts dt {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.storefront-truck-panel__facts dd {
+    margin: 2px 0 0;
+    color: var(--fb-text);
+    font-weight: 600;
+}
+
+.storefront-truck-panel__callout {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+    font-size: 12.5px;
+}
+
+.storefront-truck-panel__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* ── A network's stores: the store sheet (A) and the coverage map (B) ── */
+.storefront-store-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: var(--fb-subtle);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.storefront-store-avatar.is-lg {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.storefront-store-avatar.is-invite {
+    color: var(--fb-muted);
+}
+
+.storefront-store-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.storefront-network-store-details .storefront-table-card__toolbar {
+    padding-right: 0.75rem;
+}
+
+.storefront-network-store-details__link {
+    flex: none;
+    color: var(--fb-accent);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.storefront-network-store-sheet {
+    padding: 1rem;
+}
+
+.storefront-trucks-map-panel__actions {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.storefront-status-tabs.storefront-status-tabs--wrap {
+    flex-wrap: wrap;
+    border-bottom: 0;
+}
+
+.storefront-store-map-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+}
+
+.storefront-store-map-row:disabled {
+    cursor: default;
+}
+
+.storefront-store-map-row__identity {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.storefront-store-map-row__name,
+.storefront-store-map-row__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-store-map-row__name {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.storefront-store-map-row__sub {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.storefront-store-map-row__status {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background-color: var(--fb-muted);
+}
+
+.storefront-store-map-row__status.is-active {
+    background-color: #22c55e;
+}
+
+.storefront-store-map-row__status.is-suspended {
+    background-color: #ef4444;
+}
+
+.storefront-store-map-row__status.is-awaiting_approval,
+.storefront-store-map-row__status.is-invited {
+    background-color: #f59e0b;
+}
+
+.leaflet-marker-icon.storefront-store-pin {
+    border: 2.5px solid #22c55e;
+    border-radius: 9999px;
+    background-color: var(--fb-surface);
+    box-shadow: var(--fb-shadow-chrome);
+}
+
+.leaflet-marker-icon.storefront-store-pin.is-offline {
+    border-color: #9ca3af;
+}
+
+.leaflet-marker-icon.storefront-store-pin.is-suspended {
+    border-color: #ef4444;
+}
+
+.leaflet-marker-icon.storefront-store-pin.is-awaiting {
+    border-style: dashed;
+    border-color: #f59e0b;
+}
+
+.storefront-store-pin__face {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.storefront-store-pin__face img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.storefront-store-map-legend {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    color: var(--fb-text);
+    font-size: 11.5px;
+    pointer-events: auto;
+}
+
+.storefront-store-map-legend__title {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.storefront-store-map-legend__keys {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 4px 12px;
+    color: var(--fb-muted);
+}
+
+.storefront-store-map-legend__keys span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.storefront-store-map-legend__keys i {
+    width: 9px;
+    height: 9px;
+    border: 2px solid #22c55e;
+    border-radius: 9999px;
+}
+
+.storefront-store-map-legend__keys i.is-offline {
+    border-color: #9ca3af;
+}
+
+.storefront-store-map-legend__keys i.is-suspended {
+    border-color: #ef4444;
+}
+
+.storefront-store-map-legend__keys i.is-awaiting {
+    border-style: dashed;
+    border-color: #f59e0b;
+}
+
+.storefront-store-map-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 300px;
+    padding: 14px;
+    font-size: 12px;
+    white-space: normal;
+}
+
+.storefront-store-map-card__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.storefront-store-map-card__identity {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.storefront-store-map-card__name {
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.storefront-store-map-card__sub {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.storefront-store-map-card__facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 0;
+}
+
+.storefront-store-map-card__facts dt {
+    color: var(--fb-muted);
+}
+
+.storefront-store-map-card__facts dd {
+    margin: 2px 0 0;
+    color: var(--fb-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.storefront-store-map-card__facts dd.is-hint {
+    margin: 0;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.storefront-store-map-card__actions {
+    display: flex;
+    gap: 6px;
+}
+
+.storefront-store-map-card__actions > :first-child {
+    flex: 1 1 auto;
+}
+
+/* ── Promotions: the overview tiles (A) and the calendar view (B's timeline) ── */
+.storefront-promotions-kpis {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 1rem 1.25rem 0;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+}
+
+.storefront-promotions-kpis__tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 12px 16px;
+}
+
+.storefront-promotions-kpis__tile + .storefront-promotions-kpis__tile {
+    border-left: 1px solid var(--fb-border);
+}
+
+.storefront-promotions-kpis__label,
+.storefront-promotions-kpis__hint {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-promotions-kpis__value {
+    color: var(--fb-text);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.storefront-promo-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.storefront-promo-timeline__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.storefront-promo-timeline__heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.storefront-promo-timeline__title {
+    font-weight: 700;
+}
+
+.storefront-promo-timeline__meta,
+.storefront-promo-timeline__period {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.storefront-promo-timeline__controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.storefront-promo-timeline__grid {
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+}
+
+.storefront-promo-timeline__body {
+    position: relative;
+}
+
+.storefront-promo-timeline__row {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    min-height: 38px;
+    border-top: 1px solid var(--fb-border);
+}
+
+.storefront-promo-timeline__row.is-head {
+    min-height: 34px;
+    border-top: 0;
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.storefront-promo-timeline__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 0 12px;
+    border: 0;
+    border-right: 1px solid var(--fb-border);
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+    text-align: left;
+}
+
+.storefront-promo-timeline__name.is-link:hover {
+    color: var(--fb-accent);
+}
+
+.storefront-promo-timeline__dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background-color: var(--fb-muted);
+}
+
+.storefront-promo-timeline__dot.is-ok {
+    background-color: #22c55e;
+}
+
+.storefront-promo-timeline__dot.is-info {
+    background-color: #3b82f6;
+}
+
+.storefront-promo-timeline__dot.is-warn {
+    background-color: #f59e0b;
+}
+
+.storefront-promo-timeline__track {
+    position: relative;
+    min-width: 0;
+}
+
+.storefront-promo-timeline__tick {
+    position: absolute;
+    top: 50%;
+    padding-left: 6px;
+    transform: translateY(-50%);
+    white-space: nowrap;
+}
+
+.storefront-promo-timeline__tick.is-covered {
+    visibility: hidden;
+}
+
+.storefront-promo-timeline__gridline {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px solid var(--fb-border);
+    opacity: 0.6;
+}
+
+.storefront-promo-timeline__today-lane {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 220px;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.storefront-promo-timeline__today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 2px solid #ef4444;
+}
+
+.storefront-promo-timeline__today-label {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background-color: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+    transform: translate(-50%, -50%);
+}
+
+.storefront-promo-timeline__span {
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.storefront-promo-timeline__span.is-ok {
+    border-color: rgba(34, 197, 94, 0.55);
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.storefront-promo-timeline__span.is-info {
+    border-color: rgba(59, 130, 246, 0.55);
+    background-color: var(--fb-info-subtle);
+    color: var(--fb-info);
+}
+
+.storefront-promo-timeline__span.is-warn {
+    border-style: dashed;
+    border-color: rgba(245, 158, 11, 0.6);
+    background-color: var(--fb-warn-subtle);
+    color: var(--fb-warn);
+}
+
+.storefront-promo-timeline__span.is-draft {
+    border-style: dashed;
+}
+
+.storefront-promo-timeline__span.is-open-start {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.storefront-promo-timeline__span.is-open-end {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.storefront-promo-timeline__span.is-selected {
+    box-shadow: 0 0 0 2px var(--fb-focus);
+}
+
+.storefront-promo-timeline__popover {
+    position: absolute;
+    top: 34px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 300px;
+    padding: 12px;
+    border-radius: 12px;
+}
+
+.storefront-promo-timeline__popover-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.storefront-promo-timeline__close {
+    margin-left: auto;
+    padding: 2px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--fb-muted);
+}
+
+.storefront-promo-timeline__popover-meta,
+.storefront-promo-timeline__facts dt,
+.storefront-promo-timeline__card-meta {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.storefront-promo-timeline__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+.storefront-promo-timeline__facts dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+}
+
+.storefront-promo-timeline__popover-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.storefront-promo-timeline__empty {
+    padding: 20px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    text-align: center;
+}
+
+.storefront-promo-timeline__row.is-sends {
+    min-height: 52px;
+}
+
+.storefront-promo-timeline__row.is-sends .storefront-promo-timeline__name {
+    color: var(--fb-muted);
+    font-weight: 500;
+}
+
+.storefront-promo-timeline__send {
+    position: absolute;
+    top: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 120px;
+    transform: translateX(-6px);
+}
+
+.storefront-promo-timeline__send-dot {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #3b82f6;
+    border-radius: 9999px;
+    background-color: var(--fb-surface);
+}
+
+.storefront-promo-timeline__send.is-sent .storefront-promo-timeline__send-dot {
+    border-color: #22c55e;
+    background-color: #22c55e;
+}
+
+.storefront-promo-timeline__send-name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-promo-timeline__attention-title {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.storefront-promo-timeline__cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.storefront-promo-timeline__card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+}
+
+.storefront-promo-timeline__card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
 }

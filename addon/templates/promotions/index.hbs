@@ -1,5 +1,5 @@
 <Storefront::PageHeader @title={{t "storefront.promotions.hub.title"}} @subtitle={{t "storefront.promotions.hub.subtitle"}} @icon="tags" @searchQuery={{this.query}} @searchPlaceholder={{t "storefront.promotions.list.search-placeholder"}} @onSearch={{this.search}} data-test-promotions-header>
-    <Storefront::ViewToggle @options={{array (hash id="cards" label=(t "storefront.promotions.hub.cards")) (hash id="table" label=(t "storefront.promotions.hub.table"))}} @value={{if this.isCards "cards" "table"}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} data-test-promotions-view-toggle @page={{true}} />
+    <Storefront::ViewToggle @options={{this.views}} @value={{this.currentView}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} data-test-promotions-view-toggle @page={{true}} />
     <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.promotions.list.new-promotion"}} @onClick={{this.createPromotion}} @permission="storefront create promotion" />
     <Layout::Resource::ActionButtons @buttons={{this.registeredActionButtons}} />
 </Storefront::PageHeader>
@@ -7,7 +7,54 @@
 <Layout::Section::Body class="overflow-y-scroll-i h-full">
     <Storefront::Promotions::HubTabs />
 
-    {{#if this.isCards}}
+    {{#if this.hasAny}}
+        <div class="storefront-promotions-kpis" data-test-promotions-kpis>
+            <div class="storefront-promotions-kpis__tile">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.promotions.hub.active"}}</span>
+                <span class="storefront-promotions-kpis__value">{{this.kpis.active}}</span>
+                <span class="storefront-promotions-kpis__hint">{{this.kpis.activeHint}}</span>
+            </div>
+            <div class="storefront-promotions-kpis__tile">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.promotions.hub.scheduled"}}</span>
+                <span class="storefront-promotions-kpis__value">{{this.kpis.scheduled}}</span>
+                <span class="storefront-promotions-kpis__hint">{{this.kpis.scheduledHint}}</span>
+            </div>
+            <div class="storefront-promotions-kpis__tile">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.promotions.hub.discount-given"}}</span>
+                <span class="storefront-promotions-kpis__value">{{format-currency this.kpis.given this.ownerCurrency}}</span>
+                <span class="storefront-promotions-kpis__hint">{{this.kpis.givenHint}}</span>
+            </div>
+            <div class="storefront-promotions-kpis__tile">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.promotions.hub.redemptions"}}</span>
+                <span class="storefront-promotions-kpis__value">{{this.kpis.redemptions}}</span>
+                <span class="storefront-promotions-kpis__hint">{{this.kpis.redemptionsHint}}</span>
+            </div>
+        </div>
+    {{/if}}
+
+    {{#if this.isCalendar}}
+        <div class="storefront-promotions-hub__cards-toolbar px-5 pt-4">
+            <div class="storefront-status-tabs" role="tablist" data-test-promotion-status-tabs>
+                {{#each this.tabs as |tab|}}
+                    <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
+                        <span>{{tab.label}}</span>
+                        {{#if tab.count}}<span class="storefront-status-tab__count">{{tab.count}}</span>{{/if}}
+                    </button>
+                {{/each}}
+            </div>
+        </div>
+        <Storefront::Promotion::Timeline
+            @promotions={{this.rows}}
+            @ownerId={{this.ownerId}}
+            @currency={{this.ownerCurrency}}
+            @onOpen={{this.editPromotion}}
+            @onManageCodes={{this.manageCodes}}
+            @onAnnounce={{this.announce}}
+            @onSetStatus={{this.setStatus}}
+            @onOpenCampaigns={{this.openCampaigns}}
+            class="m-5"
+        />
+    {{else if this.isCards}}
         <div class="storefront-promotions-hub__cards-toolbar px-5 pt-4">
             <div class="storefront-status-tabs" role="tablist" data-test-promotion-status-tabs>
                 {{#each this.tabs as |tab|}}
