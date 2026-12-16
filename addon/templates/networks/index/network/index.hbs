@@ -90,7 +90,7 @@
                                                 </span>
                                             </button>
                                         </td>
-                                        <td><Badge @status={{row.badgeStatus}} @text={{row.badgeLabel}} @size="xs" @disableHumanize={{true}} /></td>
+                                        <td><Badge @status={{row.badgeStatus}} @text={{row.badgeLabel}} @size="xs" @hideStatusDot={{true}} @disableHumanize={{true}} /></td>
                                         <td class="is-right {{unless row.member.orders_7d 'is-muted'}}">{{or row.member.orders_7d 0}}</td>
                                         <td class="is-right {{unless row.member.revenue_7d 'is-muted'}}">{{format-currency (or row.member.revenue_7d 0) this.currency}}</td>
                                         <td>
@@ -149,7 +149,7 @@
                                 <span class="storefront-network-row__title">{{or invitation.email invitation.store_name}}</span>
                                 <span class="storefront-network-row__sub">{{invitation.sentAgo}}</span>
                             </span>
-                            <Badge @status={{invitation.status}} @text={{t (concat "storefront.networks.invitations.status." invitation.status)}} @size="xs" @disableHumanize={{true}} />
+                            <Badge @status={{invitation.status}} @text={{t (concat "storefront.networks.invitations.status." invitation.status)}} @size="xs" @hideStatusDot={{true}} @disableHumanize={{true}} />
                             {{#if (eq invitation.status "pending")}}
                                 <Button @size="xs" @icon="paper-plane" @helpText={{t "storefront.networks.invitations.resend"}} @onClick={{fn this.resendInvitation invitation}} @permission="storefront update network" data-test-invitation-resend />
                                 <Button @size="xs" @icon="ban" @helpText={{t "storefront.networks.invitations.revoke"}} @onClick={{fn this.revokeInvitation invitation}} @permission="storefront update network" data-test-invitation-revoke />

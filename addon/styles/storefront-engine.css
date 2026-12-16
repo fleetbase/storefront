@@ -4146,6 +4146,13 @@ body[data-theme='dark'] .storefront-flow-step:not(:last-child)::after {
     }
 }
 
+/* The network overview's row actions (a store's ⋯, an invitation's resend / revoke, the link's settings) are quiet
+   icons as in the N1 mockup; their hairline comes back on hover. */
+body[data-theme] .storefront-network-overview :is(td.is-actions, .storefront-network-row) .btn.btn-xs {
+    border-color: transparent;
+    color: var(--fb-muted);
+}
+
 /* The category's rename and ⋯ menu, and a row's remove, are quiet icons beside the content they act on;
    their hairline comes back on hover. */
 body[data-theme] .storefront-catalog-editor__section-head .btn.btn-xs,
