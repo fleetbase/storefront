@@ -14,6 +14,7 @@ use Fleetbase\Storefront\Models\Product;
 use Fleetbase\Storefront\Models\Store;
 use Fleetbase\Storefront\Models\StoreLocation;
 use Fleetbase\Storefront\Support\BookingSlots;
+use Fleetbase\Storefront\Support\CategoryTree;
 use Fleetbase\Storefront\Support\Inventory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -52,7 +53,26 @@ class ProductController extends StorefrontController
         $byCategory = (clone $products)->selectRaw('category_uuid, count(*) as total')->groupBy('category_uuid')->pluck('total', 'category_uuid');
         $byStatus   = (clone $products)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
+        // With a category, `scope` counts that category and everything under it, for the
+        // status tabs and stock filters while the category is open; the rest stays store-wide.
+        $scope      = null;
+        $categoryId = $request->input('category');
+
+        if ($categoryId) {
+            $scoped = (clone $products)->whereIn('category_uuid', CategoryTree::withDescendants($categoryId));
+            $scope  = [
+                'total'        => (clone $scoped)->count(),
+                'published'    => (clone $scoped)->where('status', 'published')->count(),
+                'draft'        => (clone $scoped)->where('status', 'draft')->count(),
+                'out_of_stock' => (clone $scoped)->outOfStock()->count(),
+                'low_stock'    => (clone $scoped)->lowStock()->count(),
+                'on_sale'      => (clone $scoped)->where('is_on_sale', true)->count(),
+                'recommended'  => (clone $scoped)->where('is_recommended', true)->count(),
+            ];
+        }
+
         return response()->json([
+            'scope'         => $scope,
             'total'         => (clone $products)->count(),
             'by_category'   => collect($byCategory)->filter(fn ($count, $key) => !empty($key))->all(),
             'uncategorized' => (int) ($byCategory[''] ?? $byCategory[null] ?? (clone $products)->whereNull('category_uuid')->count()),
