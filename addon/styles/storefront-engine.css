@@ -714,38 +714,23 @@ body[data-theme='dark'] .storefront-product-addon-row--attached span {
 
 .status-badge.accepted-status-badge > span,
 .status-badge.pickup-ready-status-badge > span {
-    background-color: #166534;
-    border: 1px solid #15803d;
-    color: #dcfce7;
-}
-
-.status-badge.accepted-status-badge > span svg,
-.status-badge.pickup-ready-status-badge > span svg {
-    color: #86efac;
+    --badge-fg: var(--fb-ok);
+    --badge-bg: var(--fb-ok-subtle);
+    --badge-dot: var(--fb-ok-dot);
 }
 
 .status-badge.order-canceled-status-badge > span {
-    background-color: #991b1b;
-    border: 1px solid #b91c1c;
-    color: #fee2e2;
-}
-
-.status-badge.order-canceled-status-badge > span svg {
-    color: #fca5a5;
+    --badge-fg: var(--fb-critical);
+    --badge-bg: var(--fb-critical-subtle);
+    --badge-dot: var(--fb-critical-dot);
 }
 
 .status-badge.driver-picked-up-status-badge > span,
 .status-badge.driver-enroute-to-store-status-badge > span,
 .status-badge.draft-status-badge > span {
-    background-color: #a16207;
-    border: 1px solid #a16207;
-    color: #fef9c3;
-}
-
-.status-badge.driver-picked-up-status-badge > span svg,
-.status-badge.driver-enroute-to-store-status-badge > span svg,
-.status-badge.draft-status-badge > span svg {
-    color: #fef9c3;
+    --badge-fg: var(--fb-warn);
+    --badge-bg: var(--fb-warn-subtle);
+    --badge-dot: var(--fb-warn-dot);
 }
 
 /** hotfix nav tab */
