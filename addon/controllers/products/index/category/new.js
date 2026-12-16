@@ -27,7 +27,7 @@ export default class ProductsIndexCategoryNewController extends BaseController {
         tags: [],
         meta_array: [],
         category: this.category,
-        status: 'published',
+        status: 'draft',
         is_available: true,
     });
     @tracked uploadQueue = [];
@@ -67,6 +67,7 @@ export default class ProductsIndexCategoryNewController extends BaseController {
 
     @tracked acceptedFileTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-flv', 'video/x-ms-wmv'];
 
+    /** A new product starts as a draft (E5); Published opens once the publish checklist is complete. */
     @action reset() {
         // The unsaved product being replaced leaves the store rather than lingering as a new record.
         if (this.product?.isNew && !this.product.isSaving && !this.product.isDestroyed) {
@@ -79,7 +80,7 @@ export default class ProductsIndexCategoryNewController extends BaseController {
             currency: this.activeStore.currency,
             tags: [],
             meta_array: [],
-            status: 'published',
+            status: 'draft',
             is_available: true,
         });
         this.uploadQueue = [];

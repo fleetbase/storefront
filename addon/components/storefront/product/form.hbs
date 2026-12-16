@@ -170,13 +170,18 @@
                             role="radio"
                             aria-checked={{if (eq @product.status status) "true" "false"}}
                             class="storefront-product-editor__status-option is-{{status}} {{if (eq @product.status status) 'is-active'}}"
-                            disabled={{unauthorized}}
+                            disabled={{or unauthorized (and (eq status "published") this.publishLocked)}}
+                            title={{if (and (eq status "published") this.publishLocked) (t "storefront.products.form.checklist.locked")}}
                             {{on "click" (fn this.setStatus status)}}
                             data-test-product-status-option={{status}}
                         >{{t (concat "storefront.products.statuses." status)}}</button>
                     {{/each}}
                 </div>
-                <p class="storefront-create-order__help mt-0">{{t "storefront.products.form.status-help"}}</p>
+                <p class="storefront-create-order__help mt-0">{{if
+                        this.publishLocked
+                        (t "storefront.products.form.checklist.locked")
+                        (t "storefront.products.form.status-help")
+                    }}</p>
                 <div class="storefront-product-editor__toggles">
                     <Toggle @isToggled={{@product.is_available}} @onToggle={{fn (mut @product.is_available)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.available"}} />
                     <Toggle @isToggled={{@product.is_on_sale}} @onToggle={{fn (mut @product.is_on_sale)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.on-sale"}} />

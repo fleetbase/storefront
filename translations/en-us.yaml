@@ -2097,6 +2097,7 @@ storefront:
         done: Ready to publish.
         met: Done
         open: To do
+        locked: Saves as a draft. Published opens once the checklist above is complete.
         name: Name
         name-help: What customers see in the app.
         price: Price

@@ -389,6 +389,11 @@ export default class StorefrontProductFormComponent extends Component {
         return this.publishChecks.every((check) => check.isDone);
     }
 
+    /** Published stays shut while the checklist has open items, unless the product is already published. */
+    get publishLocked() {
+        return this.product?.status !== 'published' && !this.publishReady;
+    }
+
     /** Issue messages for one section, shown at its top. */
     issuesFor = (section) =>
         (this.product?.isNew && !this.saveAttempted ? [] : this.issues).filter((issue) => (SECTION_FOR_FIELD[issue.field] ?? 'product') === section).map((issue) => issue.message);
@@ -424,6 +429,10 @@ export default class StorefrontProductFormComponent extends Component {
     }
 
     @action setStatus(status) {
+        if (status === 'published' && this.publishLocked) {
+            return;
+        }
+
         this.product.status = status;
     }
 
