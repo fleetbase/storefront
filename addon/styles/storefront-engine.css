@@ -16171,6 +16171,11 @@ body[data-theme] .storefront-network-card a.storefront-network-row.is-more {
         border-top: 1px solid var(--fb-border);
     }
 
+    /* Five figures on three columns: the last takes the row's rest instead of leaving an empty cell. */
+    .storefront-network-overview__strip .storefront-promotions-kpis__tile:nth-child(5):last-child {
+        grid-column: span 2;
+    }
+
     .storefront-network-overview__identity {
         flex-wrap: wrap;
     }
