@@ -1,4 +1,7 @@
-{{! Plain text on the hub tables' type; `@column.muted` greys it, `@column.strong` bolds it, `@column.emptyText` stands in for no value. }}
+{{! Plain text on the hub tables' type; `@column.muted` greys it, `@column.strong` bolds it, `@column.emptyText` stands in for no value (greyed). }}
 <Table::Cell::Base @column={{@column}}>
-    <span class="storefront-promo-cell {{if @column.muted 'is-muted'}} {{if @column.strong 'is-strong'}}">{{n-a (get @row @column.valuePath) (or @column.emptyText "-")}}</span>
+    <span class="storefront-promo-cell {{if (or @column.muted (not (get @row @column.valuePath))) 'is-muted'}} {{if @column.strong 'is-strong'}}">{{n-a
+            (get @row @column.valuePath)
+            (or @column.emptyText "-")
+        }}</span>
 </Table::Cell::Base>

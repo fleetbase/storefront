@@ -1,38 +1,64 @@
-<Storefront::PageHeader @title={{t "storefront.common.catalogs"}} @borderless={{true}} @searchQuery={{this.query}} @onSearch={{perform this.search}} @searchPlaceholder={{t "storefront.catalogs.index.search"}} data-test-catalogs-header>
-    <DropdownButton @text={{this.sortLabel}} @icon="arrow-down-wide-short" @size="sm" @renderInPlace={{false}} data-test-catalogs-sort as |dd|>
-        <div class="next-dd-menu mt-1 mx-0">
-            <div class="px-1">
-                {{#each this.sortOptions as |option|}}
-                    <a href="javascript:;" class="next-dd-item {{if option.isActive 'is-active'}}" {{on "click" (dropdown-fn dd this.setSort option.value)}}>{{#if option.isActive}}<FaIcon @icon="check" class="mr-2" />{{/if}}{{option.label}}</a>
-                {{/each}}
-            </div>
-        </div>
-    </DropdownButton>
-    <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.catalogs.index.new-catalog"}} @permission="storefront create catalog" @onClick={{this.createCatalog}} data-test-new-catalog />
-</Storefront::PageHeader>
+{{! Catalogs (C2): Cards | Table in the shell's floating view switch on the canvas (in the header in the classic layout),
+    then the status pills, search and New catalog over a full-width table or the cards. The editor opens as a sheet over them. }}
+{{#if this.isCanvas}}
+    <Storefront::ViewToggle @page={{true}} @options={{this.views}} @value={{this.view}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} data-test-catalogs-view-toggle />
+{{else}}
+    <Storefront::PageHeader @title={{t "storefront.common.catalogs"}} @borderless={{true}} data-test-catalogs-header>
+        <Storefront::ViewToggle @options={{this.views}} @value={{this.view}} @onChange={{this.setView}} @label={{t "storefront.common.view"}} data-test-catalogs-view-toggle />
+    </Storefront::PageHeader>
+{{/if}}
 
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="storefront-status-tabs px-5 pt-4" role="tablist" data-test-catalog-status-tabs>
-        {{#each this.statusTabs as |tab|}}
-            <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
-                <span>{{tab.label}}</span>
-                <span class="storefront-status-tab__count">{{tab.count}}</span>
-            </button>
-        {{/each}}
+<Layout::Section::Body class="overflow-y-scroll-i h-full storefront-catalogs-page">
+    <div class="storefront-promo-toolbar" data-test-catalogs-toolbar>
+        <div class="storefront-status-tabs storefront-status-tabs--pills" role="tablist" data-test-catalog-status-tabs>
+            {{#each this.statusTabs as |tab|}}
+                <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
+                    <span>{{tab.label}}</span>
+                    <span class="storefront-status-tab__count">{{tab.count}}</span>
+                </button>
+            {{/each}}
+        </div>
+        <span class="storefront-promo-toolbar__spacer"></span>
+        <label class="storefront-promo-toolbar__search">
+            <FaIcon @icon="magnifying-glass" @size="xs" />
+            <Input @type="text" @value={{this.query}} aria-label={{t "storefront.catalogs.index.search"}} placeholder={{t "storefront.catalogs.index.search"}} {{on "input" (perform this.search)}} data-test-catalogs-search />
+        </label>
+        {{#unless this.isTableView}}
+            <DropdownButton @text={{this.sortLabel}} @icon="arrow-down-wide-short" @size="sm" @renderInPlace={{false}} data-test-catalogs-sort as |dd|>
+                <div class="next-dd-menu mt-1 mx-0">
+                    <div class="px-1">
+                        {{#each this.sortOptions as |option|}}
+                            <a href="javascript:;" class="next-dd-item {{if option.isActive 'is-active'}}" {{on "click" (dropdown-fn dd this.setSort option.value)}}>{{#if option.isActive}}<FaIcon @icon="check" class="mr-2" />{{/if}}{{option.label}}</a>
+                        {{/each}}
+                    </div>
+                </div>
+            </DropdownButton>
+        {{/unless}}
+        <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.catalogs.index.new-catalog"}} @permission="storefront create catalog" @onClick={{this.createCatalog}} data-test-new-catalog />
     </div>
-    <Layout::Resource::CardsGrid
-        @resource="catalog"
-        @data={{this.visibleCatalogs}}
-        @columns="4"
-        @containerClass="p-5"
-        @emptyStateText={{t "storefront.catalogs.index.empty-state"}}
-        @createButtonText={{t "storefront.catalogs.index.create-catalog"}}
-        @onCreateNew={{this.createCatalog}}
-        class="h-full"
-        as |Item|
-    >
-        <Storefront::Catalog::Card @catalog={{Item.model}} @onEdit={{this.editCatalog}} @onDelete={{this.deleteCatalog}} @actions={{this.cardActions}} />
-    </Layout::Resource::CardsGrid>
+
+    {{#if this.visibleCatalogs.length}}
+        {{#if this.isTableView}}
+            <div class="storefront-promo-table storefront-catalogs-table" data-test-catalogs-table>
+                <Table @wrapperClass="storefront-promo-table__table" @rows={{this.rows}} @columns={{this.columns}} @selectable={{false}} @canSelectAll={{false}} @pagination={{false}} @tfoot={{false}} />
+            </div>
+        {{else}}
+            <Layout::Resource::CardsGrid @resource="catalog" @data={{this.visibleCatalogs}} @columns="3" @containerClass="storefront-catalogs-cards" class="h-full" as |Item|>
+                <Storefront::Catalog::Card @catalog={{Item.model}} @onEdit={{this.editCatalog}} @onDelete={{this.deleteCatalog}} @actions={{this.cardActions}} />
+            </Layout::Resource::CardsGrid>
+        {{/if}}
+    {{else if this.catalogs.length}}
+        <div class="storefront-promo-empty" data-test-catalogs-filter-empty>{{t "storefront.catalogs.index.none-with-status"}}</div>
+    {{else}}
+        <div class="storefront-promo-empty is-first" data-test-catalogs-empty>
+            <span class="storefront-promo-empty__icon"><FaIcon @icon="book-open" /></span>
+            <h3 class="storefront-promo-empty__title">{{if this.query (t "storefront.catalogs.index.no-results") (t "storefront.catalogs.index.empty-title")}}</h3>
+            <p class="storefront-promo-empty__help">{{if this.query (t "storefront.catalogs.index.no-results-help") (t "storefront.catalogs.index.empty-state")}}</p>
+            {{#unless this.query}}
+                <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.catalogs.index.new-catalog"}} @onClick={{this.createCatalog}} @permission="storefront create catalog" />
+            {{/unless}}
+        </div>
+    {{/if}}
 </Layout::Section::Body>
 
 {{outlet}}

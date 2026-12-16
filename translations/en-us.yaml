@@ -540,6 +540,19 @@ storefront:
       leave-title: Leave without saving?
       leave-body: Your unsaved changes to this catalog will be lost.
       leave: Leave
+      categories: Categories
+      catalog: Catalog
+      category-meta: "{count, plural, =0 {no products} one {# product} other {# products}} · {position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} in the app"
+      category-actions: Move, indent or delete
+      delete-category: Delete category
+      empty-category-help: "{name}: no products, so the app hides it"
+      find-in-category: Find in category
+      no-matches: "No products here match “{query}”."
+      visible-help: Published, so the app shows it during its hours.
+      hidden-help: A draft; the app does not show it until it is published.
+      hidden-draft: Hidden, draft
+      out-of-stock-help: Products in this catalog the store marks out of stock.
+      status-help: Only a published catalog shows in the app.
     index:
       subtitle: "A catalog is a menu: its own categories, the products in them, the hours it is served, and the stores and trucks that serve it."
       search: Search catalogs
@@ -549,6 +562,27 @@ storefront:
         updated: last updated
       empty-state: Create a catalog to group products into a menu with its own categories and hours.
       create-catalog: Create catalog
+      empty-title: No catalogs yet
+      none-with-status: No catalogs with this status.
+      no-results: No catalogs match your search
+      no-results-help: Try another name, or clear the search.
+      view-cards: Cards
+      view-table: Table
+      columns:
+        catalog: Catalog
+        status: Status
+        categories: Categories
+        products: Products
+        out-of-stock: Out of stock
+        hours: Hours
+        served-by: Served by
+        updated: Updated
+    summary:
+      store-hours: Store hours
+      daily: Daily
+      varied-hours: "{days} · varied hours"
+      store-only: Store only
+      store: Store
     card:
       out-of-stock-count: "{count, plural, one {# out of stock} other {# out of stock}}"
       assign: Assign to stores and trucks

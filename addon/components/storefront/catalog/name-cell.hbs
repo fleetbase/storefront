@@ -1,0 +1,9 @@
+{{! The catalogs table's Catalog column: the name opens the catalog (`@column.action`), its description under it. }}
+<Table::Cell::Base @column={{@column}}>
+    <span class="storefront-promo-name">
+        <a href="javascript:;" class="storefront-promo-name__title" {{on "click" this.open}} data-test-catalog-name-cell>{{n-a @row.name}}</a>
+        {{#if @row.description}}
+            <span class="storefront-promo-name__meta">{{@row.description}}</span>
+        {{/if}}
+    </span>
+</Table::Cell::Base>

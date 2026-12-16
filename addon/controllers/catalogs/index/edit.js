@@ -5,6 +5,7 @@ import { action } from '@ember/object';
 import { dasherize } from '@ember/string';
 import { task } from 'ember-concurrency';
 import { flattenCategoryTree, MAX_CATEGORY_DEPTH } from '../../../utils/category-tree';
+import { catalogHoursDays, catalogHoursSummary, catalogServedBy } from '../../../utils/catalog-summary';
 
 /** A catalog category's key: its id once saved, a client key until then. */
 const keyOf = (category) => category.id ?? category.key ?? null;
@@ -35,6 +36,10 @@ export default class CatalogsIndexEditController extends Controller {
     @tracked pickerQuery = '';
     @tracked pickerSelection = [];
     @tracked newCategoryName = '';
+    /** The nav's New category row is an input while a name is typed. */
+    @tracked isAddingCategory = false;
+    /** Filters the selected category's products by name or SKU. */
+    @tracked productQuery = '';
     @tracked revision = 0;
     /** The open editor section, kept in the URL so links can land on Served by or Hours. */
     queryParams = [{ activeSection: 'section' }];
@@ -70,6 +75,8 @@ export default class CatalogsIndexEditController extends Controller {
                 path: row.path,
                 count: row.category.products?.length ?? 0,
                 isSelected: row.category === this.selectedCategory,
+                isEmpty: !(row.category.products?.length > 0),
+                position: position + 1,
                 isFirst: position === 0,
                 isLast: position === siblings.length - 1,
                 // Under the category above it, if that keeps the branch within three levels.
@@ -237,18 +244,14 @@ export default class CatalogsIndexEditController extends Controller {
         return this.catalog?.hours?.toArray?.() ?? Array.from(this.catalog?.hours ?? []);
     }
 
+    /** "Store hours", "Daily 22:00–02:00", "Mon–Fri 11:00–14:30". */
     get hoursSummary() {
-        const hours = this.hours;
+        return catalogHoursSummary(this.hours, this.intl);
+    }
 
-        if (!hours.length) {
-            return this.intl.t('storefront.catalogs.editor.no-hours');
-        }
-
-        const days = [...new Set(hours.map((hour) => hour.day_of_week))];
-        const sample = hours[0];
-        const dayLabel = days.length === 7 ? this.intl.t('storefront.catalogs.editor.every-day') : days.map((day) => String(day).slice(0, 3)).join(', ');
-
-        return `${sample.start ?? ''}${sample.end ? ` – ${sample.end}` : ''} · ${dayLabel}`;
+    /** The nav's Hours row: the days, or "Store". */
+    get hoursDays() {
+        return catalogHoursDays(this.hours, this.intl);
     }
 
     get isVisibleInApp() {
@@ -257,6 +260,33 @@ export default class CatalogsIndexEditController extends Controller {
 
     get servedBy() {
         return this.catalog?.subjects ?? [];
+    }
+
+    /** Who serves it, by name, or "Store only". */
+    get servedBySummary() {
+        return catalogServedBy(this.catalog) ?? this.intl.t('storefront.catalogs.summary.store-only');
+    }
+
+    /** The selected category's row: its place among its siblings, whether it can move. */
+    get selectedRow() {
+        return this.categoryRows.find((row) => row.isSelected) ?? null;
+    }
+
+    /** The selected category's products, narrowed by the Find in category box. */
+    get visibleProductRows() {
+        const query = this.productQuery.trim().toLowerCase();
+
+        if (!query) {
+            return this.selectedProductRows;
+        }
+
+        return this.selectedProductRows.filter(({ product }) =>
+            [product.name, product.sku].some((value) =>
+                String(value ?? '')
+                    .toLowerCase()
+                    .includes(query)
+            )
+        );
     }
 
     /** The header's meta line: id · categories · products · hours · served by. */
@@ -344,9 +374,38 @@ export default class CatalogsIndexEditController extends Controller {
         this.activeSection = section;
     }
 
+    /** A category in the nav: its products in the main pane. */
     @action selectCategory(category) {
         this.selectedCategory = category;
+        this.activeSection = 'categories';
         this.isPickerOpen = false;
+        this.productQuery = '';
+    }
+
+    @action setProductQuery(event) {
+        this.productQuery = event.target.value;
+    }
+
+    @action focusElement(element) {
+        element.focus();
+    }
+
+    @action startNewCategory() {
+        this.newCategoryName = '';
+        this.isAddingCategory = true;
+    }
+
+    @action cancelNewCategory() {
+        this.newCategoryName = '';
+        this.isAddingCategory = false;
+    }
+
+    /** Escape leaves the New category row; Enter submits its form. */
+    @action newCategoryKeydown(event) {
+        if (event.key === 'Escape') {
+            event.stopPropagation();
+            this.cancelNewCategory();
+        }
     }
 
     @action setNewCategoryName(event) {
@@ -364,7 +423,8 @@ export default class CatalogsIndexEditController extends Controller {
         const category = this.store.createRecord('catalog-category', { name, for: 'storefront_catalog', order: this.categories.length, key: newKey() });
         this.catalog.categories.pushObject(category);
         this.newCategoryName = '';
-        this.selectedCategory = category;
+        this.isAddingCategory = false;
+        this.selectCategory(category);
         this.touch();
     }
 
