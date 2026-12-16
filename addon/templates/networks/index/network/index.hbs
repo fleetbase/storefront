@@ -1,171 +1,213 @@
-<Storefront::PageHeader
-    @title={{this.network.name}}
-    @imageUrl={{this.network.logo_url}}
-    @badgeStatus={{if this.network.online "online" "offline"}}
-    @badgeText={{if this.network.online (t "storefront.common.online") (t "storefront.common.offline")}}
-    @subtitle={{this.headerMeta}}
-    data-test-network-overview-header
->
-    <Button @icon="cog" @text={{t "storefront.networks.index.network.settings"}} @size="sm" @onClick={{this.openSettings}} @permission="storefront update network" />
-    <Button @type="primary" @icon="envelope-open-text" @text={{t "storefront.networks.invitations.invite-stores"}} @size="sm" @onClick={{fn this.openInvitePanel "email"}} @permission="storefront update network" />
-</Storefront::PageHeader>
+{{! The network overview (N1), laid out as Promotions is: the identity row, the network's sections as tabs, one joined
+    strip of figures, then the stores (with each one's share of revenue) beside invitations and recent orders. }}
+<Layout::Section::Body class="overflow-y-scroll-i h-full storefront-network-overview" data-test-network-overview>
+    <div class="storefront-network-overview__identity" data-test-network-overview-header>
+        <Storefront::Network::StoreAvatar @store={{this.network}} @size="lg" class="storefront-network-overview__logo" />
+        <div class="storefront-network-overview__heading">
+            <div class="storefront-network-overview__title-row">
+                <h2 class="storefront-network-overview__title">{{this.network.name}}</h2>
+                <Badge @status={{if this.network.online "online" "offline"}} @text={{if this.network.online (t "storefront.common.online") (t "storefront.common.offline")}} @size="xs" @disableHumanize={{true}} data-test-page-header-badge />
+            </div>
+            <div class="storefront-network-overview__meta" data-test-page-header-subtitle>
+                {{#if this.network.currency}}<span>{{this.network.currency}}</span>{{/if}}
+                {{#if this.network.timezone}}<span>{{this.network.timezone}}</span>{{/if}}
+                <ClickToCopy @value={{this.network.public_id}} class="storefront-network-overview__id" title={{t "storefront.networks.overview.copy-id"}}>{{this.network.public_id}}<FaIcon @icon="copy" @size="xs" /></ClickToCopy>
+            </div>
+        </div>
+        <span class="storefront-promo-toolbar__spacer"></span>
+        <Button @icon="cog" @text={{t "storefront.networks.index.network.settings"}} @size="sm" @onClick={{this.openSettings}} @permission="storefront update network" />
+        <Button @type="primary" @icon="envelope-open-text" @text={{t "storefront.networks.invitations.invite-stores"}} @size="sm" @onClick={{fn this.openInvitePanel "email"}} @permission="storefront update network" data-test-invite-stores />
+    </div>
 
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="storefront-page storefront-network-overview" data-test-network-overview>
-        <div class="storefront-stat-grid">
-            <div class="storefront-stat-tile" data-test-stat="stores">
-                <div class="storefront-stat-tile__label">{{t "storefront.networks.index.network.stores.store"}}</div>
-                <div class="storefront-stat-tile__value">{{this.overview.stores.total}}</div>
-                <div class="storefront-stat-tile__hint">{{t "storefront.networks.overview.online-count" count=this.overview.stores.online}}</div>
+    <div class="storefront-status-tabs storefront-promotions-hub__tabs storefront-network-overview__tabs" role="tablist" data-test-network-tabs>
+        {{#each this.sectionTabs as |tab|}}
+            <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" tab.open}} data-test-network-tab={{tab.id}}>
+                <span>{{tab.label}}</span>
+                {{#if tab.count}}<span class="storefront-status-tab__count">{{tab.count}}</span>{{/if}}
+            </button>
+        {{/each}}
+    </div>
+
+    <div class="storefront-network-overview__body">
+        <div class="storefront-promotions-kpis storefront-network-overview__strip" data-test-network-strip>
+            <div class="storefront-promotions-kpis__tile" data-test-stat="stores">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.networks.index.network.stores.store"}}</span>
+                <span class="storefront-promotions-kpis__value">{{or this.overview.stores.total 0}}</span>
+                <span class="storefront-promotions-kpis__hint">{{t "storefront.networks.overview.online-count" count=(or this.overview.stores.online 0)}}</span>
             </div>
-            <div class="storefront-stat-tile" data-test-stat="invitations">
-                <div class="storefront-stat-tile__label">{{t "storefront.networks.invitations.title"}}</div>
-                <div class="storefront-stat-tile__value">{{this.pendingCount}}</div>
-                <div class="storefront-stat-tile__hint">{{t "storefront.networks.overview.invitations-hint" declined=this.declinedCount}}</div>
+            <div class="storefront-promotions-kpis__tile" data-test-stat="invitations">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.networks.invitations.title"}}</span>
+                <span class="storefront-promotions-kpis__value">{{this.pendingCount}}</span>
+                <span class="storefront-promotions-kpis__hint">{{t "storefront.networks.overview.invitations-hint" declined=this.declinedCount}}</span>
             </div>
-            <div class="storefront-stat-tile" data-test-stat="orders">
-                <div class="storefront-stat-tile__label">{{t "storefront.networks.overview.orders-7d"}}</div>
-                <div class="storefront-stat-tile__value">{{this.overview.orders.count_7d}}</div>
-                <div class="storefront-stat-tile__hint">{{t "storefront.networks.overview.multi-store-count" count=this.overview.orders.multi_store_7d}}</div>
+            <div class="storefront-promotions-kpis__tile" data-test-stat="orders">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.networks.overview.orders-7d"}}</span>
+                <span class="storefront-promotions-kpis__value">{{or this.overview.orders.count_7d 0}}</span>
+                <span class="storefront-promotions-kpis__hint">{{t "storefront.networks.overview.multi-store-count" count=(or this.overview.orders.multi_store_7d 0)}}</span>
             </div>
-            <div class="storefront-stat-tile" data-test-stat="revenue">
-                <div class="storefront-stat-tile__label">{{t "storefront.networks.overview.revenue-7d"}}</div>
-                <div class="storefront-stat-tile__value">{{format-currency this.overview.revenue.total_7d this.currency}}</div>
-                <div class="storefront-stat-tile__hint">{{t "storefront.networks.overview.tips-hint" tips=(format-currency this.overview.revenue.tips_7d this.currency)}}</div>
+            <div class="storefront-promotions-kpis__tile" data-test-stat="revenue">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.networks.overview.revenue-7d"}}</span>
+                <span class="storefront-promotions-kpis__value">{{format-currency (or this.overview.revenue.total_7d 0) this.currency}}</span>
+                <span class="storefront-promotions-kpis__hint">{{t "storefront.networks.overview.tips-short" tips=(format-currency (or this.overview.revenue.tips_7d 0) this.currency)}}</span>
             </div>
-            <div class="storefront-stat-tile" data-test-stat="customers">
-                <div class="storefront-stat-tile__label">{{t "storefront.common.customers"}}</div>
-                <div class="storefront-stat-tile__value">{{this.overview.customers.total}}</div>
-                <div class="storefront-stat-tile__hint">{{t "storefront.networks.overview.new-customers" count=this.overview.customers.new_this_month}}</div>
+            <div class="storefront-promotions-kpis__tile" data-test-stat="customers">
+                <span class="storefront-promotions-kpis__label">{{t "storefront.common.customers"}}</span>
+                <span class="storefront-promotions-kpis__value">{{or this.overview.customers.total 0}}</span>
+                <span class="storefront-promotions-kpis__hint">{{t "storefront.networks.overview.new-customers" count=(or this.overview.customers.new_this_month 0)}}</span>
             </div>
         </div>
 
-        <Storefront::SectionCard @id="members" @title={{t "storefront.networks.index.network.stores.store"}} @subtitle={{t "storefront.networks.overview.members-count" count=this.members.length}} @plain={{true}}>
-            <:actions><a href="javascript:;" class="storefront-section-card__link" {{on "click" this.manageStores}}>{{t "storefront.networks.overview.manage-stores"}}</a></:actions>
-            <:default>
-            {{#if this.members.length}}
-                <div class="storefront-member-cards" data-test-member-cards>
-                    {{#each this.memberRows as |row|}}
-                        <Layout::Resource::Card class="storefront-card storefront-member-card" data-test-member-row={{row.member.public_id}} as |Card|>
-                            <Card.header>
-                                <button type="button" class="storefront-member-card__identity" {{on "click" (fn this.viewStoreDetails row.member)}} data-test-member-open>
-                                    <Store::Pill @store={{row.member}} @subtitle={{if row.member.category row.member.category (t "storefront.networks.overview.no-category")}} @showOnlineIndicator={{true}} @static={{true}} @noTooltip={{true}} class="storefront-card__identity" data-test-member-pill />
-                                </button>
-                            </Card.header>
-                            <Card.body class="storefront-member-card__media" {{background-url row.member.backdrop_url}}>
-                                <button type="button" class="storefront-member-card__media-link" aria-label={{t "storefront.networks.overview.view-store"}} {{on "click" (fn this.viewStoreDetails row.member)}}>
-                                    <Image src={{row.member.logo_url}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt={{row.member.name}} class="storefront-member-card__logo" />
-                                </button>
-                            </Card.body>
-                            <Card.footer>
-                                <div class="storefront-card__actions">
-                                    <Badge @status={{row.badgeStatus}} @text={{row.badgeLabel}} @size="xs" />
-                                    <div class="storefront-card__buttons">
-                                        <DropdownButton @icon="ellipsis-h" @size="xs" @iconPrefix="fas" @renderInPlace={{false}} @helpText={{t "storefront.common.actions"}} data-test-member-menu as |dd|>
-                                            <div class="next-dd-menu mt-1 mx-0">
-                                                <div class="px-1">
-                                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.viewStoreDetails row.member)}}><FaIcon @icon="store" class="mr-2" />{{t "storefront.networks.overview.view-store"}}</a>
-                                                    <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.viewMember row.member)}}><FaIcon @icon="table-list" class="mr-2" />{{t "storefront.networks.overview.view-on-stores"}}</a>
-                                                    {{#if row.ownStore}}
-                                                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.openMemberStore row.ownStore)}}><FaIcon @icon="arrow-right-to-bracket" class="mr-2" />{{t "storefront.networks.overview.open-store"}}</a>
-                                                    {{/if}}
+        <div class="storefront-network-overview__grid">
+            <div class="storefront-network-card storefront-network-card--stores" role="group" aria-label={{t "storefront.networks.index.network.stores.store"}} data-test-member-cards>
+                <div class="storefront-network-card__head">
+                    <h3 class="storefront-network-card__title">{{t "storefront.networks.index.network.stores.store"}}</h3>
+                    <span class="storefront-status-tab__count">{{this.members.length}}</span>
+                    <span class="storefront-promo-toolbar__spacer"></span>
+                    <a href="javascript:;" class="storefront-network-card__link" {{on "click" this.manageStores}}>{{t "storefront.networks.overview.manage-stores"}}</a>
+                </div>
+                {{#if this.members.length}}
+                    <div class="storefront-network-card__scroll">
+                        <table class="storefront-network-table" data-test-network-stores-table>
+                            <thead>
+                                <tr>
+                                    <th>{{t "storefront.common.store"}}</th>
+                                    <th>{{t "storefront.common.status"}}</th>
+                                    <th class="is-right">{{t "storefront.networks.overview.orders-7d-short"}}</th>
+                                    <th class="is-right">{{t "storefront.networks.overview.revenue-7d-short"}}</th>
+                                    <th>{{t "storefront.networks.overview.share"}}</th>
+                                    <th class="is-actions"><span class="sr-only">{{t "storefront.common.actions"}}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.memberRows as |row|}}
+                                    <tr data-test-member-row={{row.member.public_id}}>
+                                        <td>
+                                            <button type="button" class="storefront-network-table__identity" {{on "click" (fn this.viewStoreDetails row.member)}} data-test-member-open>
+                                                <Storefront::Network::StoreAvatar @store={{row.member}} class="storefront-network-table__avatar" />
+                                                <span class="storefront-network-table__name">
+                                                    <span class="storefront-network-table__title">{{row.member.name}}</span>
+                                                    <span class="storefront-network-table__sub">{{or row.member.category (t "storefront.networks.overview.no-category")}}</span>
+                                                </span>
+                                            </button>
+                                        </td>
+                                        <td><Badge @status={{row.badgeStatus}} @text={{row.badgeLabel}} @size="xs" @disableHumanize={{true}} /></td>
+                                        <td class="is-right {{unless row.member.orders_7d 'is-muted'}}">{{or row.member.orders_7d 0}}</td>
+                                        <td class="is-right {{unless row.member.revenue_7d 'is-muted'}}">{{format-currency (or row.member.revenue_7d 0) this.currency}}</td>
+                                        <td>
+                                            {{#if this.hasRevenue}}
+                                                <span class="storefront-network-share" title={{t "storefront.networks.overview.share-of-revenue" share=row.revenueShare}}>
+                                                    <span class="storefront-network-share__bar"><i style={{row.barStyle}}></i></span>
+                                                    <span class="storefront-network-share__value">{{row.revenueShare}}%</span>
+                                                </span>
+                                            {{else}}
+                                                <span class="storefront-network-table__muted" title={{t "storefront.networks.overview.no-revenue-help"}}>–</span>
+                                            {{/if}}
+                                        </td>
+                                        <td class="is-actions">
+                                            <DropdownButton @icon="ellipsis-h" @size="xs" @iconPrefix="fas" @renderInPlace={{false}} @helpText={{t "storefront.common.actions"}} data-test-member-menu as |dd|>
+                                                <div class="next-dd-menu mt-1 mx-0">
+                                                    <div class="px-1">
+                                                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.viewStoreDetails row.member)}}><FaIcon @icon="store" class="mr-2" />{{t "storefront.networks.overview.view-store"}}</a>
+                                                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.viewMember row.member)}}><FaIcon @icon="table-list" class="mr-2" />{{t "storefront.networks.overview.view-on-stores"}}</a>
+                                                        {{#if row.ownStore}}
+                                                            <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.openMemberStore row.ownStore)}}><FaIcon @icon="arrow-right-to-bracket" class="mr-2" />{{t "storefront.networks.overview.open-store"}}</a>
+                                                        {{/if}}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        </DropdownButton>
-                                    </div>
-                                </div>
-                                <div class="storefront-card__meta">
-                                    <span>{{t "storefront.networks.overview.orders-count-7d" count=row.member.orders_7d}}</span>
-                                    <span>{{format-currency row.member.revenue_7d this.currency}} · {{t "storefront.networks.overview.share-of-network" share=row.member.share}}</span>
-                                </div>
-                            </Card.footer>
-                        </Layout::Resource::Card>
+                                            </DropdownButton>
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                    {{#unless this.hasRevenue}}
+                        <p class="storefront-network-card__note"><FaIcon @icon="circle-info" @size="xs" />{{t "storefront.networks.overview.no-revenue-note"}}</p>
+                    {{/unless}}
+                {{else}}
+                    <div class="storefront-network-card__empty">
+                        <span class="storefront-promo-empty__icon"><FaIcon @icon="store" /></span>
+                        <strong>{{t "storefront.networks.overview.no-members-title"}}</strong>
+                        <span>{{t "storefront.networks.overview.no-members"}}</span>
+                        <Button @size="sm" @type="primary" @icon="envelope-open-text" @text={{t "storefront.networks.invitations.invite-stores"}} @onClick={{fn this.openInvitePanel "email"}} @permission="storefront update network" />
+                    </div>
+                {{/if}}
+            </div>
+
+            <div class="storefront-network-overview__side">
+                <div class="storefront-network-card" role="group" aria-label={{t "storefront.networks.invitations.title"}} data-test-invitations-table>
+                    <div class="storefront-network-card__head">
+                        <h3 class="storefront-network-card__title">{{t "storefront.networks.invitations.title"}}</h3>
+                        {{#if this.pendingCount}}<span class="storefront-status-tab__count">{{this.pendingCount}}</span>{{/if}}
+                        <span class="storefront-promo-toolbar__spacer"></span>
+                        <a href="javascript:;" class="storefront-network-card__link" {{on "click" (fn this.openInvitePanel "email")}}>{{t "storefront.networks.invitations.invite-stores"}}</a>
+                    </div>
+                    {{#each this.shownInvitations as |invitation|}}
+                        <div class="storefront-network-row" data-test-invitation-row={{invitation.id}}>
+                            <span class="storefront-network-row__tile"><FaIcon @icon="envelope" @size="xs" /></span>
+                            <span class="storefront-network-row__text">
+                                <span class="storefront-network-row__title">{{or invitation.email invitation.store_name}}</span>
+                                <span class="storefront-network-row__sub">{{invitation.sentAgo}}</span>
+                            </span>
+                            <Badge @status={{invitation.status}} @text={{t (concat "storefront.networks.invitations.status." invitation.status)}} @size="xs" @disableHumanize={{true}} />
+                            {{#if (eq invitation.status "pending")}}
+                                <Button @size="xs" @icon="paper-plane" @helpText={{t "storefront.networks.invitations.resend"}} @onClick={{fn this.resendInvitation invitation}} @permission="storefront update network" data-test-invitation-resend />
+                                <Button @size="xs" @icon="ban" @helpText={{t "storefront.networks.invitations.revoke"}} @onClick={{fn this.revokeInvitation invitation}} @permission="storefront update network" data-test-invitation-revoke />
+                            {{else}}
+                                <Button @size="xs" @icon="rotate-right" @helpText={{t "storefront.networks.invitations.invite-again"}} @onClick={{fn this.resendInvitation invitation}} @permission="storefront update network" data-test-invitation-again />
+                            {{/if}}
+                        </div>
+                    {{else}}
+                        <div class="storefront-network-row is-empty">
+                            <span class="storefront-network-row__tile"><FaIcon @icon="envelope-open" @size="xs" /></span>
+                            <span class="storefront-network-row__text">
+                                <span class="storefront-network-row__title">{{t "storefront.networks.invitations.none"}}</span>
+                                <span class="storefront-network-row__sub">{{t "storefront.networks.overview.no-invitations-help"}}</span>
+                            </span>
+                        </div>
+                    {{/each}}
+                    {{#if this.moreInvitations}}
+                        <a href="javascript:;" class="storefront-network-row is-more" {{on "click" this.manageStores}}>{{t "storefront.networks.overview.more-invitations" count=this.moreInvitations}}</a>
+                    {{/if}}
+                    <div class="storefront-network-row" data-test-shareable-link-row>
+                        <span class="storefront-network-row__tile"><FaIcon @icon="link" @size="xs" /></span>
+                        <span class="storefront-network-row__text">
+                            <span class="storefront-network-row__title">{{t "storefront.networks.invitations.shareable-link"}}</span>
+                            <span class="storefront-network-row__sub">
+                                {{if this.shareableLinkEnabled (t "storefront.common.on") (t "storefront.common.off")}}{{#if this.shareableLinkEnabled}} · {{t "storefront.networks.invitations.link-joins" count=this.linkJoins}}{{/if}}
+                            </span>
+                        </span>
+                        {{#if this.shareableLinkEnabled}}
+                            <ClickToCopy @value={{this.shareableLink}} class="storefront-network-row__copy" data-test-copy-link><FaIcon @icon="copy" @size="xs" />{{t "storefront.networks.overview.copy-link"}}</ClickToCopy>
+                        {{/if}}
+                        <Button @size="xs" @icon="cog" @helpText={{t "storefront.networks.invitations.manage-link"}} @onClick={{fn this.openInvitePanel "link"}} data-test-manage-link />
+                    </div>
+                </div>
+
+                <div class="storefront-network-card storefront-network-card--orders" role="group" aria-label={{t "storefront.networks.overview.recent-orders"}} data-test-recent-orders-table>
+                    <div class="storefront-network-card__head">
+                        <h3 class="storefront-network-card__title">{{t "storefront.networks.overview.recent-orders"}}</h3>
+                        <span class="storefront-promo-toolbar__spacer"></span>
+                        <a href="javascript:;" class="storefront-network-card__link" {{on "click" this.viewOrders}}>{{t "storefront.networks.overview.all-orders"}}</a>
+                    </div>
+                    {{#each this.shownOrders as |order|}}
+                        <button type="button" class="storefront-network-row is-clickable" {{on "click" (fn this.viewOrder order)}} data-test-recent-order={{order.public_id}}>
+                            <span class="storefront-network-row__text">
+                                <span class="storefront-network-row__title"><strong title={{order.public_id}}>{{or order.tracking order.public_id}}</strong>{{#if order.customer_name}} · {{order.customer_name}}{{/if}}</span>
+                                <span class="storefront-network-row__sub">{{order.store_name}} · {{store-time order.created_at "d MMM, HH:mm" order=order}}</span>
+                            </span>
+                            <Badge @status={{order.status}} @size="xs" />
+                            <strong class="storefront-network-row__total">{{format-currency order.total order.currency}}</strong>
+                        </button>
+                    {{else}}
+                        <div class="storefront-network-card__empty is-compact">
+                            <span class="storefront-promo-empty__icon"><FaIcon @icon="receipt" /></span>
+                            <span>{{t "storefront.networks.overview.no-orders"}}</span>
+                        </div>
                     {{/each}}
                 </div>
-            {{else}}
-                <div class="storefront-empty-row">
-                    <span>{{t "storefront.networks.overview.no-members"}}</span>
-                    <Button @size="xs" @icon="envelope-open-text" @text={{t "storefront.networks.invitations.invite-stores"}} @onClick={{fn this.openInvitePanel "email"}} />
-                </div>
-            {{/if}}
-            </:default>
-        </Storefront::SectionCard>
-
-        <Storefront::SectionCard @id="invitations" @title={{t "storefront.networks.invitations.title"}}>
-            <:actions><a href="javascript:;" class="storefront-section-card__link" {{on "click" (fn this.openInvitePanel "email")}}>{{t "storefront.networks.invitations.invite-stores"}}</a></:actions>
-            <:default>
-            <table class="storefront-table" data-test-invitations-table>
-                <thead>
-                    <tr>
-                        <th>{{t "storefront.networks.overview.invitee"}}</th>
-                        <th>{{t "storefront.networks.overview.sent"}}</th>
-                        <th>{{t "storefront.networks.overview.state"}}</th>
-                        <th class="text-right"><span class="sr-only">{{t "storefront.common.actions"}}</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{#each this.openInvitations as |invitation|}}
-                        <tr data-test-invitation-row={{invitation.id}}>
-                            <td><div class="storefront-table__identity"><span class="storefront-table__tile"><FaIcon @icon="at" @size="xs" /></span><span class="truncate">{{or invitation.email invitation.store_name}}</span></div></td>
-                            <td class="storefront-table__muted">{{invitation.sentAgo}}</td>
-                            <td><Badge @status={{invitation.status}} @text={{t (concat "storefront.networks.invitations.status." invitation.status)}} @size="xs" /></td>
-                            <td class="text-right">
-                                {{#if (eq invitation.status "pending")}}
-                                    <Button @size="xs" @text={{t "storefront.networks.invitations.resend"}} @onClick={{fn this.resendInvitation invitation}} @permission="storefront update network" />
-                                    <Button @size="xs" @icon="ban" @helpText={{t "storefront.networks.invitations.revoke"}} @onClick={{fn this.revokeInvitation invitation}} @permission="storefront update network" />
-                                {{else}}
-                                    <Button @size="xs" @text={{t "storefront.networks.invitations.invite-again"}} @onClick={{fn this.resendInvitation invitation}} @permission="storefront update network" />
-                                {{/if}}
-                            </td>
-                        </tr>
-                    {{else}}
-                        <tr><td colspan="4" class="storefront-table__muted">{{t "storefront.networks.invitations.none"}}</td></tr>
-                    {{/each}}
-                    <tr data-test-shareable-link-row>
-                        <td><div class="storefront-table__identity"><span class="storefront-table__tile"><FaIcon @icon="link" @size="xs" /></span><span>{{t "storefront.networks.invitations.shareable-link"}}</span></div></td>
-                        <td class="storefront-table__muted">{{if this.shareableLinkEnabled (t "storefront.common.on") (t "storefront.common.off")}}</td>
-                        <td>{{#if this.shareableLinkEnabled}}<span class="storefront-table__muted">{{t "storefront.networks.invitations.link-joins" count=this.linkJoins}}</span>{{/if}}</td>
-                        <td class="text-right">
-                            {{#if this.shareableLinkEnabled}}<ClickToCopy @value={{this.shareableLink}} class="storefront-table__copy">{{t "storefront.networks.overview.copy-link"}}</ClickToCopy>{{/if}}
-                            <Button @size="xs" @icon="cog" @helpText={{t "storefront.networks.invitations.manage-link"}} @onClick={{fn this.openInvitePanel "link"}} />
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-            </:default>
-        </Storefront::SectionCard>
-
-        <Storefront::SectionCard @id="recent-orders" @title={{t "storefront.networks.overview.recent-orders"}}>
-            <:actions><a href="javascript:;" class="storefront-section-card__link" {{on "click" this.viewOrders}}>{{t "storefront.networks.overview.all-orders"}}</a></:actions>
-            <:default>
-            <table class="storefront-table storefront-table--rows" data-test-recent-orders-table>
-                <thead>
-                    <tr>
-                        <th>{{t "storefront.common.order"}}</th>
-                        <th>{{t "storefront.common.customer"}}</th>
-                        <th>{{t "storefront.common.store"}}</th>
-                        <th>{{t "storefront.networks.orders.columns.placed"}}</th>
-                        <th>{{t "storefront.common.status"}}</th>
-                        <th class="is-right">{{t "storefront.common.total"}}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {{#each this.recentOrders as |order|}}
-                        <tr class="is-clickable" {{on "click" (fn this.viewOrder order)}} data-test-recent-order={{order.public_id}}>
-                            <td><a href="javascript:;" class="storefront-table__link" title={{order.public_id}}>{{or order.tracking order.public_id}}</a></td>
-                            <td><Customer::Pill @customer={{hash id=order.customer_id public_id=order.customer_id name=order.customer_name photo_url=order.customer_photo_url}} @title={{order.customer_name}} @subtitle={{null}} @static={{true}} @noTooltip={{true}} /></td>
-                            <td><Store::Pill @store={{hash id=order.store_id public_id=order.store_id name=order.store_name logo_url=order.store_logo_url}} @title={{order.store_name}} @subtitle={{null}} @static={{true}} @noTooltip={{true}} /></td>
-                            <td class="storefront-table__muted">{{store-time order.created_at "d MMM, HH:mm" order=order}}</td>
-                            <td><Badge @status={{order.status}} @size="xs" /></td>
-                            <td class="is-right font-semibold">{{format-currency order.total order.currency}}</td>
-                        </tr>
-                    {{else}}
-                        <tr><td colspan="6" class="storefront-table__muted">{{t "storefront.networks.overview.no-orders"}}</td></tr>
-                    {{/each}}
-                </tbody>
-            </table>
-            </:default>
-        </Storefront::SectionCard>
+            </div>
+        </div>
     </div>
 </Layout::Section::Body>
 

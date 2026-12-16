@@ -1269,6 +1269,17 @@ storefront:
       recent-orders: Recent network orders
       all-orders: All orders
       no-orders: No orders through this network in the last seven days.
+      copy-id: Copy the network's id
+      tips-short: "tips {tips}"
+      orders-7d-short: Orders · 7d
+      revenue-7d-short: Revenue · 7d
+      share: Share of revenue
+      share-of-revenue: "{share}% of the network's revenue in the last seven days"
+      no-revenue-help: No revenue in the last seven days, so there is nothing to share yet.
+      no-revenue-note: No sales in the last seven days; each store's share of revenue shows once orders come in.
+      no-members-title: No stores yet
+      no-invitations-help: Invite stores by email, or turn on the shareable link.
+      more-invitations: "{count, plural, one {# more invitation} other {# more invitations}} on the Stores page"
     orders:
       search: Search orders
       subtitle: Everything placed through the marketplace app, grouped by checkout

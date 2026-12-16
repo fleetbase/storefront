@@ -1,23 +1,62 @@
-{{! The network overview while it loads: header, five KPI tiles, member cards four to a row, invitations and recent orders. }}
-<Skeleton::Page @hideSearch={{true}} @actions={{2}} @label={{t "storefront.common.loading"}} class="storefront-loading" data-test-storefront-loading={{or @name "network"}}>
-    <Skeleton::StatTiles @count={{5}} />
-    <div class="storefront-skeleton-section__head">
-        <Skeleton @variant="text" @width="6rem" />
-        <Skeleton @variant="text" @width="5rem" />
-    </div>
-    <Skeleton::CardsGrid @count={{8}} @columns={{4}} @avatar={{true}} @status={{false}} @mediaHeight={{120}} @lines={{0}} @footerActions={{1}} @footerBadge={{true}} @footerLines={{2}} />
-    <div class="ui-skeleton-table-card">
-        <div class="ui-skeleton-table-card-toolbar">
-            <Skeleton @variant="text" @width="6rem" />
-            <Skeleton @variant="text" @width="5rem" />
+{{! The network overview while it loads, drawn as it renders (N1): the identity row with Settings and Invite stores, the section
+    tabs, the joined strip of five figures, then the stores table beside the invitations and recent orders cards. }}
+<div class="storefront-network-overview storefront-network-overview--skeleton" role="status" aria-busy="true" aria-live="polite" data-test-storefront-loading={{or @name "network"}}>
+    <span class="ui-skeleton-sr-only">{{t "storefront.common.loading"}}</span>
+    <div class="storefront-network-overview__identity" aria-hidden="true">
+        <Skeleton @variant="avatar" @width="32px" @height="32px" />
+        <div class="storefront-network-overview__heading">
+            <Skeleton @variant="title" @width="11rem" />
+            <Skeleton @variant="text" @width="14rem" @height="0.625rem" />
         </div>
-        <Skeleton::Table @rows={{2}} @columns={{3}} @identityColumn={{false}} />
+        <span class="storefront-promo-toolbar__spacer"></span>
+        <Skeleton @variant="button" @width="6rem" @height="30px" />
+        <Skeleton @variant="button" @width="8rem" @height="30px" />
     </div>
-    <div class="ui-skeleton-table-card">
-        <div class="ui-skeleton-table-card-toolbar">
-            <Skeleton @variant="text" @width="9rem" />
-            <Skeleton @variant="text" @width="4rem" />
+    <div class="storefront-status-tabs storefront-promotions-hub__tabs storefront-network-overview__tabs" aria-hidden="true">
+        {{#each (array "4rem" "3.5rem" "3.25rem" "3.25rem" "4.5rem" "4.5rem" "5rem") as |width|}}
+            <span class="storefront-network-overview__tab-skeleton"><Skeleton @variant="text" @width={{width}} /></span>
+        {{/each}}
+    </div>
+    <div class="storefront-network-overview__body" aria-hidden="true">
+        <div class="storefront-promotions-kpis storefront-network-overview__strip">
+            {{#each (array 0 1 2 3 4)}}
+                <div class="storefront-promotions-kpis__tile">
+                    <Skeleton @variant="text" @width="4.5rem" @height="0.625rem" />
+                    <Skeleton @variant="text" @width="3rem" @height="1.125rem" />
+                    <Skeleton @variant="text" @width="6rem" @height="0.625rem" />
+                </div>
+            {{/each}}
         </div>
-        <Skeleton::Table @rows={{5}} @columns={{6}} @identityColumn={{1}} />
+        <div class="storefront-network-overview__grid">
+            <div class="storefront-network-card">
+                <div class="storefront-network-card__head">
+                    <Skeleton @variant="text" @width="3.5rem" />
+                    <span class="storefront-promo-toolbar__spacer"></span>
+                    <Skeleton @variant="text" @width="5.5rem" />
+                </div>
+                <Skeleton::Table @rows={{7}} @columns={{6}} @identityColumn={{0}} class="storefront-network-overview__table-skeleton" />
+            </div>
+            <div class="storefront-network-overview__side">
+                {{#each (array "invitations" "orders") as |card|}}
+                    <div class="storefront-network-card" data-skeleton-card={{card}}>
+                        <div class="storefront-network-card__head">
+                            <Skeleton @variant="text" @width="6rem" />
+                            <span class="storefront-promo-toolbar__spacer"></span>
+                            <Skeleton @variant="text" @width="5rem" />
+                        </div>
+                        {{#each (array 0 1 2) as |index|}}
+                            <div class="storefront-network-row" data-skeleton-row={{index}}>
+                                <Skeleton @variant="avatar" @width="24px" @height="24px" />
+                                <span class="storefront-network-row__text">
+                                    <Skeleton @variant="text" @width="9rem" />
+                                    <Skeleton @variant="text" @width="5rem" @height="0.625rem" />
+                                </span>
+                                <Skeleton @variant="badge" @width="3.5rem" />
+                            </div>
+                        {{/each}}
+                    </div>
+                {{/each}}
+            </div>
+        </div>
     </div>
-</Skeleton::Page>
+</div>

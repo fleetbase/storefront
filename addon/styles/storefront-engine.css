@@ -6252,70 +6252,6 @@ body[data-theme='dark'] .storefront-create-order__place:not(.is-static, .is-sele
     cursor: copy;
 }
 
-/* Member cards grid on the overview: 4-up at 1440, 2-up at 1024 */
-.storefront-member-cards {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.875rem;
-}
-
-@media (width <= 1023px) {
-    .storefront-member-cards {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-/* Member card: the store's backdrop fills the media band with its logo on top */
-.storefront-member-card__identity {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    text-align: left;
-}
-
-.storefront-member-card__media.resource-card-body {
-    position: relative;
-    height: 7.5rem;
-    padding: 0;
-    background-color: var(--fb-border);
-    background-image: linear-gradient(135deg, #dbeafe, #ede9fe);
-    background-position: center;
-    background-size: cover;
-}
-
-body[data-theme='dark'] .storefront-member-card__media.resource-card-body {
-    background-image: linear-gradient(135deg, #1e3a8a, #312e81);
-}
-
-.storefront-member-card__media-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(0deg, rgb(0 0 0 / 25%), rgb(0 0 0 / 5%));
-}
-
-.storefront-member-card__logo {
-    width: 3.5rem;
-    height: 3.5rem;
-    border: 3px solid #fff;
-    border-radius: 0.75rem;
-    background-color: var(--fb-surface);
-    object-fit: cover;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
-}
-
-body[data-theme='dark'] .storefront-member-card__logo {
-    border-color: var(--sf-surface);
-}
-
-@media (width <= 640px) {
-    .storefront-member-cards {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
 /* The console's section body helper class is not defined anywhere; pages rely on it to scroll. */
 .next-view-section-body.overflow-y-scroll-i {
     overflow-y: auto !important;
@@ -15689,3 +15625,483 @@ body[data-theme] .storefront-catalogs-table .next-table-wrapper > table > :is(th
     padding: 4px 16px 16px;
 }
 
+/* ── Network overview (N1): Promotions' layout — the identity row, the network's sections as tabs, a joined strip of
+   figures, then the stores beside invitations and recent orders, all above the fold at 1440×900. ── */
+.storefront-network-overview {
+    display: flex;
+    flex-direction: column;
+    container: network-overview / inline-size;
+}
+
+.storefront-network-overview__identity {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+}
+
+.storefront-store-avatar.storefront-network-overview__logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+}
+
+.storefront-network-overview__heading {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.storefront-network-overview__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.storefront-network-overview__title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--fb-text);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-network-overview__meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.storefront-network-overview__meta > span::after {
+    content: '·';
+    margin-left: 4px;
+}
+
+.storefront-network-overview__id {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    cursor: copy;
+}
+
+body[data-theme] .storefront-status-tabs.storefront-network-overview__tabs {
+    gap: 18px;
+    height: 38px;
+    padding: 0 16px;
+}
+
+body[data-theme] .storefront-network-overview__tabs .storefront-status-tab {
+    height: 38px;
+}
+
+.storefront-network-overview__body {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 16px;
+}
+
+.storefront-promotions-kpis.storefront-network-overview__strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    background-color: var(--fb-surface);
+}
+
+.storefront-network-overview__strip .storefront-promotions-kpis__tile {
+    padding: 9px 14px;
+}
+
+.storefront-network-overview__strip .storefront-promotions-kpis__label,
+.storefront-network-overview__strip .storefront-promotions-kpis__hint {
+    font-size: 11.5px;
+}
+
+.storefront-network-overview__strip .storefront-promotions-kpis__value {
+    font-size: 19px;
+}
+
+.storefront-network-overview__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 14px;
+    align-items: start;
+}
+
+.storefront-network-overview__side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.storefront-network-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 12px;
+    background-color: var(--fb-surface);
+}
+
+.storefront-network-card__head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--fb-border);
+}
+
+.storefront-network-card__title {
+    margin: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.storefront-network-card__head .storefront-status-tab__count {
+    padding: 0 6px;
+    border: 1px solid var(--fb-border);
+    border-radius: 6px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+}
+
+body[data-theme] .storefront-network-card a.storefront-network-card__link {
+    color: var(--fb-accent);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.storefront-network-card__link:hover {
+    text-decoration: underline;
+}
+
+.storefront-network-card__scroll {
+    overflow-x: auto;
+}
+
+.storefront-network-card__note {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 9px 14px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.storefront-network-card__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 36px 16px;
+    color: var(--fb-muted);
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.storefront-network-card__empty strong {
+    color: var(--fb-text);
+    font-size: 13.5px;
+}
+
+.storefront-network-card__empty .storefront-promo-empty__icon {
+    margin-bottom: 2px;
+}
+
+.storefront-network-card__empty.is-compact {
+    padding: 22px 16px;
+}
+
+/* The stores: compact 34px rows under a subtle 32px header, as the mockup's table. */
+.storefront-network-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.storefront-network-table th {
+    height: 32px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.storefront-network-table td {
+    height: 34px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--fb-border);
+    color: var(--fb-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.storefront-network-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.storefront-network-table tbody tr:hover td {
+    background-color: color-mix(in srgb, var(--fb-text) 4%, var(--fb-surface));
+}
+
+.storefront-network-table :is(th, td).is-right {
+    text-align: right;
+}
+
+.storefront-network-table td.is-muted,
+.storefront-network-table__muted {
+    color: var(--fb-muted);
+}
+
+.storefront-network-table :is(th, td).is-actions {
+    width: 44px;
+    padding: 0 8px;
+    text-align: right;
+}
+
+.storefront-network-table__identity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+}
+
+.storefront-store-avatar.storefront-network-table__avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-size: 10px;
+}
+
+.storefront-network-table__name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.storefront-network-table__title {
+    overflow: hidden;
+    color: var(--fb-text);
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.storefront-network-table__identity:hover .storefront-network-table__title {
+    color: var(--fb-accent);
+}
+
+.storefront-network-table__sub {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+}
+
+.storefront-network-share {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.storefront-network-share__bar {
+    width: 70px;
+    height: 6px;
+    overflow: hidden;
+    border: 1px solid var(--fb-border);
+    border-radius: 4px;
+    background-color: var(--fb-subtle);
+}
+
+.storefront-network-share__bar > i {
+    display: block;
+    height: 100%;
+    background-color: var(--fb-mod-storefront);
+}
+
+.storefront-network-share__value {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+/* Invitations and orders: 40px rows on hairlines. */
+.storefront-network-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px 0 14px;
+    border: 0;
+    border-top: 1px solid var(--fb-border);
+    background: none;
+    color: var(--fb-text);
+    font-size: 13px;
+    text-align: left;
+}
+
+.storefront-network-card__head + .storefront-network-row {
+    border-top: 0;
+}
+
+.storefront-network-row.is-clickable {
+    min-height: 42px;
+    padding-right: 14px;
+}
+
+.storefront-network-row.is-clickable:hover {
+    background-color: color-mix(in srgb, var(--fb-text) 4%, var(--fb-surface));
+}
+
+body[data-theme] .storefront-network-card a.storefront-network-row.is-more {
+    min-height: 32px;
+    color: var(--fb-accent);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.storefront-network-row__tile {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background-color: var(--fb-subtle);
+    color: var(--fb-muted);
+}
+
+.storefront-network-row__text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.storefront-network-row__title,
+.storefront-network-row__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.storefront-network-row__title strong {
+    font-weight: 600;
+}
+
+.storefront-network-row__sub {
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.storefront-network-row.is-empty .storefront-network-row__title {
+    color: var(--fb-muted);
+}
+
+.storefront-network-row__total {
+    flex: none;
+    min-width: 70px;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.storefront-network-row__copy {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--fb-border);
+    border-radius: 8px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: copy;
+}
+
+/* A narrow window (snapped, split or a small screen): the side column drops under the stores, then the strip wraps to three. */
+@container network-overview (width < 900px) {
+    .storefront-network-overview__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@container network-overview (width < 720px) {
+    .storefront-promotions-kpis.storefront-network-overview__strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .storefront-network-overview__strip .storefront-promotions-kpis__tile:nth-child(4) {
+        border-left: 0;
+    }
+
+    .storefront-network-overview__strip .storefront-promotions-kpis__tile:nth-child(n + 4) {
+        border-top: 1px solid var(--fb-border);
+    }
+
+    .storefront-network-overview__identity {
+        flex-wrap: wrap;
+    }
+}
+
+.storefront-network-overview--skeleton {
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--fb-surface);
+}
+
+.storefront-network-overview__tab-skeleton {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+}
+
+.storefront-network-overview__table-skeleton .ui-skeleton-table :is(th, td) {
+    padding: 0.5rem 0.75rem;
+}
+
+.storefront-network-overview__id .click-to-copy--value,
+.storefront-network-row__copy .click-to-copy--value {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
