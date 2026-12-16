@@ -18,6 +18,7 @@ use Fleetbase\Storefront\Support\CategoryTree;
 use Fleetbase\Storefront\Support\Inventory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -84,6 +85,84 @@ class ProductController extends StorefrontController
             'on_sale'       => (clone $products)->where('is_on_sale', true)->count(),
             'recommended'   => (clone $products)->where('is_recommended', true)->count(),
         ]);
+    }
+
+    /**
+     * Puts a category's own products in the order the storefront app lists them. The order is kept
+     * on the category (`meta.product_order`, product uuids); products not in it follow, as before.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function reorder(Request $request)
+    {
+        $request->validate([
+            'category'   => 'required|string',
+            'products'   => 'present|array',
+            'products.*' => 'string',
+        ]);
+
+        $category = Category::where(['uuid' => $request->input('category'), 'company_uuid' => session('company'), 'for' => 'storefront_product'])->firstOrFail();
+        $ids      = array_values(array_unique($request->input('products', [])));
+        $known    = Product::where(['company_uuid' => session('company'), 'category_uuid' => $category->uuid])->whereIn('uuid', $ids)->pluck('uuid')->all();
+        $order    = array_values(array_filter($ids, fn ($id) => in_array($id, $known, true)));
+
+        $category->updateMeta('product_order', $order);
+        Product::invalidateApiCacheManually(session('company'));
+        Category::invalidateApiCacheManually(session('company'));
+
+        return response()->json(['category' => $category->uuid, 'products' => $order]);
+    }
+
+    /**
+     * Moves and reorders a store's product categories: each entry sets a category's parent and its
+     * place among its siblings. The whole tree is checked first (no category under itself or one
+     * of its own subcategories, at most three levels), then written in one transaction.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function reorderCategories(Request $request)
+    {
+        $request->validate([
+            'store'                    => 'required|string',
+            'categories'               => 'required|array',
+            'categories.*.uuid'        => 'required|string',
+            'categories.*.parent_uuid' => 'nullable|string',
+            'categories.*.order'       => 'required|integer|min:0',
+        ]);
+
+        $store    = Store::where(['uuid' => $request->input('store'), 'company_uuid' => session('company')])->firstOrFail();
+        $existing = Category::where(['company_uuid' => session('company'), 'owner_uuid' => $store->uuid, 'for' => 'storefront_product'])->get(['uuid', 'parent_uuid']);
+        $known    = $existing->pluck('uuid')->all();
+        $parents  = [];
+
+        foreach ($existing as $category) {
+            $parents[$category->uuid] = in_array($category->parent_uuid, $known, true) ? $category->parent_uuid : null;
+        }
+
+        $changes = collect($request->input('categories'))->keyBy('uuid');
+        foreach ($changes as $uuid => $change) {
+            if (!array_key_exists($uuid, $parents)) {
+                CategoryTree::fail('A category was moved that is not in this store.');
+            }
+            $parents[$uuid] = data_get($change, 'parent_uuid') ?: null;
+        }
+
+        CategoryTree::assertValidTree($parents);
+
+        DB::transaction(function () use ($changes) {
+            foreach ($changes as $uuid => $change) {
+                // Zero-padded so that the app's `orderBy('order')` on the string column sorts 10 after 9.
+                Category::where('uuid', $uuid)->update([
+                    'parent_uuid' => data_get($change, 'parent_uuid') ?: null,
+                    'order'       => str_pad((string) (int) data_get($change, 'order'), 4, '0', STR_PAD_LEFT),
+                ]);
+            }
+        });
+
+        Category::invalidateApiCacheManually(session('company'));
+        Product::invalidateApiCacheManually(session('company'));
+
+        return response()->json(['categories' => Category::whereIn('uuid', $changes->keys())->get(['uuid', 'parent_uuid', 'order'])]);
     }
 
     public function processImports(Request $request)

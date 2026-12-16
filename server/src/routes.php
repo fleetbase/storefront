@@ -302,6 +302,8 @@ Route::prefix(config('storefront.api.routing.prefix', 'storefront'))->namespace(
                                 $router->post('process-imports', $controller('processImports'));
                                 $router->post('create-entities', $controller('createEntities'));
                                 $router->get('summary', $controller('summary'));
+                                $router->post('reorder', $controller('reorder'));
+                                $router->post('reorder-categories', $controller('reorderCategories'));
                                 $router->get('{id}/inventory', $controller('inventory'));
                                 $router->get('{id}/slots', $controller('slots'));
                                 $router->put('{id}/inventory', $controller('updateInventory'));
