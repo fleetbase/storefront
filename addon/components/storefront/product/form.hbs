@@ -143,6 +143,24 @@
         </div>
 
         <aside class="storefront-product-editor__rail" aria-label={{t "storefront.products.form.settings"}}>
+            {{#if this.showsPublishChecklist}}
+                <section class="storefront-product-editor__sec" aria-live="polite" data-test-product-publish-checklist>
+                    <h3 class="storefront-product-editor__title">{{t "storefront.products.form.checklist.title"}}</h3>
+                    <ul class="storefront-product-checklist">
+                        {{#each this.publishChecks as |check|}}
+                            <li class="storefront-product-checklist__item {{if check.isDone 'is-done'}}" data-test-publish-check={{check.id}}>
+                                <span class="storefront-product-checklist__mark" aria-hidden="true"><FaIcon @icon={{if check.isDone "check" "circle"}} @size="xs" /></span>
+                                <span class="sr-only">{{if check.isDone (t "storefront.products.form.checklist.met") (t "storefront.products.form.checklist.open")}}</span>
+                                <span class="storefront-product-checklist__text">
+                                    <span>{{check.label}}</span>
+                                    {{#if check.hint}}<span class="storefront-product-checklist__hint">{{check.hint}}</span>{{/if}}
+                                </span>
+                            </li>
+                        {{/each}}
+                    </ul>
+                    {{#if this.publishReady}}<p class="storefront-create-order__help mt-0" data-test-publish-ready>{{t "storefront.products.form.checklist.done"}}</p>{{/if}}
+                </section>
+            {{/if}}
             <section class="storefront-product-editor__sec">
                 <h3 class="storefront-product-editor__title">{{t "storefront.products.form.sections.status-visibility"}}</h3>
                 <div class="storefront-product-editor__status" role="radiogroup" aria-label={{t "storefront.common.status"}} data-test-product-status>

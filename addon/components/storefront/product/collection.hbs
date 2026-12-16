@@ -1,5 +1,11 @@
 <div class="storefront-product-workspace {{unless this.isCanvas 'has-floating-pagination'}}" data-test-storefront-product-collection>
-    <div class="storefront-product-collection {{unless this.hasProducts 'is-empty'}} {{if this.isListView 'is-list'}} {{if this.isCompact 'is-compact'}}">
+    <div
+        class="storefront-product-collection
+            {{unless this.hasProducts 'is-empty'}}
+            {{if this.isListView 'is-list'}}
+            {{if this.isCompact 'is-compact'}}
+            {{if this.isSelecting 'is-selecting'}}"
+    >
         {{#if this.hasProducts}}
             {{#if this.isListView}}
                 <table class="storefront-products-table {{unless @onToggleSelect 'has-no-check'}}" data-test-products-table>
@@ -32,6 +38,13 @@
                     </tbody>
                 </table>
             {{else}}
+                {{#if (and this.isCompact this.isSelecting @onToggleSelect)}}
+                    {{! The grid's select-all, as the table's header checkbox: every product on this page. }}
+                    <div class="storefront-product-collection__select-all" data-test-products-grid-select-all>
+                        <Checkbox @value={{this.allSelected}} @onToggle={{this.toggleAll}} aria-label={{t "storefront.common.select-all"}} />
+                        <span>{{t "storefront.common.select-all"}}</span>
+                    </div>
+                {{/if}}
                 {{#each this.products as |product|}}
                     <Storefront::Product::Card
                         @product={{product}}

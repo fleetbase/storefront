@@ -30,6 +30,13 @@ export default class StorefrontProductCollectionComponent extends Component {
         return Boolean(selected?.has?.(product?.id) ?? selected?.includes?.(product?.id));
     };
 
+    /** Whether anything is selected: the grid then shows every card's checkbox, not only on hover. */
+    get isSelecting() {
+        const selected = this.args.selectedIds;
+
+        return Boolean(selected?.size ?? selected?.length);
+    }
+
     get allSelected() {
         return this.hasProducts && this.products.every((product) => this.isSelected(product));
     }

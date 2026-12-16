@@ -321,6 +321,74 @@ export default class StorefrontProductFormComponent extends Component {
         return issues;
     }
 
+    /**
+     * C's "Before it can be published" checklist, from the same rules as the issues: a name, a
+     * price (and a lower sale price while on sale), a category and an image. Each item ticks as
+     * its field fills. It shows for a new product, a draft, and a draft switched to Published.
+     */
+    get showsPublishChecklist() {
+        const product = this.product;
+
+        if (!product) {
+            return false;
+        }
+
+        if (product.isNew || product.status === 'draft') {
+            return true;
+        }
+
+        // Reading the tracked flag keeps this in step with edits to the status.
+        product.hasDirtyAttributes;
+
+        return product.changedAttributes?.()?.status?.[0] === 'draft';
+    }
+
+    get publishChecks() {
+        const product = this.product;
+
+        if (!product) {
+            return [];
+        }
+
+        const t = (key, options) => this.intl.t(`storefront.products.form.${key}`, options);
+        const name = String(product.name ?? '').trim();
+        const price = number(product.price);
+        const salePrice = number(product.sale_price);
+        const categoryName = get(product, 'category.name');
+        const hasCategory = Boolean(product.category_uuid || get(product, 'category.id'));
+        const images = this.mediaFiles.filter((file) => file.isImage).length || (product.primary_image_url && product.primary_image_uuid ? 1 : 0);
+        const checks = [
+            { id: 'name', isDone: Boolean(name), label: name ? t('checklist.name') : t('issues.name'), hint: name || t('checklist.name-help') },
+            { id: 'price', isDone: price !== null && price >= 0, label: price !== null && price >= 0 ? t('checklist.price') : t('issues.price'), hint: t('checklist.price-help') },
+        ];
+
+        if (product.is_on_sale) {
+            const saleOk = salePrice !== null && price !== null && salePrice < price;
+            checks.push({
+                id: 'sale_price',
+                isDone: saleOk,
+                label: saleOk ? t('checklist.sale-price') : t(salePrice === null ? 'issues.sale-price-missing' : 'issues.sale-price'),
+                hint: t('checklist.sale-price-help'),
+            });
+        }
+
+        checks.push(
+            { id: 'category', isDone: hasCategory, label: hasCategory ? t('checklist.category') : t('issues.category'), hint: categoryName ?? '' },
+            {
+                id: 'media',
+                isDone: images > 0,
+                label: t('checklist.image'),
+                hint: images > 0 ? t('checklist.image-count', { count: images }) : t('issues.media'),
+            }
+        );
+
+        return checks;
+    }
+
+    get publishReady() {
+        return this.publishChecks.every((check) => check.isDone);
+    }
+
     /** Issue messages for one section, shown at its top. */
     issuesFor = (section) =>
         (this.product?.isNew && !this.saveAttempted ? [] : this.issues).filter((issue) => (SECTION_FOR_FIELD[issue.field] ?? 'product') === section).map((issue) => issue.message);
