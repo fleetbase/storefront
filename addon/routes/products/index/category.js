@@ -55,7 +55,10 @@ export default class ProductsIndexCategoryRoute extends StorefrontListRoute {
     setupController(controller) {
         const category = this.findCategoryFromSlug();
         controller.category = category;
-        this.controllerFor('products.index').category = category;
+        const productsController = this.controllerFor('products.index');
+        productsController.category = category;
+        // The status tabs and stock counts follow the open category.
+        productsController.loadSummary.perform();
     }
 
     findCategoryFromSlug() {

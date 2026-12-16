@@ -1,7 +1,8 @@
 {{#if @compact}}
+    {{! E2: B's photo card. Status and sale badges over the photo, then name, SKU or category, price and stock, options. }}
     <article class="storefront-compact-card {{if this.isSelected 'is-selected'}} {{if this.isDraft 'is-draft'}}" data-test-storefront-product-card data-test-compact-card ...attributes>
         <LinkTo @route={{@editRoute}} @model={{@product}} class="storefront-compact-card__link" title={{@product.name}}>
-            <span class="storefront-compact-card__media">
+            <span class="storefront-compact-card__media {{unless this.hasImage 'is-empty'}}">
                 {{#if this.hasImage}}
                     <Image
                         src={{this.imageUrl}}
@@ -16,15 +17,24 @@
             </span>
             <span class="storefront-compact-card__body">
                 <strong class="storefront-compact-card__name" data-test-product-name>{{n-a @product.name (t "storefront.products.card.untitled")}}</strong>
+                <span class="storefront-compact-card__sub {{if this.showsMissing 'is-warning'}}">{{this.subline}}</span>
                 <span class="storefront-compact-card__row">
-                    <span class="storefront-compact-card__price" data-test-product-price>{{format-currency
-                            (if this.hasSalePrice @product.sale_price @product.price)
-                            @product.currency
-                        }}</span>
-                    <span class="storefront-compact-card__stock is-{{this.stockPill.tone}}" data-test-product-stock>{{this.stockPill.label}}</span>
+                    <span class="storefront-compact-card__price" data-test-product-price>
+                        <strong>{{format-currency (if this.hasSalePrice @product.sale_price @product.price) @product.currency}}</strong>
+                        {{#if this.hasSalePrice}}<s>{{format-currency @product.price @product.currency}}</s>{{/if}}
+                    </span>
+                    <span class="storefront-compact-card__stock is-{{this.stockPill.tone}}" data-test-product-stock><span
+                            class="storefront-products-chip__dot"
+                        ></span>{{this.stockPill.label}}</span>
                 </span>
+                <span class="storefront-compact-card__options">{{if this.hasChips this.optionsSummary (t "storefront.products.card.simple")}}</span>
             </span>
         </LinkTo>
+        <span class="storefront-compact-card__badges">
+            {{#if this.isDraft}}<span class="storefront-products-chip is-muted is-solid">{{t "storefront.products.statuses.draft"}}</span>{{/if}}
+            {{#if this.hasSalePrice}}<span class="storefront-products-chip is-warning is-solid">{{t "storefront.products.canvas.sale"}}</span>{{/if}}
+            {{#if @product.is_recommended}}<span class="storefront-products-chip is-info is-solid">{{t "storefront.products.groups.recommended"}}</span>{{/if}}
+        </span>
         {{#if @onToggleSelect}}
             <span class="storefront-compact-card__select {{if this.isSelected 'is-selected'}}">
                 <Checkbox @value={{this.isSelected}} @onToggle={{this.toggleSelect}} aria-label={{t "storefront.common.select"}} data-test-product-select />
@@ -32,6 +42,7 @@
         {{/if}}
     </article>
 {{else if (eq @viewMode "list")}}
+    {{! E1: A's dense row. Name over its SKU and category, price with the was-price, options, stock, status. }}
     <tr class="storefront-products-table__row {{if this.isSelected 'is-selected'}}" data-test-storefront-product-card>
         {{#if @onToggleSelect}}
             <td class="storefront-products-table__check">
@@ -40,49 +51,56 @@
         {{/if}}
         <td class="storefront-products-table__product">
             <LinkTo @route={{@editRoute}} @model={{@product}} class="storefront-products-table__identity" title={{@product.name}} data-test-product-name>
-                <Image src={{this.imageUrl}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt={{@product.name}} class="storefront-products-table__thumb" />
-                <span class="storefront-products-table__name">{{n-a @product.name (t "storefront.products.card.untitled")}}</span>
+                {{#if this.hasImage}}
+                    <Image src={{this.imageUrl}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt={{@product.name}} class="storefront-products-table__thumb" />
+                {{else}}
+                    <span class="storefront-products-table__thumb is-empty" aria-hidden="true">—</span>
+                {{/if}}
+                <span class="storefront-products-table__text">
+                    <span class="storefront-products-table__name">{{n-a @product.name (t "storefront.products.card.untitled")}}</span>
+                    <span class="storefront-products-table__sub {{if this.showsMissing 'is-warning'}}">{{this.subline}}</span>
+                </span>
             </LinkTo>
         </td>
-        <td class="storefront-products-table__muted" title={{@product.sku}}>{{n-a @product.sku}}</td>
-        <td class="storefront-products-table__muted">{{n-a this.categoryName (t "storefront.products.groups.uncategorized")}}</td>
         <td class="storefront-products-table__price" data-test-product-price>
-            {{#if this.hasSalePrice}}
-                {{format-currency @product.sale_price @product.currency}}
-                <s class="storefront-product-card__compare">{{format-currency @product.price @product.currency}}</s>
-            {{else}}
-                {{format-currency @product.price @product.currency}}
-            {{/if}}
+            <strong>{{format-currency (if this.hasSalePrice @product.sale_price @product.price) @product.currency}}</strong>
+            {{#if this.hasSalePrice}}<s class="storefront-product-card__compare">{{format-currency @product.price @product.currency}}</s>{{/if}}
         </td>
-        <td><Badge @status={{this.displayStatus}} @size="xs" data-test-product-status /></td>
         <td class="storefront-products-table__muted" title={{this.optionsSummary}} data-test-product-chips>
             {{#if this.hasChips}}{{this.optionsSummary}}{{else}}{{t "storefront.products.card.simple"}}{{/if}}
         </td>
+        <td><span class="storefront-products-stock is-{{this.stockPill.tone}}" data-test-product-stock><span class="storefront-products-chip__dot"></span>{{this.stockPill.label}}</span></td>
+        <td><span class="storefront-products-chip {{if this.isDraft 'is-muted' 'is-success'}}" data-test-product-status><span class="storefront-products-chip__dot"></span>{{if
+                    this.isDraft
+                    (t "storefront.products.statuses.draft")
+                    (t "storefront.products.statuses.published")
+                }}</span></td>
         <td class="storefront-products-table__actions">
-            <div class="storefront-card__buttons">
-                <LinkTo
-                    @route={{@editRoute}}
-                    @model={{@product}}
-                    disabled={{cannot "storefront update product"}}
-                    class="btn btn-xs btn-default"
-                    aria-label={{concat (t "storefront.common.edit") " " @product.name}}
-                >
-                    <FaIcon @icon="pencil" />
-                </LinkTo>
-                <DropdownButton @icon="ellipsis-h" @size="xs" @iconPrefix="fas" @renderInPlace={{false}} @helpText={{t "storefront.common.more"}} data-test-product-menu as |dd|>
-                    <div class="next-dd-menu mt-1 mx-0">
-                        <div class="px-1">
-                            <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.previewImage)}}><FaIcon @icon="expand" class="mr-1" />{{t
-                                    "storefront.common.preview"
-                                }}</a>
-                            <a href="javascript:;" class="next-dd-item text-danger" {{on "click" (dropdown-fn dd @onDelete @product)}} data-test-product-delete><FaIcon
-                                    @icon="trash"
-                                    class="mr-1"
-                                />{{t "storefront.common.delete"}}</a>
-                        </div>
+            <DropdownButton
+                @icon="ellipsis-h"
+                @size="xs"
+                @iconPrefix="fas"
+                @renderInPlace={{false}}
+                @helpText={{t "storefront.common.more"}}
+                @buttonClass="storefront-products-table__menu"
+                data-test-product-menu
+                as |dd|
+            >
+                <div class="next-dd-menu mt-1 mx-0">
+                    <div class="px-1">
+                        <LinkTo @route={{@editRoute}} @model={{@product}} class="next-dd-item" disabled={{cannot "storefront update product"}}><FaIcon @icon="pencil" class="mr-1" />{{t
+                                "storefront.common.edit"
+                            }}</LinkTo>
+                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.previewImage)}}><FaIcon @icon="expand" class="mr-1" />{{t
+                                "storefront.common.preview"
+                            }}</a>
+                        <a href="javascript:;" class="next-dd-item text-danger" {{on "click" (dropdown-fn dd @onDelete @product)}} data-test-product-delete><FaIcon
+                                @icon="trash"
+                                class="mr-1"
+                            />{{t "storefront.common.delete"}}</a>
                     </div>
-                </DropdownButton>
-            </div>
+                </div>
+            </DropdownButton>
         </td>
     </tr>
 {{else}}

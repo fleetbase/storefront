@@ -2,10 +2,11 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action, get } from '@ember/object';
 import { inject as service } from '@ember/service';
+import isImageFile from '@fleetbase/ember-core/utils/is-image-file';
 import { categoryPath } from '../../../utils/category-tree';
 
 /** Which section of the page holds each field an issue can point at. */
-const SECTION_FOR_FIELD = { name: 'product', price: 'pricing', sale_price: 'pricing', category: 'organization', media: 'media' };
+const SECTION_FOR_FIELD = { name: 'product', price: 'product', sale_price: 'product', category: 'organization', media: 'product' };
 
 /** Languages offered for product translations, as ISO 639-1 codes. */
 const TRANSLATION_LANGUAGES = 'ar bg bn cs da de el en es fa fi fr he hi hr hu id it ja kk ko mn ms nl no pl pt ro ru sk sr sv sw th tl tr uk ur vi zh'.split(' ');
@@ -27,14 +28,15 @@ function number(value) {
 }
 
 /**
- * The product editor as one page, like the create order form: a main column of sections
- * (product, media, pricing, variants, add-ons, hours, more) and a rail with status,
- * organization and flags. Validation is inline; the save bar counts changes and jumps to
- * the first section that needs attention.
+ * The product editor in C's two-column layout: a main column (the product with its prices and
+ * images, variants and add-ons as editable tables, stock, translations, metadata) and a side
+ * column (status and visibility, organization, hours). Validation is inline; the save bar counts
+ * changes and jumps to the first section that needs attention.
  */
 export default class StorefrontProductFormComponent extends Component {
     @service intl;
     @service store;
+    @service modalsManager;
 
     /** A category option's place in the store's tree: "Drinks › Coffee › Cold brew". */
     categoryLabel = (category) => {
@@ -78,6 +80,14 @@ export default class StorefrontProductFormComponent extends Component {
 
     get mediaCount() {
         return (this.product?.files?.length ?? 0) + (Array.isArray(this.product?.youtube_urls) ? this.product.youtube_urls.length : 0);
+    }
+
+    /** The uploaded files as thumbnails: images show, videos get an icon; the primary is marked. */
+    get mediaFiles() {
+        const files = this.product?.files?.toArray?.() ?? Array.from(this.product?.files ?? []);
+        const primary = this.product?.primary_image_uuid;
+
+        return files.map((file) => ({ file, isImage: isImageFile(get(file, 'content_type')), isPrimary: get(file, 'id') === primary }));
     }
 
     /** The video links as rows: the link, its YouTube id and thumbnail when it is a valid link. */
@@ -343,6 +353,24 @@ export default class StorefrontProductFormComponent extends Component {
     @action save(...args) {
         this.saveAttempted = true;
         return this.args.onSave?.(...args);
+    }
+
+    @action setStatus(status) {
+        this.product.status = status;
+    }
+
+    /** Deletes an uploaded image or video after asking, as the file card did, and takes it off the product. */
+    @action deleteFile(file) {
+        return this.modalsManager.confirm({
+            title: this.intl.t('storefront.component.file-record.delete-this-file'),
+            body: this.intl.t('storefront.component.file-record.delete-this-file-you-will-unable-recover'),
+            confirm: (modal) => {
+                file.destroyRecord();
+                this.product.files?.removeObject?.(file);
+                this.args.removeFile?.(file);
+                modal.done();
+            },
+        });
     }
 
     @action toggleMore() {

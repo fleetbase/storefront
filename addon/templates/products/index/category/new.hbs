@@ -11,12 +11,34 @@
     data-test-product-editor
 >
     <:header>
-        <div class="storefront-panel-heading__title">{{if this.product.isNew this.overlayTitle this.product.name}}</div>
-        {{#unless this.product.isNew}}
-            <div class="storefront-panel-heading__meta">{{this.product.public_id}}{{#if this.product.category.name}} · {{this.product.category.name}}{{/if}}
-                ·
-                {{format-currency this.product.price (or this.product.currency this.activeStore.currency)}}</div>
-        {{/unless}}
+        <div class="storefront-category-sheet__identity">
+            {{#if this.product.primary_image_url}}
+                <Image src={{this.product.primary_image_url}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt="" class="storefront-category-sheet__icon" />
+            {{/if}}
+            <span class="storefront-category-sheet__heading">
+                <span class="storefront-product-form__title-row">
+                    <span class="storefront-panel-heading__title">{{if this.product.isNew this.overlayTitle this.product.name}}</span>
+                    <span class="storefront-products-chip {{if (eq this.product.status 'draft') 'is-muted' 'is-success'}}"><span class="storefront-products-chip__dot"></span>{{if
+                            (eq this.product.status "draft")
+                            (t "storefront.products.statuses.draft")
+                            (t "storefront.products.statuses.published")
+                        }}</span>
+                </span>
+                {{#if this.product.isNew}}
+                    <span class="storefront-panel-heading__meta">{{if
+                            this.product.category.name
+                            (t "storefront.products.canvas.new-in-category" name=this.product.category.name)
+                            (t "storefront.products.canvas.new-not-saved")
+                        }}</span>
+                {{else}}
+                    <span class="storefront-panel-heading__meta">{{this.product.public_id}}{{#if this.product.sku}} · {{this.product.sku}}{{/if}}{{#if this.product.category.name}}
+                            ·
+                            {{this.product.category.name}}{{/if}}{{#if this.product.catalogs_count}}
+                            ·
+                            {{t "storefront.products.card.in-catalogs" count=this.product.catalogs_count}}{{/if}}</span>
+                {{/if}}
+            </span>
+        </div>
     </:header>
     <:body>
         <Storefront::Product::Form

@@ -1807,6 +1807,39 @@ storefront:
       in-stock-count: "{count} in stock"
       in-stock: In stock
       no-photo: No photo
+      sale: Sale
+      search-in: "Search in {name}"
+      filter-categories: Filter categories
+      no-matching-categories: No categories match.
+      category-actions: "Actions for {name}"
+      edit-category: Edit category
+      delete-category: Delete this category…
+      delete-category-title: "Delete {name}?"
+      delete-category-help: Deleting this category also removes all products listed under it. Move them first to keep them.
+      new-product-here: New product here
+      new-in-category: "Not saved yet · in {name}"
+      new-not-saved: Not saved yet · pick a category in Organization
+      new-category: New category
+      top-level: top level
+      under: "under {path}"
+      all-meta: "Every category · {categories, plural, =0 {no categories} one {# category} other {# categories}}"
+      category-meta: "Category · {where} · {published} published, {drafts, plural, =0 {no drafts} one {# draft} other {# drafts}}"
+      category-meta-short: "Category · {where}"
+      category-sheet-meta: "Category · {where} · {products, plural, =0 {no products} one {# product} other {# products}}"
+      category-sheet-new-meta: "New category · {where}"
+      products-in-category: Products in this category
+      app-order-hint: In the order the app lists them.
+      category-empty: "No products in {name} yet."
+      category-new-empty: Products show here once the category is saved and has products.
+      category-details: Details
+      no-parent: None, a top-level category
+      replace-icon: Replace
+      create-category: Create category
+      category-not-saved: New category, not saved
+      unsaved-changes: Unsaved changes
+      category-name-required: Give the category a name.
+      category-unsaved-title: Discard changes to this category?
+      category-unsaved-body: The changes you made to this category are not saved.
     sidebar:
       categories: Categories
       categories-help: Organise products for browsing. Click a caret to fold a category.
@@ -1817,7 +1850,14 @@ storefront:
       smart-groups: Smart groups
     empty:
       help: Create a category, then add products to it.
-      category-help: Create the first product in this category.
+      category-help: Add one here; the category is set for you.
+      category-title: "No products in {name} yet"
+      filtered-help: No products match these filters.
+      no-match: "No products match “{query}”"
+      no-match-category: "Nothing in {name} has that name, SKU or tag."
+      no-match-help: Nothing has that name, SKU or tag.
+      search-all: Search all products
+      clear-search: Clear search
     booking:
       title: Booking
       hint: How customers book this service
@@ -1925,6 +1965,11 @@ storefront:
       saved: Add-ons saved.
     form:
       add-metafield: Add metafield
+      settings: Product settings
+      media:
+        add: Image
+        hint: The primary image has the ring; hover a thumbnail to make it primary or delete it. Drop files on the strip to add them.
+        empty: No images yet. Add one, or drop images and videos here.
       actions:
         make-primary: Make primary
         new-variant: New variant
@@ -1946,6 +1991,7 @@ storefront:
         variants: Variants
         addons: Add-ons
         translations: Translations
+        status-visibility: Status and visibility
       fields:
         name: Name
         name-placeholder: What the product is called in the app, for example Margherita pizza
@@ -1967,6 +2013,8 @@ storefront:
         video-urls-help: Videos shown on the product in the app.
         no-options: No options in this variant.
         checkout-modifiers: Checkout modifiers
+        catalogs: Catalogs
+        no-catalogs: Not in a catalog yet
       flags:
         service: This is a service (booked, not delivered)
         bookable: This service is bookable
@@ -1986,6 +2034,9 @@ storefront:
         option-name: Option name
         option-description: Option description
         option: Option
+        variant: Variant
+        rule: Rule
+        add-option-to: "Add option to {name}"
         extra-cost: Extra cost
         optional: Optional
         pick-one: Pick one
@@ -2003,6 +2054,11 @@ storefront:
         offered: "{offered} of {total} offered"
         hidden: Hidden
         remove-group: Remove group
+        offer: Offer
+        offer-name: "Offer {name}"
+        group: Group
+        addon: Add-on
+        group-rule: Group rule
       more: More
       more-subtitle: "translations ({translations}), metadata ({metadata} keys)"
       metadata: Metadata

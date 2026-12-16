@@ -1,46 +1,53 @@
 {{#if this.isCanvas}}
-    {{! S3: on the canvas the header is the top pill (Grid / Table and + New product), the filters a
-        panel on the left and the products a card beside it; the taskbar pages them. }}
-    <Layout::Canvas::CenterSlot>
-        <Layout::ViewSwitch @label={{t "storefront.common.view"}} @views={{this.canvasViews}} @selected={{this.viewMode}} @onChange={{this.setViewMode}} data-test-products-view-switch>
-            <:actions>
-                {{#if (can "storefront create product")}}
-                    <button type="button" class="fb-view-switch-primary" {{on "click" this.createNewProduct}} data-test-new-product>+ {{t "storefront.products.index.new-product"}}</button>
-                {{/if}}
-            </:actions>
-        </Layout::ViewSwitch>
-    </Layout::Canvas::CenterSlot>
-
+    {{! E1/E2: the category sidebar beside the products; the window header holds the view switch, search,
+        sort and + New product, the filter row the status tabs and stock filters. Sheets open over both. }}
     <div class="storefront-products-canvas" data-test-products-canvas>
-        <Storefront::Product::CanvasFilters
+        <Storefront::Product::CanvasSidebar
             @categories={{@model}}
             @counts={{this.categoryCounts}}
+            @summary={{this.summary}}
             @activeCategory={{this.category}}
+            @activeGroup={{this.activeGroup}}
             @onSelect={{this.switchCategory}}
             @onViewAll={{this.viewAllProducts}}
-            @statusTabs={{this.statusTabs}}
-            @onSelectStatus={{this.selectStatusTab}}
-            @summary={{this.summary}}
-            @activeGroup={{this.activeGroup}}
             @onSelectGroup={{this.selectGroup}}
-            @store={{this.activeStore}}
+            @onCreate={{this.createNewProductCategory}}
+            @onCreateSubcategory={{this.createProductSubcategory}}
+            @onEdit={{this.editCategory}}
+            @onNewProduct={{this.createProductIn}}
+            @onDelete={{this.deleteCategory}}
         />
 
-        <main id="productsViewPort" class="storefront-products-card">
-            <div class="storefront-products-card__head">
-                <h1 class="storefront-products-card__title">{{if this.category this.category.name (t "storefront.sidebar.products")}}</h1>
-                {{#if this.summary}}<span class="storefront-products-card__count" data-test-products-count>{{this.productCount}}</span>{{/if}}
+        <main id="productsViewPort" class="storefront-products-card" aria-label={{this.listTitle}}>
+            <header class="storefront-products-card__head">
+                <span class="storefront-products-card__heading">
+                    <span class="storefront-products-card__title-row">
+                        <h1 class="storefront-products-card__title">{{this.listTitle}}</h1>
+                        {{#if this.summary}}<span class="storefront-products-card__count" data-test-products-count>{{this.productCount}}</span>{{/if}}
+                    </span>
+                    <span class="storefront-products-card__meta">{{this.categoryMeta}}</span>
+                </span>
+                <div class="storefront-products-views" role="group" aria-label={{t "storefront.common.view"}} data-test-products-view-switch>
+                    <button
+                        type="button"
+                        aria-pressed={{if (eq this.viewMode "list") "true" "false"}}
+                        class="storefront-products-views__option {{if (eq this.viewMode 'list') 'is-active'}}"
+                        {{on "click" (fn this.setViewMode "list")}}
+                        data-test-products-view="list"
+                    ><FaIcon @icon="list" @size="xs" aria-hidden="true" />{{t "storefront.products.canvas.view-table"}}</button>
+                    <button
+                        type="button"
+                        aria-pressed={{if (eq this.viewMode "grid") "true" "false"}}
+                        class="storefront-products-views__option {{if (eq this.viewMode 'grid') 'is-active'}}"
+                        {{on "click" (fn this.setViewMode "grid")}}
+                        data-test-products-view="grid"
+                    ><FaIcon @icon="th-large" @size="xs" aria-hidden="true" />{{t "storefront.products.index.view-grid"}}</button>
+                </div>
+                <span class="storefront-products-card__spacer"></span>
                 <label class="storefront-products-card__search">
                     <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
-                    <Input
-                        @type="text"
-                        @value={{this.query}}
-                        aria-label={{t "storefront.products.index.search"}}
-                        placeholder={{t "storefront.products.canvas.search"}}
-                        {{on "input" (perform this.search)}}
-                    />
+                    <Input @type="text" @value={{this.query}} aria-label={{this.searchPlaceholder}} placeholder={{this.searchPlaceholder}} {{on "input" (perform this.search)}} />
                 </label>
-                <span class="storefront-products-card__spacer"></span>
                 <Layout::ChromeMenu
                     class="storefront-products-card__sort"
                     @label={{this.sortLabel}}
@@ -60,6 +67,46 @@
                 >
                     <:trigger><FaIcon @icon="ellipsis-h" @size="sm" aria-hidden="true" /></:trigger>
                 </Layout::ChromeMenu>
+                {{#if (can "storefront create product")}}
+                    <button type="button" class="storefront-products-card__primary" {{on "click" this.createNewProduct}} data-test-new-product>
+                        <FaIcon @icon="plus" @size="xs" aria-hidden="true" />{{t "storefront.products.index.new-product"}}
+                    </button>
+                {{/if}}
+            </header>
+            <div class="storefront-products-card__filters">
+                <div class="storefront-products-card__tabs" role="tablist" aria-label={{t "storefront.common.status"}} data-test-product-status-tabs>
+                    {{#each this.statusTabs as |tab|}}
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={{if tab.isActive "true" "false"}}
+                            class="storefront-products-card__tab {{if tab.isActive 'is-active'}}"
+                            {{on "click" (fn this.selectStatusTab tab)}}
+                            data-test-status-tab={{tab.id}}
+                        >{{tab.label}}{{#if tab.count}}<span>{{tab.count}}</span>{{/if}}</button>
+                    {{/each}}
+                </div>
+                <span class="storefront-products-card__divider" aria-hidden="true"></span>
+                <span class="storefront-products-card__filter-label">{{t "storefront.products.canvas.stock"}}</span>
+                {{#each this.stockFilters as |filter|}}
+                    <button
+                        type="button"
+                        class="storefront-products-card__chip is-{{filter.tone}} {{if filter.isActive 'is-active'}}"
+                        aria-pressed={{if filter.isActive "true" "false"}}
+                        {{on "click" (fn this.toggleStockFilter filter)}}
+                        data-test-stock-filter={{filter.id}}
+                    >{{filter.label}}</button>
+                {{/each}}
+                <span class="storefront-products-card__spacer"></span>
+                {{#if this.category}}
+                    <button
+                        type="button"
+                        class="storefront-products-card__button storefront-products-card__button--sm"
+                        disabled={{cannot "storefront update product-category"}}
+                        {{on "click" (fn this.editCategory this.category)}}
+                        data-test-edit-category
+                    ><FaIcon @icon="pencil" @size="xs" aria-hidden="true" />{{t "storefront.products.canvas.edit-category"}}</button>
+                {{/if}}
             </div>
             {{#if this.hasSelection}}
                 <div class="storefront-table-card__bulk storefront-products-bulk" data-test-product-bulk-bar>
@@ -83,6 +130,20 @@
             {{outlet}}
         </main>
     </div>
+
+    {{! One sheet at a time; a new one (a subcategory from the sheet's menu) starts fresh. }}
+    {{#each (if this.categorySheet (array this.categorySheet) (array)) as |sheet|}}
+        <Storefront::Product::CategorySheet
+            @category={{sheet.category}}
+            @isNew={{sheet.isNew}}
+            @categories={{this.productCategories}}
+            @onClose={{this.closeCategorySheet}}
+            @onSaved={{this.categorySaved}}
+            @onDelete={{this.deleteCategory}}
+            @onNewProduct={{this.createProductIn}}
+            @onCreateSubcategory={{this.createProductSubcategory}}
+        />
+    {{/each}}
 {{else}}
     <Storefront::PageHeader
         @title={{t "storefront.sidebar.products"}}

@@ -68,6 +68,11 @@ export default class ProductsIndexCategoryNewController extends BaseController {
     @tracked acceptedFileTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-flv', 'video/x-ms-wmv'];
 
     @action reset() {
+        // The unsaved product being replaced leaves the store rather than lingering as a new record.
+        if (this.product?.isNew && !this.product.isSaving && !this.product.isDestroyed) {
+            this.product.rollbackAttributes();
+        }
+
         this.product = this.store.createRecord('product', {
             store_uuid: this.activeStore.id,
             category: this.category,

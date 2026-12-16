@@ -107,6 +107,23 @@ export default class StorefrontProductCardComponent extends Component {
         return missing;
     }
 
+    /**
+     * The line under the name: SKU and category, or, for a draft, what it still needs.
+     */
+    get showsMissing() {
+        return this.isDraft && this.missing.length > 0;
+    }
+
+    get subline() {
+        if (this.showsMissing) {
+            return this.intl.t('storefront.products.card.missing', { items: this.missing.join(', ') });
+        }
+
+        const parts = [this.args.product?.sku, this.categoryName ?? this.intl.t('storefront.products.groups.uncategorized')].filter(Boolean);
+
+        return parts.join(' · ');
+    }
+
     get isSelected() {
         return Boolean(this.args.isSelected);
     }
