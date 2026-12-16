@@ -40,6 +40,32 @@
             </span>
         </div>
     </:header>
+    <:actions>
+        {{#if this.stepLabel}}
+            {{! Step through the list behind the sheet: ‹ ›, or K / J. }}
+            <div class="storefront-product-stepper" {{did-insert this.bindStepKeys}} {{will-destroy this.unbindStepKeys}} data-test-product-stepper>
+                <span class="storefront-product-stepper__label" data-test-product-step-label>{{this.stepLabel}}</span>
+                <button
+                    type="button"
+                    class="storefront-product-stepper__button"
+                    disabled={{not this.previousProduct}}
+                    aria-label={{t "storefront.products.canvas.step-previous"}}
+                    title={{t "storefront.products.canvas.step-previous"}}
+                    {{on "click" (fn this.step -1)}}
+                    data-test-product-step-previous
+                ><FaIcon @icon="chevron-left" @size="xs" aria-hidden="true" /></button>
+                <button
+                    type="button"
+                    class="storefront-product-stepper__button"
+                    disabled={{not this.nextProduct}}
+                    aria-label={{t "storefront.products.canvas.step-next"}}
+                    title={{t "storefront.products.canvas.step-next"}}
+                    {{on "click" (fn this.step 1)}}
+                    data-test-product-step-next
+                ><FaIcon @icon="chevron-right" @size="xs" aria-hidden="true" /></button>
+            </div>
+        {{/if}}
+    </:actions>
     <:body>
         <Storefront::Product::Form
             @product={{this.product}}

@@ -28,5 +28,8 @@ export default class ProductsIndexCategoryEditRoute extends Route {
     setupController(controller, model) {
         super.setupController(...arguments);
         controller.product = filterHasManyForNewRecords(model, ['variants', 'addon_categories', 'hours']);
+        // The list behind the sheet, for stepping through its products.
+        controller.listRouteName = this.routeName.replace(/\.edit$/, '');
+        controller.listModel = this.modelFor(controller.listRouteName);
     }
 }
