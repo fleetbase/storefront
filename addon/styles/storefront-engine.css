@@ -677,10 +677,10 @@ body[data-theme='dark'] .storefront-product-addon-row--attached span {
     }
 }
 
-/** hotfix tag input */
+/** hotfix tag input (on the canvas, layout/controls.css spaces the chips) */
 .emberTagInput.form-input {
     flex-wrap: wrap !important;
-    gap: 0.35rem !important;
+    gap: 0.35rem;
     height: auto !important;
 }
 
