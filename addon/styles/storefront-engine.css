@@ -4068,6 +4068,92 @@ body[data-theme='dark'] .storefront-flow-step:not(:last-child)::after {
     padding: 2px 0;
 }
 
+/* A narrow sheet (a window under ~1000px wide): the nav becomes one row of chips over the pane, so the
+   product table keeps its columns in the sheet's full width instead of scrolling sideways beside the rail. */
+.fb-sheet-body:has(> .storefront-catalog-editor) {
+    container: catalog-sheet / inline-size;
+}
+
+@container catalog-sheet (width < 720px) {
+    .storefront-catalog-editor {
+        flex-direction: column;
+    }
+
+    .storefront-catalog-nav {
+        flex-direction: row;
+        align-items: center;
+        gap: 4px;
+        width: auto;
+        padding: 8px 12px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        border-right: 0;
+        border-bottom: 1px solid var(--fb-border);
+        scrollbar-width: none;
+    }
+
+    .storefront-catalog-nav__heading {
+        flex: none;
+        margin: 0 2px 0 8px;
+    }
+
+    .storefront-catalog-nav__heading:first-child {
+        margin: 0 2px 0 4px;
+    }
+
+    .storefront-catalog-nav__item {
+        width: auto;
+    }
+
+    .storefront-catalog-nav__item--depth-1,
+    .storefront-catalog-nav__item--depth-2 {
+        padding-left: 8px;
+    }
+
+    .storefront-catalog-nav__label {
+        flex: 0 1 auto;
+        max-width: 160px;
+    }
+
+    .storefront-catalog-nav__new {
+        flex: none;
+        width: 160px;
+    }
+
+    .storefront-catalog-editor__main {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .storefront-catalog-editor .storefront-catalog-product-table {
+        min-width: 0;
+    }
+
+    .storefront-catalog-editor .storefront-catalog-product-table col.is-price {
+        width: 9rem;
+    }
+
+    .storefront-catalog-editor .storefront-catalog-product-table col.is-availability {
+        width: 5.5rem;
+    }
+
+    .storefront-catalog-editor .storefront-catalog-product-table col.is-stock {
+        width: 6.5rem;
+    }
+
+    .storefront-catalog-editor .storefront-catalog-product-table col.is-actions {
+        width: 2.75rem;
+    }
+}
+
+/* The category's rename and ⋯ menu, and a row's remove, are quiet icons beside the content they act on;
+   their hairline comes back on hover. */
+body[data-theme] .storefront-catalog-editor__section-head .btn.btn-xs,
+body[data-theme] .storefront-catalog-product-table td.is-right .btn.btn-xs {
+    border-color: transparent;
+    color: var(--fb-muted);
+}
+
 .storefront-catalog-editor__main {
     display: flex;
     flex: 1 1 auto;
