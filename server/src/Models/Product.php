@@ -201,17 +201,7 @@ class Product extends StorefrontModel
      */
     public function scopeOutOfStock($query)
     {
-        return $query->where(function ($query) {
-            $query->where('is_available', false)->orWhere(function ($query) {
-                $query->where('track_inventory', true)->whereNotExists(function ($stock) {
-                    $stock->selectRaw('1')
-                        ->from('product_inventories')
-                        ->whereColumn('product_inventories.product_uuid', 'products.uuid')
-                        ->whereNull('product_inventories.deleted_at')
-                        ->where(fn ($sellable) => $sellable->whereRaw('product_inventories.quantity - product_inventories.reserved > 0')->orWhere('product_inventories.allow_backorder', true));
-                });
-            });
-        });
+        return $query->whereRaw(static::outOfStockCondition());
     }
 
     /**
@@ -219,15 +209,35 @@ class Product extends StorefrontModel
      */
     public function scopeLowStock($query)
     {
-        return $query->where('track_inventory', true)->whereExists(function ($stock) {
-            $stock->selectRaw('1')
-                ->from('product_inventories')
-                ->whereColumn('product_inventories.product_uuid', 'products.uuid')
-                ->whereNull('product_inventories.deleted_at')
-                ->whereNotNull('product_inventories.low_stock_threshold')
-                ->whereRaw('product_inventories.quantity - product_inventories.reserved > 0')
-                ->whereRaw('product_inventories.quantity - product_inventories.reserved <= product_inventories.low_stock_threshold');
-        });
+        return $query->whereRaw(static::lowStockCondition());
+    }
+
+    /**
+     * The out of stock test as one SQL condition on `products`, shared by the scope and the
+     * products summary's conditional counts: switched off, or tracking stock with no location
+     * holding sellable stock (quantity over reserved, or backorders allowed).
+     */
+    public static function outOfStockCondition(): string
+    {
+        return '(products.is_available = 0 OR (products.track_inventory = 1 AND NOT EXISTS ('
+            . 'SELECT 1 FROM product_inventories'
+            . ' WHERE product_inventories.product_uuid = products.uuid'
+            . ' AND product_inventories.deleted_at IS NULL'
+            . ' AND (product_inventories.quantity - product_inventories.reserved > 0 OR product_inventories.allow_backorder = 1))))';
+    }
+
+    /**
+     * The low stock test as one SQL condition on `products` (see outOfStockCondition()).
+     */
+    public static function lowStockCondition(): string
+    {
+        return '(products.track_inventory = 1 AND EXISTS ('
+            . 'SELECT 1 FROM product_inventories'
+            . ' WHERE product_inventories.product_uuid = products.uuid'
+            . ' AND product_inventories.deleted_at IS NULL'
+            . ' AND product_inventories.low_stock_threshold IS NOT NULL'
+            . ' AND product_inventories.quantity - product_inventories.reserved > 0'
+            . ' AND product_inventories.quantity - product_inventories.reserved <= product_inventories.low_stock_threshold))';
     }
 
     /** Stock per store location or food truck, when the product tracks inventory. */

@@ -51,8 +51,40 @@ class ProductController extends StorefrontController
             $products->where('store_uuid', $storeUuid);
         }
 
-        $byCategory = (clone $products)->selectRaw('category_uuid, count(*) as total')->groupBy('category_uuid')->pluck('total', 'category_uuid');
-        $byStatus   = (clone $products)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        // One pass over the store's products: a row per (category, status) with the smart
+        // group counts as conditional sums; every number below is added up from these rows.
+        $groups = $products
+            ->selectRaw('category_uuid, status, count(*) as total')
+            ->selectRaw('sum(case when ' . Product::outOfStockCondition() . ' then 1 else 0 end) as out_of_stock')
+            ->selectRaw('sum(case when ' . Product::lowStockCondition() . ' then 1 else 0 end) as low_stock')
+            ->selectRaw('sum(case when products.is_on_sale = 1 then 1 else 0 end) as on_sale')
+            ->selectRaw('sum(case when products.is_recommended = 1 then 1 else 0 end) as recommended')
+            ->groupBy('category_uuid', 'status')
+            ->toBase()
+            ->get();
+
+        $count = function ($groups, ?string $status = null) {
+            $counts = ['total' => 0, 'out_of_stock' => 0, 'low_stock' => 0, 'on_sale' => 0, 'recommended' => 0];
+            foreach ($groups as $group) {
+                if ($status !== null && $group->status !== $status) {
+                    continue;
+                }
+                foreach ($counts as $key => $value) {
+                    $counts[$key] = $value + (int) $group->{$key};
+                }
+            }
+
+            return $counts;
+        };
+
+        $byCategory = [];
+        $byStatus   = [];
+        foreach ($groups as $group) {
+            $category              = (string) $group->category_uuid;
+            $status                = (string) $group->status;
+            $byCategory[$category] = ($byCategory[$category] ?? 0) + (int) $group->total;
+            $byStatus[$status]     = ($byStatus[$status] ?? 0) + (int) $group->total;
+        }
 
         // With a category, `scope` counts that category and everything under it, for the
         // status tabs and stock filters while the category is open; the rest stays store-wide.
@@ -60,30 +92,34 @@ class ProductController extends StorefrontController
         $categoryId = $request->input('category');
 
         if ($categoryId) {
-            $scoped = (clone $products)->whereIn('category_uuid', CategoryTree::withDescendants($categoryId));
+            $tree   = array_map('strtolower', CategoryTree::withDescendants($categoryId));
+            $scoped = $groups->filter(fn ($group) => $group->category_uuid !== null && in_array(strtolower($group->category_uuid), $tree, true));
+            $counts = $count($scoped);
             $scope  = [
-                'total'        => (clone $scoped)->count(),
-                'published'    => (clone $scoped)->where('status', 'published')->count(),
-                'draft'        => (clone $scoped)->where('status', 'draft')->count(),
-                'out_of_stock' => (clone $scoped)->outOfStock()->count(),
-                'low_stock'    => (clone $scoped)->lowStock()->count(),
-                'on_sale'      => (clone $scoped)->where('is_on_sale', true)->count(),
-                'recommended'  => (clone $scoped)->where('is_recommended', true)->count(),
+                'total'        => $counts['total'],
+                'published'    => $count($scoped, 'published')['total'],
+                'draft'        => $count($scoped, 'draft')['total'],
+                'out_of_stock' => $counts['out_of_stock'],
+                'low_stock'    => $counts['low_stock'],
+                'on_sale'      => $counts['on_sale'],
+                'recommended'  => $counts['recommended'],
             ];
         }
 
+        $counts = $count($groups);
+
         return response()->json([
             'scope'         => $scope,
-            'total'         => (clone $products)->count(),
+            'total'         => $counts['total'],
             'by_category'   => collect($byCategory)->filter(fn ($count, $key) => !empty($key))->all(),
-            'uncategorized' => (int) ($byCategory[''] ?? $byCategory[null] ?? (clone $products)->whereNull('category_uuid')->count()),
+            'uncategorized' => (int) ($byCategory[''] ?? 0),
             'by_status'     => $byStatus,
             'published'     => (int) ($byStatus['published'] ?? 0),
             'draft'         => (int) ($byStatus['draft'] ?? 0),
-            'out_of_stock'  => (clone $products)->outOfStock()->count(),
-            'low_stock'     => (clone $products)->lowStock()->count(),
-            'on_sale'       => (clone $products)->where('is_on_sale', true)->count(),
-            'recommended'   => (clone $products)->where('is_recommended', true)->count(),
+            'out_of_stock'  => $counts['out_of_stock'],
+            'low_stock'     => $counts['low_stock'],
+            'on_sale'       => $counts['on_sale'],
+            'recommended'   => $counts['recommended'],
         ]);
     }
 
