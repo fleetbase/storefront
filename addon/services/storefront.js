@@ -385,6 +385,12 @@ export default class StorefrontService extends Service.extend(Evented) {
             declineButtonIcon: 'times',
             declineButtonIconPrefix: 'fas',
             store,
+            // A cancelled create left its new store in the store.
+            onDecline: () => {
+                if (store.isNew) {
+                    store.rollbackAttributes();
+                }
+            },
             confirm: async (modal) => {
                 modal.startLoading();
 

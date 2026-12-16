@@ -112,6 +112,15 @@ export default class SettingsLocationsController extends Controller {
 
                 place.setProperties({ location });
             },
+            // A cancelled create left its new location and place in the store.
+            onDecline: () => {
+                if (place.isNew) {
+                    place.rollbackAttributes();
+                }
+                if (storeLocation.isNew) {
+                    storeLocation.rollbackAttributes();
+                }
+            },
             confirm: (modal) => {
                 modal.startLoading();
 
@@ -164,16 +173,22 @@ export default class SettingsLocationsController extends Controller {
         });
 
         this.storefrontFormSheet.show('modals/add-store-hours', {
-            title: this.intl.t('storefront.settings.locations.new-store-hour', { Day: day }),
+            title: this.intl.t('storefront.settings.locations.new-store-hour', { day }),
             acceptButtonText: this.intl.t('storefront.settings.locations.add-hours'),
             acceptButtonIcon: 'save',
             storeHours,
+            // A cancelled add left its new hours record in the store.
+            onDecline: () => {
+                if (storeHours.isNew) {
+                    storeHours.rollbackAttributes();
+                }
+            },
             confirm: (modal) => {
                 modal.startLoading();
 
                 return storeHours.save().then((storeHours) => {
                     storeLocation.hours.pushObject(storeHours);
-                    this.notifications.success(this.intl.t('storefront.settings.locations.store-hour-added', { Day: day }));
+                    this.notifications.success(this.intl.t('storefront.settings.locations.store-hour-added', { day }));
                 });
             },
         });

@@ -68,6 +68,12 @@ export default class ScheduleManagerComponent extends Component {
             acceptButtonText: this.intl.t('storefront.component.schedule-manager.add-hours'),
             acceptButtonIcon: 'save',
             hours,
+            // A cancelled add left its new hours record in the store.
+            onDecline: () => {
+                if (hours.isNew) {
+                    hours.rollbackAttributes();
+                }
+            },
             confirm: (modal) => {
                 modal.startLoading();
 

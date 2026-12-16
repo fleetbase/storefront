@@ -30,6 +30,12 @@ export default class NetworkCategoriesService extends Service {
             acceptButtonIcon: 'check',
             acceptButtonText: this.intl.t('storefront.networks.index.network.stores.create-new-category'),
             parentCategory,
+            // A cancelled create left its new category in the store.
+            onDecline: () => {
+                if (category.isNew) {
+                    category.rollbackAttributes();
+                }
+            },
             confirm: (modal) => {
                 modal.startLoading();
 
