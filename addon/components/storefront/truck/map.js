@@ -2,9 +2,7 @@ import Component from '@glimmer/component';
 import { action, get } from '@ember/object';
 import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
-
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+import addThemedMapTiles from '../../../utils/themed-map-tiles';
 
 /**
  * The position of a truck's vehicle as `[lat, lng]`, or null when nothing was reported.
@@ -49,7 +47,7 @@ export default class StorefrontTruckMapComponent extends Component {
         }
 
         this.map = L.map(element, { zoomControl: true, attributionControl: true });
-        L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(this.map);
+        addThemedMapTiles(L, this.map);
         this.layer = L.layerGroup().addTo(this.map);
         this.refresh();
     }

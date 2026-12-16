@@ -5,8 +5,7 @@ import { action } from '@ember/object';
 import { underscore } from '@ember/string';
 import { isValid, parseISO } from 'date-fns';
 import getRoutingHost from '@fleetbase/ember-core/utils/get-routing-host';
-
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+import addThemedMapTiles from '../../../utils/themed-map-tiles';
 
 // Fleet-Ops' order route colours by status and its waypoint markers (P pickup, D dropoff), so
 // the route reads the same here as on the Fleet-Ops order page.
@@ -149,7 +148,7 @@ export default class StorefrontOrderPanelDeliveryComponent extends Component {
             boxZoom: false,
             keyboard: false,
         });
-        L.tileLayer(TILE_URL, { maxZoom: 19 }).addTo(map);
+        addThemedMapTiles(L, map);
         stops.forEach(([role, latLng]) => {
             const marker = ROLE_MARKERS[role];
             L.marker(latLng, {

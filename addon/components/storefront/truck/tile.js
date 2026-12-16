@@ -3,8 +3,7 @@ import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
 import { truckLatLng } from './map';
 import truckPresence from '../../../utils/truck-presence';
-
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+import addThemedMapTiles from '../../../utils/themed-map-tiles';
 
 /** The marker's tone for a presence status: serving, active with nothing to sell, or inactive. */
 export function truckTone(truck) {
@@ -68,7 +67,7 @@ export default class StorefrontTruckTileComponent extends Component {
             touchZoom: false,
             tap: false,
         });
-        L.tileLayer(TILE_URL, { maxZoom: 19 }).addTo(this.map);
+        addThemedMapTiles(L, this.map);
         this.map.setView(this.latlng, 15);
         this.marker = L.marker(this.latlng, { icon: this.markerIcon(L), interactive: false, keyboard: false }).addTo(this.map);
         // The card lays out after insert.

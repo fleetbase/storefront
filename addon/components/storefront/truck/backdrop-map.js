@@ -5,14 +5,13 @@ import { next } from '@ember/runloop';
 import { truckLatLng } from './map';
 import { truckTone } from './tile';
 import { storeInitials, storeTone, storeLogoUrl } from '../network/store-avatar';
+import addThemedMapTiles from '../../../utils/themed-map-tiles';
 
 /** Text for a marker's HTML. */
 function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 }
 
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const MARKER_SIZE = 28;
 
 /** The type of the layer the trucks page puts on the backdrop (`Storefront::Truck::MapLayer`). */
@@ -113,7 +112,7 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         }
         this.map = L.map(element, { zoomControl: false, attributionControl: true, worldCopyJump: true });
         L.control.zoom({ position: 'bottomright' }).addTo(this.map);
-        L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(this.map);
+        addThemedMapTiles(L, this.map);
         this.layerGroup = L.layerGroup().addTo(this.map);
         this.map.setView([0, 0], 2);
         this.sync();
