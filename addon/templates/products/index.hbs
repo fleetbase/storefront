@@ -1,6 +1,15 @@
 {{#if this.isCanvas}}
-    {{! E1/E2: the category sidebar beside the products; the window header holds the view switch, search,
-        sort and + New product, the filter row the status tabs and stock filters. Sheets open over both. }}
+    {{! E1/E2: the category sidebar beside the products; Table | Grid is the shell's floating view switch, the
+        window header holds search, sort and + New product, the filter row the status tabs and stock filters.
+        Sheets open over both. }}
+    <Storefront::ViewToggle
+        @page={{true}}
+        @options={{array (hash id="list" label=(t "storefront.products.canvas.view-table")) (hash id="grid" label=(t "storefront.products.index.view-grid"))}}
+        @value={{this.viewMode}}
+        @onChange={{this.setViewMode}}
+        @label={{t "storefront.common.view"}}
+        data-test-products-view-switch
+    />
     <div class="storefront-products-canvas" data-test-products-canvas>
         <Storefront::Product::CanvasSidebar
             @categories={{@model}}
@@ -27,22 +36,6 @@
                     </span>
                     <span class="storefront-products-card__meta">{{this.categoryMeta}}</span>
                 </span>
-                <div class="storefront-products-views" role="group" aria-label={{t "storefront.common.view"}} data-test-products-view-switch>
-                    <button
-                        type="button"
-                        aria-pressed={{if (eq this.viewMode "list") "true" "false"}}
-                        class="storefront-products-views__option {{if (eq this.viewMode 'list') 'is-active'}}"
-                        {{on "click" (fn this.setViewMode "list")}}
-                        data-test-products-view="list"
-                    ><FaIcon @icon="list" @size="xs" aria-hidden="true" />{{t "storefront.products.canvas.view-table"}}</button>
-                    <button
-                        type="button"
-                        aria-pressed={{if (eq this.viewMode "grid") "true" "false"}}
-                        class="storefront-products-views__option {{if (eq this.viewMode 'grid') 'is-active'}}"
-                        {{on "click" (fn this.setViewMode "grid")}}
-                        data-test-products-view="grid"
-                    ><FaIcon @icon="th-large" @size="xs" aria-hidden="true" />{{t "storefront.products.index.view-grid"}}</button>
-                </div>
                 <span class="storefront-products-card__spacer"></span>
                 <label class="storefront-products-card__search">
                     <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
