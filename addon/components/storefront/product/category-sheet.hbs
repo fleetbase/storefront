@@ -43,7 +43,11 @@
             <section class="storefront-category-sheet__main" aria-label={{t "storefront.products.canvas.products-in-category"}}>
                 <div class="storefront-category-sheet__section-head">
                     <h3 class="storefront-category-sheet__section-title">{{t "storefront.products.canvas.products-in-category"}}</h3>
-                    <span class="storefront-category-sheet__hint">{{t "storefront.products.canvas.app-order-hint"}}</span>
+                    <span class="storefront-category-sheet__hint">{{if
+                            this.canReorder
+                            (t "storefront.products.canvas.app-order-drag-hint")
+                            (t "storefront.products.canvas.app-order-hint")
+                        }}{{#if this.saveProductOrder.isRunning}}<Spinner class="ml-1" />{{/if}}</span>
                 </div>
                 {{#if this.loadProducts.isRunning}}
                     <div class="storefront-category-sheet__list" aria-busy="true">
@@ -56,8 +60,30 @@
                     </div>
                 {{else if this.productRows.length}}
                     <div class="storefront-category-sheet__list" data-test-category-sheet-products>
-                        {{#each this.productRows as |row|}}
-                            <div class="storefront-category-sheet__row" data-test-category-sheet-product={{row.product.id}}>
+                        {{#each this.productRows key="id" as |row|}}
+                            <div
+                                class="storefront-category-sheet__row {{if row.isDragging 'is-dragging'}} {{if row.isDropTarget 'is-drop-target'}}"
+                                draggable={{if (and this.canReorder row.isOwn) "true" "false"}}
+                                {{on "dragstart" (fn this.startDrag row)}}
+                                {{on "dragover" (fn this.dragOver row)}}
+                                {{on "drop" (fn this.drop row)}}
+                                {{on "dragend" this.endDrag}}
+                                data-test-category-sheet-product={{row.product.id}}
+                            >
+                                {{#if this.canReorder}}
+                                    {{#if row.isOwn}}
+                                        <button
+                                            type="button"
+                                            class="storefront-category-sheet__grip"
+                                            aria-label={{t "storefront.products.canvas.reorder-product" name=row.product.name}}
+                                            title={{t "storefront.products.canvas.reorder-hint"}}
+                                            {{on "keydown" (fn this.moveByKey row)}}
+                                            data-test-category-sheet-grip
+                                        ><FaIcon @icon="grip-vertical" @size="xs" aria-hidden="true" /></button>
+                                    {{else}}
+                                        <span class="storefront-category-sheet__grip is-placeholder" title={{t "storefront.products.canvas.in-subcategory"}} aria-hidden="true"></span>
+                                    {{/if}}
+                                {{/if}}
                                 <Image src={{row.product.primary_image_url}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt="" class="storefront-category-sheet__thumb" />
                                 <span class="storefront-category-sheet__name">
                                     <strong>{{n-a row.product.name (t "storefront.products.card.untitled")}}</strong>

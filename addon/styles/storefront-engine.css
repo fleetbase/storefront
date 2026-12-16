@@ -12703,8 +12703,18 @@ body[data-theme='dark'] .storefront-products-card .storefront-products-table__mu
 
 .storefront-compact-card:hover .storefront-compact-card__select,
 .storefront-compact-card__select.is-selected,
-.storefront-compact-card__select:focus-within {
+.storefront-compact-card__select:focus-within,
+.storefront-product-collection.is-selecting .storefront-compact-card__select {
     opacity: 1;
+}
+
+.storefront-product-collection__select-all {
+    display: inline-flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 8px;
+    color: var(--fb-muted);
+    font-size: 12px;
 }
 
 /* The table's product cell: thumb, then the name over its SKU and category. */
@@ -12887,6 +12897,152 @@ body[data-theme='dark'] .storefront-products-card .storefront-product-empty p {
 
 .storefront-category-sheet__row:last-child {
     border-bottom: 0;
+}
+
+.storefront-product-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.storefront-product-checklist__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--fb-text);
+    font-size: 12.5px;
+}
+
+.storefront-product-checklist__mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border: 1px solid var(--fb-border);
+    border-radius: 999px;
+    color: transparent;
+}
+
+.storefront-product-checklist__mark svg {
+    width: 9px;
+}
+
+.storefront-product-checklist__item.is-done .storefront-product-checklist__mark {
+    border-color: transparent;
+    background-color: var(--fb-ok-subtle);
+    color: var(--fb-ok);
+}
+
+.storefront-product-checklist__item:not(.is-done) .storefront-product-checklist__text > span:first-child {
+    color: var(--fb-warn);
+}
+
+.storefront-product-checklist__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.storefront-product-checklist__hint {
+    overflow: hidden;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+}
+
+.storefront-product-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.storefront-product-stepper__label {
+    margin-right: 4px;
+    color: var(--fb-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.storefront-product-stepper__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--fb-border);
+    border-radius: 7px;
+    background-color: var(--fb-surface);
+    color: var(--fb-text);
+}
+
+.storefront-product-stepper__button:hover:not(:disabled) {
+    background-color: var(--fb-subtle);
+}
+
+.storefront-product-stepper__button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.storefront-products-sidebar__item.is-dragging {
+    opacity: 0.45;
+}
+
+.storefront-products-sidebar__item.is-drop-before {
+    box-shadow: inset 0 2px 0 var(--fb-accent);
+}
+
+.storefront-products-sidebar__item.is-drop-after {
+    box-shadow: inset 0 -2px 0 var(--fb-accent);
+}
+
+.storefront-products-sidebar__item.is-drop-inside > .storefront-products-sidebar__row {
+    background-color: var(--fb-info-subtle);
+    box-shadow: inset 0 0 0 1px var(--fb-accent);
+}
+
+.storefront-category-sheet__row[draggable='true'] {
+    cursor: grab;
+}
+
+.storefront-category-sheet__row.is-dragging {
+    opacity: 0.45;
+}
+
+.storefront-category-sheet__row.is-drop-target {
+    box-shadow: inset 0 2px 0 var(--fb-accent);
+}
+
+.storefront-category-sheet__grip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 28px;
+    margin-left: -6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fb-muted);
+    cursor: grab;
+}
+
+.storefront-category-sheet__grip:hover,
+.storefront-category-sheet__grip:focus-visible {
+    background-color: var(--fb-subtle);
+    color: var(--fb-text);
+}
+
+.storefront-category-sheet__grip.is-placeholder {
+    cursor: default;
 }
 
 .storefront-category-sheet__thumb {

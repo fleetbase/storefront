@@ -15,6 +15,9 @@ import { categoryPath, flattenCategoryTree, parentCategoryOptions, MAX_CATEGORY_
  * - `@onClose()`; `@onSaved(category, { isNew })`; `@onDelete(category)`;
  *   `@onNewProduct(category)`; `@onCreateSubcategory(parent)`.
  *
+ * The category's own products can be dragged (or moved with Alt+↑/↓ on the grip) into the
+ * order the app lists them; it is saved at once (`products/reorder`), apart from the form.
+ *
  * Closing with unsaved changes asks first; declining rolls the record back (a new one is dropped).
  */
 export default class StorefrontProductCategorySheetComponent extends Component {
@@ -26,6 +29,10 @@ export default class StorefrontProductCategorySheetComponent extends Component {
     @service modalsManager;
     @service abilities;
     @tracked iconUploading = false;
+    /** The own products' ids in the order set here, until the sheet closes; null: the category's saved order. */
+    @tracked productOrder = null;
+    @tracked draggingId = null;
+    @tracked dropTarget = null;
 
     constructor() {
         super(...arguments);
@@ -119,8 +126,29 @@ export default class StorefrontProductCategorySheetComponent extends Component {
         }
     }
 
+    /** The category's own products first, in its app order (`meta.product_order`), then the rest as the API lists them. */
     get products() {
-        return this.loadProducts.last?.value ?? [];
+        const products = this.loadProducts.last?.value ?? [];
+        const order = this.productOrder ?? get(this.category ?? {}, 'meta.product_order') ?? [];
+        const ownId = this.category?.id;
+        const rank = (product) => {
+            const at = Array.isArray(order) ? order.indexOf(product.id) : -1;
+
+            if (get(product, 'category_uuid') !== ownId) {
+                return Number.MAX_SAFE_INTEGER;
+            }
+
+            return at === -1 ? Number.MAX_SAFE_INTEGER - 1 : at;
+        };
+
+        return products
+            .map((product, index) => ({ product, index, rank: rank(product) }))
+            .sort((a, b) => a.rank - b.rank || a.index - b.index)
+            .map((entry) => entry.product);
+    }
+
+    get canReorder() {
+        return !this.args.isNew && this.abilities.can('storefront update product-category');
     }
 
     get productRows() {
@@ -132,8 +160,12 @@ export default class StorefrontProductCategorySheetComponent extends Component {
             const sub = [get(product, 'sku'), categoryId && categoryId !== ownId && category ? get(category, 'name') : null].filter(Boolean).join(' · ');
 
             return {
+                id: product.id,
                 product,
                 sub,
+                isOwn: categoryId === ownId,
+                isDragging: this.draggingId === product.id,
+                isDropTarget: this.dropTarget === product.id,
                 isDraft: get(product, 'status') === 'draft',
                 price: get(product, 'is_on_sale') && get(product, 'sale_price') ? get(product, 'sale_price') : get(product, 'price'),
             };
@@ -264,6 +296,87 @@ export default class StorefrontProductCategorySheetComponent extends Component {
         }
 
         return this.leaveThen(() => this.args.onClose?.());
+    }
+
+    get ownProductIds() {
+        const ownId = this.category?.id;
+
+        return this.products.filter((product) => get(product, 'category_uuid') === ownId).map((product) => product.id);
+    }
+
+    @action startDrag(row, event) {
+        if (!this.canReorder || !row.isOwn) {
+            return event.preventDefault();
+        }
+
+        this.draggingId = row.product.id;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', row.product.id);
+    }
+
+    @action dragOver(row, event) {
+        if (!this.draggingId || !row.isOwn) {
+            return;
+        }
+
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        this.dropTarget = row.product.id;
+    }
+
+    @action endDrag() {
+        this.draggingId = null;
+        this.dropTarget = null;
+    }
+
+    @action drop(row, event) {
+        event.preventDefault();
+        const from = this.draggingId;
+        this.endDrag();
+
+        if (from && row.isOwn && from !== row.product.id) {
+            this.moveProduct(from, this.ownProductIds.indexOf(row.product.id));
+        }
+    }
+
+    /** Alt+↑ / Alt+↓ on a row's grip moves it a place. */
+    @action moveByKey(row, event) {
+        const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+
+        if (!step || !event.altKey || !this.canReorder || !row.isOwn) {
+            return;
+        }
+
+        event.preventDefault();
+        const ids = this.ownProductIds;
+        const to = ids.indexOf(row.product.id) + step;
+
+        if (to >= 0 && to < ids.length) {
+            this.moveProduct(row.product.id, to);
+        }
+    }
+
+    moveProduct(id, to) {
+        const ids = this.ownProductIds.filter((candidate) => candidate !== id);
+        ids.splice(to, 0, id);
+        this.saveProductOrder.perform(ids);
+    }
+
+    /** Saves the order at once; a refusal puts the list back as it was. */
+    @task({ enqueue: true }) *saveProductOrder(ids) {
+        const previous = this.productOrder;
+        this.productOrder = ids;
+
+        try {
+            const response = yield this.fetch.post('products/reorder', { category: this.category.id, products: ids }, { namespace: 'storefront/int/v1' });
+            const meta = { ...(get(this.category, 'meta') ?? {}), product_order: response?.products ?? ids };
+
+            // The saved order becomes the record's own, without marking the category as edited.
+            this.store.push({ data: { id: this.category.id, type: 'category', attributes: { meta } } });
+        } catch (error) {
+            this.productOrder = previous;
+            this.notifications.serverError(error);
+        }
     }
 
     @action newProductHere() {

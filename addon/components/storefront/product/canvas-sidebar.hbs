@@ -42,8 +42,26 @@
         </button>
 
         {{#each this.rows key="id" as |row|}}
-            <div class="storefront-products-sidebar__item depth-{{row.depth}} {{if row.isActive 'is-active'}}" data-test-products-sidebar-category={{row.id}}>
-                <button type="button" class="storefront-products-sidebar__row" aria-current={{if row.isActive "page"}} {{on "click" (fn @onSelect row.category)}}>
+            <div
+                class="storefront-products-sidebar__item depth-{{row.depth}}
+                    {{if row.isActive 'is-active'}}
+                    {{if row.isDragging 'is-dragging'}}
+                    {{if row.dropZone (concat 'is-drop-' row.dropZone)}}"
+                draggable={{if this.canReorder "true" "false"}}
+                {{on "dragstart" (fn this.startDrag row)}}
+                {{on "dragover" (fn this.dragOver row)}}
+                {{on "drop" (fn this.drop row)}}
+                {{on "dragend" this.endDrag}}
+                data-test-products-sidebar-category={{row.id}}
+            >
+                <button
+                    type="button"
+                    class="storefront-products-sidebar__row"
+                    aria-current={{if row.isActive "page"}}
+                    title={{if this.canReorder (t "storefront.products.canvas.category-reorder-hint")}}
+                    {{on "click" (fn @onSelect row.category)}}
+                    {{on "keydown" (fn this.moveByKey row)}}
+                >
                     <span class="storefront-products-sidebar__caret" aria-hidden="true">
                         {{#if row.hasChildren}}
                             <span class="storefront-products-sidebar__fold" role="presentation" {{on "click" (fn this.toggleCollapse row.category)}}><FaIcon

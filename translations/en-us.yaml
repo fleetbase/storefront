@@ -1829,6 +1829,14 @@ storefront:
       category-sheet-new-meta: "New category · {where}"
       products-in-category: Products in this category
       app-order-hint: In the order the app lists them.
+      app-order-drag-hint: In the order the app lists them. Drag to reorder.
+      reorder-product: Move {name}
+      reorder-hint: Drag, or press Alt+↑ / Alt+↓, to move it
+      in-subcategory: In a subcategory; it follows this category's own products
+      category-reorder-hint: Drag to reorder or onto a category to nest it; Alt+↑ / Alt+↓ moves it
+      step-position: "{n} of {total} in {where}"
+      step-previous: Previous product (K)
+      step-next: Next product (J)
       category-empty: "No products in {name} yet."
       category-new-empty: Products show here once the category is saved and has products.
       category-details: Details
@@ -2084,6 +2092,21 @@ storefront:
         sale-price-missing: The product is on sale but has no sale price.
         category: A published product needs a category.
         media: A published product should have at least one image.
+      checklist:
+        title: Before it can be published
+        done: Ready to publish.
+        met: Done
+        open: To do
+        name: Name
+        name-help: What customers see in the app.
+        price: Price
+        price-help: What the customer pays for one unit.
+        sale-price: Sale price
+        sale-price-help: Lower than the price while the product is on sale.
+        category: Category
+        image: At least one image
+        image-help: The first image is the one the app shows.
+        image-count: "{count, plural, one {# image} other {# images}}"
     index:
       summary: "{products, plural, =0 {No products} one {# product} other {# products}} · {categories, plural, =0 {no categories} one {# category} other {# categories}}"
       summary-categories: "{categories, plural, =0 {No categories} one {# category} other {# categories}}"
