@@ -408,6 +408,22 @@ export default class CatalogsIndexEditController extends Controller {
         }
     }
 
+    /**
+     * Leaving the field adds the category it names, or closes it when empty. After Escape the
+     * row is already closed, so the blur its removal fires adds nothing.
+     */
+    @action leaveNewCategory() {
+        if (!this.isAddingCategory) {
+            return;
+        }
+
+        if (this.newCategoryName.trim()) {
+            this.addCategory();
+        } else {
+            this.cancelNewCategory();
+        }
+    }
+
     @action setNewCategoryName(event) {
         this.newCategoryName = event.target.value;
     }

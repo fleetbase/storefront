@@ -74,14 +74,15 @@
             {{/each}}
             {{#if this.isAddingCategory}}
                 <form class="storefront-catalog-nav__new" aria-label={{t "storefront.catalogs.editor.new-category"}} {{on "submit" this.addCategory}}>
-                    <Input
+                    <input
+                        type="text"
                         class="form-input form-input-sm w-full"
-                        @value={{this.newCategoryName}}
+                        value={{this.newCategoryName}}
                         placeholder={{t "storefront.catalogs.editor.new-category"}}
                         {{did-insert this.focusElement}}
                         {{on "input" this.setNewCategoryName}}
                         {{on "keydown" this.newCategoryKeydown}}
-                        {{on "blur" (if this.newCategoryName this.addCategory this.cancelNewCategory)}}
+                        {{on "blur" this.leaveNewCategory}}
                         data-test-new-category
                     />
                 </form>
