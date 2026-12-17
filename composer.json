@@ -25,7 +25,7 @@
         "fleetbase/core-api": "^2.0",
         "fleetbase/fleetops-api": "^0.7.0",
         "geocoder-php/google-maps-places-provider": "^1.4",
-        "laravel-notification-channels/apn": "^5.5",
+        "laravel-notification-channels/apn": "^5.5|^6.2",
         "laravel-notification-channels/fcm": "^5.1",
         "laravel-notification-channels/twilio": "^4.1",
         "milon/barcode": "^13.0",

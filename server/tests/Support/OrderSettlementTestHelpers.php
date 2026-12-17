@@ -171,6 +171,7 @@ if (!function_exists('settlementCoverageDb')) {
             $table->string('uuid')->nullable();
             $table->string('payload_uuid')->nullable();
             $table->string('place_uuid')->nullable();
+            $table->integer('order')->default(0);
             $table->timestamps();
             $table->timestamp('deleted_at')->nullable();
         });

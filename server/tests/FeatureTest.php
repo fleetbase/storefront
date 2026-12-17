@@ -118,6 +118,7 @@ test('storefront order detail resource includes checkout totals and transaction 
     $order->setRelation('trackingStatuses', collect());
     $order->setRelation('comments', collect());
     $order->setRelation('files', collect());
+    $order->setRelation('deliveryAttempts', collect());
     $order->setRelation('customFieldValues', collect());
 
     $data = (new StorefrontOrderResource($order))->toArray(request());
