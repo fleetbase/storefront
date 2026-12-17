@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
 import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
@@ -24,6 +25,7 @@ export function truckLatLng(truck) {
  * vehicle, and clicking a marker hands the truck to `@onSelect`.
  */
 export default class StorefrontTruckMapComponent extends Component {
+    @service storefrontMapTiles;
     @tracked hasLeaflet = true;
     map = null;
     layer = null;
@@ -47,7 +49,7 @@ export default class StorefrontTruckMapComponent extends Component {
         }
 
         this.map = L.map(element, { zoomControl: true, attributionControl: true });
-        addThemedMapTiles(L, this.map);
+        addThemedMapTiles(L, this.map, this.storefrontMapTiles);
         this.layer = L.layerGroup().addTo(this.map);
         this.refresh();
     }

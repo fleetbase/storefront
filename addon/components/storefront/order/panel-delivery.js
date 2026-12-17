@@ -28,6 +28,7 @@ function coordinates(place) {
  * (OSRM by default); without it the stops are joined by a straight line.
  */
 export default class StorefrontOrderPanelDeliveryComponent extends Component {
+    @service storefrontMapTiles;
     @service intl;
     @service universe;
     @service currentUser;
@@ -148,7 +149,7 @@ export default class StorefrontOrderPanelDeliveryComponent extends Component {
             boxZoom: false,
             keyboard: false,
         });
-        addThemedMapTiles(L, map);
+        addThemedMapTiles(L, map, this.storefrontMapTiles);
         stops.forEach(([role, latLng]) => {
             const marker = ROLE_MARKERS[role];
             L.marker(latLng, {

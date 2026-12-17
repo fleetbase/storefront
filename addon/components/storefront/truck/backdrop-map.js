@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import { getOwner } from '@ember/application';
 import { tracked } from '@glimmer/tracking';
 import { action, get } from '@ember/object';
 import { next } from '@ember/runloop';
@@ -60,6 +61,12 @@ export function layerOf(state, type) {
  * Arguments come as `@params` (`state`, `isActive`) from the backdrop host.
  */
 export default class StorefrontTruckBackdropMapComponent extends Component {
+    // Drawn by the backdrop host, which may render it outside the engine: the company's
+    // tiles when the engine's service is there, the keyless ones otherwise.
+    get storefrontMapTiles() {
+        return getOwner(this)?.lookup?.('service:storefront-map-tiles') ?? null;
+    }
+
     @tracked entries = [];
     @tracked hasMap = false;
     @tracked failed = false;
@@ -112,7 +119,7 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         }
         this.map = L.map(element, { zoomControl: false, attributionControl: true, worldCopyJump: true });
         L.control.zoom({ position: 'bottomright' }).addTo(this.map);
-        addThemedMapTiles(L, this.map);
+        addThemedMapTiles(L, this.map, this.storefrontMapTiles);
         this.layerGroup = L.layerGroup().addTo(this.map);
         this.map.setView([0, 0], 2);
         this.sync();

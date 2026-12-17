@@ -17,6 +17,7 @@ export function truckTone(truck) {
  * vehicle last reported (`@truck`), for the trucks grid's cards. Without a position it says so.
  */
 export default class StorefrontTruckTileComponent extends Component {
+    @service storefrontMapTiles;
     @service intl;
 
     map = null;
@@ -67,7 +68,7 @@ export default class StorefrontTruckTileComponent extends Component {
             touchZoom: false,
             tap: false,
         });
-        addThemedMapTiles(L, this.map);
+        addThemedMapTiles(L, this.map, this.storefrontMapTiles);
         this.map.setView(this.latlng, 15);
         this.marker = L.marker(this.latlng, { icon: this.markerIcon(L), interactive: false, keyboard: false }).addTo(this.map);
         // The card lays out after insert.

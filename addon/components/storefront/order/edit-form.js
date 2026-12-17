@@ -67,6 +67,7 @@ function kilometres(meters) {
  * order's stage locks stays visible and says why.
  */
 export default class StorefrontOrderEditFormComponent extends Component {
+    @service storefrontMapTiles;
     @service fetch;
     @service intl;
     @service notifications;
@@ -330,7 +331,7 @@ export default class StorefrontOrderEditFormComponent extends Component {
         }
 
         const map = L.map(element, { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
-        addThemedMapTiles(L, map);
+        addThemedMapTiles(L, map, this.storefrontMapTiles);
         map.setView(start, 18);
 
         if (!this.dropoffLocked) {
