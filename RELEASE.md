@@ -1,4 +1,4 @@
-> v0.5.2 ~ "Push apps"
+> v0.5.2 ~ "Food trucks follow live with realtime authentication, and store channels for staff only"
 
 ---
 ## Highlights
@@ -11,4 +11,5 @@
 ---
 ## Upgrading
 
-- Run `php artisan migrate` after upgrading.
+- No migrations and no new settings.
+- Requires fleetbase/core-api 2.0.12 or later for realtime authentication. With realtime authentication off (the default), nothing changes.
