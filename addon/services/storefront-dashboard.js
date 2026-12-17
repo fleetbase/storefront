@@ -1,7 +1,8 @@
-import Service from '@ember/service';
+import Service, { inject as service } from '@ember/service';
 import Evented from '@ember/object/evented';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
+import { next } from '@ember/runloop';
 import { format, parseISO } from 'date-fns';
 import { createDateRangeButtons, formatDateRange, getDateRangeByLabel } from '../utils/commerce-date-ranges';
 
@@ -9,6 +10,8 @@ const DEFAULT_RANGE_LABEL = 'Last 30 Days';
 const QUERY_DATE_FORMAT = 'yyyy-MM-dd';
 
 export default class StorefrontDashboardService extends Service.extend(Evented) {
+    @service fetch;
+
     @tracked start;
     @tracked end;
     @tracked label = DEFAULT_RANGE_LABEL;
@@ -16,6 +19,9 @@ export default class StorefrontDashboardService extends Service.extend(Evented) 
     @tracked version = 0;
     @tracked datePickerValue = '';
     @tracked datePickerButtons = [];
+
+    /** `analytics/overview` requests started in the current run loop, by their query. */
+    overviewRequests = new Map();
 
     constructor() {
         super(...arguments);
@@ -42,6 +48,35 @@ export default class StorefrontDashboardService extends Service.extend(Evented) 
             store,
             ...this.queryParams,
         };
+    }
+
+    /**
+     * The store's overview for the current period. Every KPI tile reads its metric from
+     * this one response, so the tiles that load together (the dashboard's first render, a
+     * period change, an order event) share a single request. The request is shared only
+     * within the run loop it started in: a load after that asks again, so a tile never
+     * reads figures from before the event that made it reload.
+     *
+     * @param {String} store The store's public id.
+     * @return {Promise<Object>}
+     */
+    loadOverview(store) {
+        const params = this.withStore(store);
+        const key = JSON.stringify(params);
+
+        if (!this.overviewRequests.has(key)) {
+            // A stub or adapter may answer or throw synchronously; the promise covers both.
+            const request = new Promise((resolve) => resolve(this.fetch.get('analytics/overview', params, { namespace: 'storefront/int/v1' })));
+            this.overviewRequests.set(key, request);
+
+            next(() => {
+                if (this.overviewRequests.get(key) === request) {
+                    this.overviewRequests.delete(key);
+                }
+            });
+        }
+
+        return this.overviewRequests.get(key);
     }
 
     @action selectDates({ date, formattedDate }) {

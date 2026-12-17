@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { get } from '@ember/object';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
+import listenWhileAlive from '../../utils/listen-while-alive';
 
 export default class WidgetStorefrontMetricsComponent extends Component {
     @service fetch;
@@ -22,15 +23,9 @@ export default class WidgetStorefrontMetricsComponent extends Component {
         super(...arguments);
         this.title = title;
         this.loadMetrics.perform();
-        this.storefront.on('order.broadcasted', () => {
-            this.loadMetrics.perform();
-        });
-        this.storefront.on('storefront.changed', () => {
-            this.loadMetrics.perform();
-        });
-        this.storefrontDashboard.on('periodChanged', () => {
-            this.loadMetrics.perform();
-        });
+        listenWhileAlive(this, this.storefront, 'order.broadcasted', () => this.loadMetrics.perform());
+        listenWhileAlive(this, this.storefront, 'storefront.changed', () => this.loadMetrics.perform());
+        listenWhileAlive(this, this.storefrontDashboard, 'periodChanged', () => this.loadMetrics.perform());
     }
 
     @task *loadMetrics() {

@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import listenWhileAlive from '../../utils/listen-while-alive';
 
 export default class WidgetStorefrontKeyMetricsComponent extends Component {
     /**
@@ -33,9 +34,7 @@ export default class WidgetStorefrontKeyMetricsComponent extends Component {
     constructor() {
         super(...arguments);
         this.getDashboardMetrics.perform();
-        this.storefrontDashboard.on('periodChanged', () => {
-            this.getDashboardMetrics.perform();
-        });
+        listenWhileAlive(this, this.storefrontDashboard, 'periodChanged', () => this.getDashboardMetrics.perform());
     }
 
     /**

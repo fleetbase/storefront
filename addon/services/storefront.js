@@ -40,6 +40,10 @@ export default class StorefrontService extends Service.extend(Evented) {
     @tracked pendingInvitations = [];
     /** The store's "needs attention" counts (orders to confirm, pickups ready, ...), shared by the dashboard strip and the sidebar badge. */
     @tracked attention = null;
+
+    /** The latest attention load: `{ storeId, startedAt, promise }`. */
+    attentionLoad = null;
+
     /**
      * Stores and networks created since the engine loaded its lists: the context switcher's
      * lists are loaded once, so it shows these until the next reload includes them.
@@ -220,22 +224,42 @@ export default class StorefrontService extends Service.extend(Evented) {
 
     /**
      * Loads the active store's attention counts from the analytics endpoint.
+     *
+     * The route loads them on entry (for the sidebar's Orders badge) and the dashboard's
+     * attention strip loads them as it renders, moments later. With `maxAge` a caller takes
+     * a load of the same store started that recently, in flight or settled, instead of
+     * asking again; without it (an order event, a store switch) it always asks again.
+     *
+     * @param {Object} [options]
+     * @param {Number} [options.maxAge=0] How old, in ms, a load of the same store may be.
+     * @return {Promise<Object|null>}
      */
-    async loadAttention() {
+    loadAttention({ maxAge = 0 } = {}) {
         const storeId = this.activeStore?.public_id ?? this.activeStore?.id;
 
         if (!storeId) {
             this.attention = null;
-            return null;
+            return Promise.resolve(null);
         }
 
-        try {
-            this.attention = await this.fetch.get('analytics/attention', { storefront: storeId }, { namespace: 'storefront/int/v1' });
-        } catch {
-            this.attention = null;
+        const last = this.attentionLoad;
+        if (maxAge > 0 && last?.storeId === storeId && Date.now() - last.startedAt <= maxAge) {
+            return last.promise;
         }
 
-        return this.attention;
+        const promise = (async () => {
+            try {
+                this.attention = await this.fetch.get('analytics/attention', { storefront: storeId }, { namespace: 'storefront/int/v1' });
+            } catch {
+                this.attention = null;
+            }
+
+            return this.attention;
+        })();
+
+        this.attentionLoad = { storeId, startedAt: Date.now(), promise };
+
+        return promise;
     }
 
     /**

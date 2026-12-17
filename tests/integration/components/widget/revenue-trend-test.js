@@ -15,6 +15,7 @@ class StorefrontStubService extends Service {
 
     activeStore = { public_id: 'store_1', currency: 'USD' };
     on() {}
+    off() {}
 }
 
 class StorefrontDashboardStubService extends Service {
@@ -23,6 +24,7 @@ class StorefrontDashboardStubService extends Service {
     }
 
     on() {}
+    off() {}
 }
 
 class FetchStubService extends Service {
