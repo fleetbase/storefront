@@ -466,5 +466,7 @@ test('food truck socket token follows only the vehicles of the storefront trucks
     $none  = $controller->socketToken(storefrontSocketFoodTruckRequest(null, []));
 
     expect($empty->getStatusCode())->toBe(404)
-        ->and($none->getStatusCode())->toBe(404);
+        ->and($none->getStatusCode())->toBe(404)
+        // A truck without a vehicle has no channel to follow.
+        ->and(StorefrontSocket::foodTruckChannels([(new FoodTruck())->setRelation('vehicle', null)]))->toBe([]);
 });

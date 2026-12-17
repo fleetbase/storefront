@@ -9,6 +9,7 @@ use Fleetbase\Storefront\Http\Filter\NetworkFilter;
 use Fleetbase\Storefront\Http\Filter\NotificationChannelFilter;
 use Fleetbase\Storefront\Http\Filter\OrderFilter;
 use Fleetbase\Storefront\Http\Filter\ProductFilter;
+use Fleetbase\Storefront\Http\Filter\ReviewFilter;
 use Fleetbase\Storefront\Http\Filter\StoreFilter;
 use Fleetbase\Storefront\Http\Filter\StoreLocationFilter;
 use Fleetbase\Storefront\Models\AddonCategory;
@@ -18,6 +19,7 @@ use Fleetbase\Storefront\Models\Gateway;
 use Fleetbase\Storefront\Models\Network;
 use Fleetbase\Storefront\Models\NotificationChannel;
 use Fleetbase\Storefront\Models\Product;
+use Fleetbase\Storefront\Models\Review;
 use Fleetbase\Storefront\Models\Store;
 use Fleetbase\Storefront\Models\StoreLocation;
 use Illuminate\Database\Eloquent\Builder;
@@ -186,6 +188,58 @@ test('food truck network filter constrains trucks to the stores that are members
     expect($builder->toSql())->toContain('exists')
         ->and($builder->toSql())->toContain('"network_uuid" = ?')
         ->and($builder->getBindings())->toContain('network_uuid');
+});
+
+test('public lists of a store are scoped to the store, whichever organization owns it', function () {
+    $request = storefrontFilterRequest('storefront/v1/reviews');
+    $request->session()->put('storefront_store', 'store_uuid');
+    $reviews = (new ReviewFilter($request))->apply((new Review())->newQuery());
+
+    $request = storefrontFilterRequest('storefront/v1/food-trucks');
+    $request->session()->put('storefront_store', 'store_uuid');
+    $trucks = (new FoodTruckFilter($request))->apply((new FoodTruck())->newQuery());
+
+    expect($reviews->toSql())->toContain('"subject_uuid" in (?)')
+        ->and($reviews->toSql())->not->toContain('"company_uuid"')
+        ->and($reviews->getBindings())->toContain('store_uuid')
+        ->and($trucks->toSql())->toContain('"store_uuid" in (?)')
+        ->and($trucks->toSql())->not->toContain('"network_uuid"')
+        ->and($trucks->toSql())->not->toContain('"company_uuid"');
+});
+
+test('a network\'s public food truck list has its member stores\' trucks and its own', function () {
+    // A network with no active member store yet.
+    $connection = (new Network())->getConnection();
+    $schema     = $connection->getSchemaBuilder();
+    foreach (['networks', 'stores', 'network_stores'] as $table) {
+        $schema->dropIfExists($table);
+    }
+    $schema->create('networks', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $schema->create('stores', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $schema->create('network_stores', function ($table) {
+        $table->increments('id');
+        $table->string('network_uuid');
+        $table->string('store_uuid');
+        $table->string('status')->default('active');
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $connection->table('networks')->insert(['uuid' => 'network_uuid']);
+
+    $request = storefrontFilterRequest('storefront/v1/food-trucks');
+    $request->session()->put('storefront_network', 'network_uuid');
+    $trucks = (new FoodTruckFilter($request))->apply((new FoodTruck())->newQuery());
+
+    expect($trucks->toSql())->toContain('"network_uuid" = ?')
+        ->and($trucks->toSql())->not->toContain('"company_uuid"')
+        ->and($trucks->getBindings())->toContain('network_uuid');
 });
 
 test('food truck service-area filter resolves public ids and UUIDs before constraining trucks', function () {
