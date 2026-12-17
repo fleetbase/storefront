@@ -165,6 +165,12 @@ function productApiRequest(string $uri = '/products', string $method = 'GET', ar
         'product-api-controller-test',
         new ArraySessionHandler(120)
     ));
+    // The request carries the storefront session, as in production, where the filters read it.
+    foreach (['company', 'storefront_store', 'storefront_network'] as $key) {
+        $request->session()->put($key, session($key));
+    }
+    // The storefront public API route, as in production: core lets the model's filter scope lists on it.
+    $request->setRouteResolver(fn () => new Illuminate\Routing\Route(['GET'], 'storefront/v1/' . trim(parse_url($uri, PHP_URL_PATH), '/'), []));
     app()->instance('request', $request);
 
     return $request;
@@ -224,7 +230,7 @@ test('product query returns only available products for the active storefront st
         ->and($ownedUnavailable->resource->uuid)->toBe('unavailable_uuid');
 });
 
-test('product query returns available products assigned through the active network', function () {
+test('product query returns the products of network member stores from any organization', function () {
     createProductApiControllerSchema();
     $connection = Model::getConnectionResolver()->connection('mysql');
     $connection->table('stores')->insert([
@@ -245,6 +251,7 @@ test('product query returns available products assigned through the active netwo
         [
             'uuid'         => 'network_product_uuid',
             'public_id'    => 'product_network',
+            'company_uuid' => 'member_company_uuid',
             'store_uuid'   => 'network_store_uuid',
             'name'         => 'Network product',
             'is_available' => true,
@@ -253,13 +260,17 @@ test('product query returns available products assigned through the active netwo
         [
             'uuid'         => 'outside_product_uuid',
             'public_id'    => 'product_outside',
+            'company_uuid' => 'network_company_uuid',
             'store_uuid'   => 'outside_store_uuid',
             'name'         => 'Outside product',
             'is_available' => true,
             'status'       => 'published',
         ],
     ]);
+    // The member store belongs to another organization than the network, as networks allow;
+    // the outside store shares the network's organization but isn't a member.
     session([
+        'company'            => 'network_company_uuid',
         'storefront_store'   => null,
         'storefront_network' => 'network_uuid',
     ]);

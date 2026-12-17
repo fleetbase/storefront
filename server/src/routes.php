@@ -103,6 +103,7 @@ Route::prefix(config('storefront.api.routing.prefix', 'storefront'))->namespace(
                 // storefront/v1/food-trucks
                 $router->group(['prefix' => 'food-trucks'], function () use ($router) {
                     $router->get('/', 'FoodTruckController@query');
+                    $router->post('socket-token', 'FoodTruckController@socketToken');
                     $router->get('{id}', 'FoodTruckController@find');
                 });
 

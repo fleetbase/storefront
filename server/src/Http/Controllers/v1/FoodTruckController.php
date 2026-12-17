@@ -6,6 +6,9 @@ use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Storefront\Http\Resources\FoodTruck as FoodTruckResource;
 use Fleetbase\Storefront\Models\FoodTruck;
 use Fleetbase\Storefront\Models\Network;
+use Fleetbase\Storefront\Support\Storefront;
+use Fleetbase\Storefront\Support\StorefrontSocket;
+use Fleetbase\Support\SocketCluster\SocketToken;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 
@@ -27,14 +30,8 @@ class FoodTruckController extends Controller
         }
 
         $results = FoodTruck::queryWithRequestCached($request, function (&$query) use ($limit, $offset, $storeIds, $networkId) {
-            // A network app shows its member stores' trucks and the trucks the network runs itself.
-            $query->where(function ($ownership) use ($storeIds, $networkId) {
-                $ownership->whereIn('store_uuid', $storeIds);
-
-                if ($networkId) {
-                    $ownership->orWhere('network_uuid', $networkId);
-                }
-            })->with(['store', 'network', 'vehicle', 'zone', 'serviceArea', 'catalogs']);
+            static::whereShownByStorefront($query, $storeIds, $networkId);
+            $query->with(['store', 'network', 'vehicle', 'zone', 'serviceArea', 'catalogs']);
 
             if ($limit) {
                 $query->limit($limit);
@@ -46,6 +43,60 @@ class FoodTruckController extends Controller
         });
 
         return FoodTruckResource::collection($results);
+    }
+
+    /**
+     * POST storefront/v1/food-trucks/socket-token: a token anyone browsing the app (guest or
+     * signed in) can use to follow this storefront's food trucks live.
+     *
+     * Authenticated with the store or network key alone. The token may subscribe to the vehicle
+     * channels of the trucks this storefront shows and to nothing else. It lasts 30 minutes;
+     * fetch a new one to pick up trucks added since.
+     *
+     * Answers 404 while socket authentication is not configured, or when the storefront has no
+     * food truck with a vehicle: in both cases the app has nothing to authenticate for.
+     */
+    public function socketToken(Request $request)
+    {
+        if (!SocketToken::enabled()) {
+            return response()->apiError(__('storefront::api.food_trucks.not_found'), 404);
+        }
+
+        $storefront = Storefront::about();
+        $storeIds   = static::storeUuidsForStorefront();
+        $networkId  = session('storefront_network');
+
+        if (!$storefront || (empty($storeIds) && !$networkId)) {
+            return response()->apiError(__('storefront::api.food_trucks.not_found'), 404);
+        }
+
+        $query = FoodTruck::query()->whereNotNull('vehicle_uuid')->with('vehicle:uuid,public_id');
+        static::whereShownByStorefront($query, $storeIds, $networkId);
+        $channels = StorefrontSocket::foodTruckChannels($query->latest('updated_at')->limit(StorefrontSocket::FOOD_TRUCK_LIMIT)->get());
+
+        if ($channels === []) {
+            return response()->apiError(__('storefront::api.food_trucks.not_found'), 404);
+        }
+
+        return response()->json(array_merge(
+            SocketToken::issue(StorefrontSocket::foodTruckPrincipal($storefront, $channels)),
+            ['channels' => $channels]
+        ));
+    }
+
+    /**
+     * Limits a food-truck query to the trucks this storefront shows. A network app shows its
+     * member stores' trucks and the trucks the network runs itself.
+     */
+    protected static function whereShownByStorefront($query, array $storeIds, ?string $networkId): void
+    {
+        $query->where(function ($ownership) use ($storeIds, $networkId) {
+            $ownership->whereIn('store_uuid', $storeIds);
+
+            if ($networkId) {
+                $ownership->orWhere('network_uuid', $networkId);
+            }
+        });
     }
 
     /**

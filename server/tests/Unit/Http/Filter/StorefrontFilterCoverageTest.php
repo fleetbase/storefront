@@ -14,6 +14,9 @@ function filterCoverageRequest(string $uri, array $query = []): Request
     $request = Request::create('/' . $uri, 'GET', $query);
     $request->setLaravelSession(request()->session());
     $request->session()->put('company', 'company_uuid');
+    // No storefront in the session: public filters fall back to the session company.
+    $request->session()->put('storefront_store', null);
+    $request->session()->put('storefront_network', null);
     $request->setRouteResolver(fn () => new class($uri) {
         public array $action = [];
 

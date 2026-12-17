@@ -3,12 +3,12 @@
 namespace Fleetbase\Storefront\Http\Controllers\v1;
 
 use Fleetbase\Http\Controllers\Controller;
-use Fleetbase\Models\Category;
 use Fleetbase\Storefront\Http\Resources\Category as StorefrontCategory;
 use Fleetbase\Storefront\Http\Resources\Product as ProductResource;
 use Fleetbase\Storefront\Models\NetworkStore;
 use Fleetbase\Storefront\Models\Product;
 use Fleetbase\Storefront\Models\Store;
+use Fleetbase\Storefront\Models\StorefrontCategory as Category;
 use Fleetbase\Storefront\Support\CategoryTree;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
