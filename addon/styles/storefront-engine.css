@@ -16203,3 +16203,145 @@ body[data-theme] .storefront-network-card a.storefront-network-row.is-more {
     align-items: center;
     gap: 5px;
 }
+
+/* ── Order sync in Pallet (drawn with Pallet's own classes; only what those lack is here) ── */
+
+.sf-sync .pk-list {
+    container: sf-sync / inline-size;
+}
+
+.sf-sync-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 18px;
+}
+
+.sf-sync-body > .pk-card {
+    flex: none;
+}
+
+.sf-sync-two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+
+.sf-sync-said {
+    margin: 12px 18px 0;
+}
+
+.sf-sync-cut,
+.sf-sync-id {
+    display: block;
+    max-width: 150px;
+}
+
+.sf-sync-wide {
+    display: block;
+    max-width: 240px;
+}
+
+.sf-sync .sf-sync-name {
+    color: inherit;
+    font-weight: inherit;
+}
+
+.pk .sf-sync-pick {
+    width: auto;
+    max-width: 220px;
+}
+
+.sf-sync-open {
+    border: 0;
+    cursor: pointer;
+}
+
+.pk .sf-sync-rule {
+    min-height: 54px;
+}
+
+.pk .sf-sync-rule b {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.pk .pk-in.sf-sync-when {
+    width: 120px;
+    height: 28px;
+    flex: none;
+}
+
+.pk .pk-in.sf-sync-min {
+    width: 64px;
+    height: 28px;
+}
+
+.sf-sync-events .pk-tl {
+    padding: 10px 14px;
+}
+
+.sf-sync-events .pk-tl b {
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.sf-sync-way {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.sf-sync-more {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-left: 23px;
+    font-size: 12.5px;
+}
+
+.sf-sync-more textarea.pk-in {
+    width: 100%;
+    height: auto;
+    padding: 8px 10px;
+}
+
+.sf-sync-writes {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12.5px;
+}
+
+.sf-sync-writes > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sf-sync-writes > div > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sf-sync-other > td {
+    background: var(--fb-warn-subtle);
+}
+
+.sf-sync-locked {
+    font-size: 12.5px;
+}
+
+.sf-sync-alert {
+    margin-bottom: 10px;
+}
+
+@container sf-sync (max-width: 860px) {
+    .sf-sync-two {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

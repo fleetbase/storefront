@@ -361,6 +361,16 @@ Route::prefix(config('storefront.api.routing.prefix', 'storefront'))->namespace(
                                 $router->put('products/{id}/rules', 'Pallet\ProductLinkController@rules');
                                 $router->get('products/{id}/variants', 'Pallet\ProductLinkController@variants');
                                 $router->put('products/{id}/variants', 'Pallet\ProductLinkController@mapVariants');
+                                $router->get('sync/stores', 'Pallet\OrderSyncController@stores');
+                                $router->get('sync/stores/choices', 'Pallet\OrderSyncController@choices');
+                                $router->post('sync/stores', 'Pallet\OrderSyncController@map');
+                                $router->put('sync/stores/{id}', 'Pallet\OrderSyncController@change');
+                                $router->delete('sync/stores/{id}', 'Pallet\OrderSyncController@unmap');
+                                $router->get('sync/log', 'Pallet\OrderSyncController@log');
+                                $router->get('sync/conflicts', 'Pallet\OrderSyncController@conflicts');
+                                $router->get('sync/conflicts/{id}', 'Pallet\OrderSyncController@conflict');
+                                $router->post('sync/conflicts/{id}/resolve', 'Pallet\OrderSyncController@resolve');
+                                $router->post('sync/orders/{id}', 'Pallet\OrderSyncController@sync');
                             });
                         }
                         $router->fleetbaseRoutes('reviews');

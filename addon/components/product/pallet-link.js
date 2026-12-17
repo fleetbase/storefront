@@ -90,6 +90,11 @@ export default class ProductPalletLinkComponent extends PalletScreen {
 
         // A first link starts with sold-out products hidden, as shoppers expect.
         this.rules = state.linked ? { ...state.rules } : { ...state.rules, hide_when_out: true };
+        const { find } = this.args.with;
+        if (!this.store && find) {
+            this.store = find.store;
+            this.query = find.query ?? '';
+        }
         if (!this.store) {
             // The likeliest store sells the most; one in the same currency goes first, unless it sells nothing yet.
             const weight = (store) => (store.products > 0 ? 2 : 0) + (store.products > 0 && store.currency === body.currency ? 1 : 0);

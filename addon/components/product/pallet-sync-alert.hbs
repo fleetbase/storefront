@@ -1,0 +1,6 @@
+{{#each this.conflicts key="uuid" as |one|}}
+    <div class="pk-callout {{one.badge.tone}} sf-sync-alert" role="alert"><@kit.Icon @name="warning" /><span class="pk-grow"><b>{{one.badge.text}}.</b> {{one.text}}</span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.open one)}}>{{t "storefront.pallet.resolve"}}</button></div>
+{{/each}}
+{{#if (and this.ext (eq this.ext.state "failed"))}}
+    <div class="pk-callout pk-warn sf-sync-alert" role="alert"><@kit.Icon @name="warning" /><span class="pk-grow"><b>{{t "storefront.pallet.a-change-on-storefront-did-not"}}</b> {{or this.error this.ext.error}}</span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.retry}}>{{t "storefront.pallet.try-again"}}</button></div>
+{{/if}}

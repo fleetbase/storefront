@@ -20,6 +20,7 @@ use Fleetbase\Storefront\Notifications\StorefrontOrderUpdated;
 use Fleetbase\Storefront\Promotions\PromotionContext;
 use Fleetbase\Storefront\Promotions\PromotionEngine;
 use Fleetbase\Storefront\Promotions\PromotionLine;
+use Fleetbase\Storefront\Support\Pallet\OrderSync;
 use Fleetbase\Support\Utils;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -239,6 +240,7 @@ class OrderEditor
         $order->refresh();
         $order->load(['payload.entities', 'payload.dropoff', 'customer', 'driverAssigned']);
         OrderPayments::snapshot($order);
+        OrderSync::order($order->uuid);
 
         static::announce($order, $plan, (bool) data_get($input, 'notify_customer', true), (bool) data_get($input, 'notify_driver', true));
 

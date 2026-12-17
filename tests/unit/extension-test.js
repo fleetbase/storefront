@@ -75,7 +75,10 @@ module('Unit | Extension', function () {
         const { 'pallet:product': product, 'pallet:category': category } = added;
         const linked = { storefront_product_uuid: 'a' };
 
-        assert.deepEqual(tabs, [['pallet:component:product:details', 'storefront']]);
+        assert.deepEqual(tabs, [
+            ['pallet:component:product:details', 'storefront'],
+            ['engine:pallet', 'storefront-sync'],
+        ]);
         assert.deepEqual([product.badges(linked, t)[0].tone, product.badges({}, t)[0].tone], ['pk-sky', 'pk-neu']);
         assert.deepEqual(product.views({ groups: { 'storefront-unlinked': 4 } }, t)[0].count, 4);
         assert.deepEqual([product.facts(linked, t, 'archive').length, product.facts(linked, t, 'elsewhere').length], [1, 0]);
@@ -86,6 +89,10 @@ module('Unit | Extension', function () {
         product.menu(linked, t, doc)[0].run();
         product.menu({}, t, doc)[0].run();
         assert.deepEqual(opened, ['storefront', ['product/pallet-link', [{}]]]);
+        const order = added['pallet:sales-order'];
+        const sold = { ext: { storefront: { id: 'order_1', store: 'Market', order: { id: 'order_1' }, payment: { state: 'to_collect' } } } };
+        assert.deepEqual([order.badges({}, t), order.facts({}, t), order.menu({}, t, doc)], [[], [], []], 'an order of nobody’s store shows nothing');
+        assert.deepEqual([order.badges(sold, t)[0].tone, order.facts(sold, t).length, order.columns(t)[0].cell(sold).text], ['pk-warn', 1, 'order_1']);
         assert.deepEqual([category.facts({}, t).length, category.facts({ storefront_category_uuid: 'b' }, t).length], [0, 1]);
     });
 });

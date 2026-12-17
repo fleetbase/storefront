@@ -364,11 +364,12 @@ const PALLET_ENGINE_COMPONENT = (name) => new ExtensionComponent('@fleetbase/sto
 
 /**
  * Storefront in Pallet: the tab on a product, its badge, menu and checklist entries, the list's view, column, filter
- * and bulk action, and the notes in its forms. Pallet knows nothing of stores; it draws what is registered here, and
- * without Pallet nobody reads it. Every key is described in Pallet's `pallet-extensions` service.
+ * and bulk action, and the notes in its forms; the order sync's page, and what a store's order shows as a sales
+ * order. Pallet knows nothing of stores; it draws what is registered here, and without Pallet nobody reads it. Every key is described in Pallet's `pallet-extensions` service.
  */
-export function registerStorefrontInPallet(menuService, registryService) {
+export function registerStorefrontInPallet(menuService, registryService, intl) {
     const key = (name) => `storefront.pallet.${name}`;
+    const t = (name) => translate((one) => intl?.t(one), name);
     const isLinked = (product) => Boolean(product.storefront_product_uuid);
     const openLink = (host, products) => host.flow.sheet(PALLET_ENGINE_COMPONENT('pallet-link'), { products }, { width: 900, label: host.intl.t(key('link-to-storefront')) });
 
@@ -436,6 +437,68 @@ export function registerStorefrontInPallet(menuService, registryService) {
         slots: { edit: PALLET_ENGINE_COMPONENT('pallet-notes'), variants: PALLET_ENGINE_COMPONENT('pallet-notes') },
     });
 
+    // Orders of stores: their sync is a page of Pallet's Orders menu, and what they are shows on the sales order.
+    menuService.registerMenuItem(
+        'engine:pallet',
+        new MenuItem({
+            title: t(key('storefront-sync')),
+            description: t(key('sync-page')),
+            slug: 'storefront-sync',
+            view: 'storefront-sync',
+            section: 'orders',
+            icon: 'store',
+            route: 'console.pallet.virtual',
+            routeParams: ['orders', 'storefront-sync'],
+            permission: 'storefront view store',
+            component: PALLET_ENGINE_COMPONENT('pallet-sync'),
+        })
+    );
+
+    const ofStore = (order) => order.ext?.storefront;
+    registryService.register('pallet:sales-order', 'contribution', 'storefront', {
+        badges: (order, say) => {
+            const from = ofStore(order);
+            return from
+                ? [
+                      {
+                          paid: { text: say(key('paid')), tone: 'pk-ok' },
+                          to_collect: { text: say(key('pays-on-delivery')), tone: 'pk-warn' },
+                          refunded: { text: say(key('refunded')), tone: 'pk-neu' },
+                      }[from.payment.state] ?? { text: say(key('not-paid')), tone: 'pk-warn' },
+                  ]
+                : [];
+        },
+        facts: (order, say) => (ofStore(order)?.store ? [{ text: say(key('from-store'), { store: ofStore(order).store }) }] : []),
+        menu: (order, say, host) =>
+            ofStore(order)
+                ? [{ label: say(key('open-in-storefront')), icon: 'store', run: () => host.hostRouter.transitionTo('console.storefront.orders.index.view', ofStore(order).order.id) }]
+                : [],
+        columns: (say) => [
+            {
+                id: 'storefront',
+                label: say(key('storefront-order')),
+                hidden: true,
+                cell: (order) => (ofStore(order)?.id ? { text: ofStore(order).id, mono: true } : { text: '—', muted: true }),
+            },
+        ],
+        filters: (say) => [
+            {
+                key: 'storefront_sync',
+                label: say(key('storefront-sync')),
+                type: 'select',
+                ops: [{ id: 'is', label: say(key('is')) }],
+                params: (op, value) => ({ storefront_sync: value }),
+                options: [
+                    { value: 'conflict', label: say(key('has-a-conflict')) },
+                    { value: 'synced', label: say(key('in-sync')) },
+                ],
+            },
+        ],
+        exports: (say) => [['storefront_order', say(key('storefront-order'))]],
+        activity: (say) => [{ id: 'storefront', label: say(key('storefront-sync')), icon: 'store' }],
+        slots: { conflict: PALLET_ENGINE_COMPONENT('pallet-sync-alert'), overview: PALLET_ENGINE_COMPONENT('pallet-sync-fields'), source: PALLET_ENGINE_COMPONENT('pallet-sync-source') },
+    });
+
     registryService.register('pallet:category', 'contribution', 'storefront', {
         fields: (t) => [{ key: 'storefront_category_uuid', label: t(key('storefront-category')) }],
         facts: (category, t) => (category.storefront_category_uuid ? [{ name: t(key('storefront-mapping')), text: t(key('removed-storefront-categories-unchanged')) }] : []),
@@ -461,7 +524,7 @@ export default {
         // The store's pages for the canvas dock flyout, in collapsible sections like Fleet-Ops'.
         registerStorefrontPages(registryService, (key) => intlService?.t(key), { apiHost: app.lookup('service:fetch')?.host });
 
-        registerStorefrontInPallet(menuService, registryService);
+        registerStorefrontInPallet(menuService, registryService, intlService);
 
         // Register menu item in header
         menuService.registerHeaderMenuItem('Storefront', 'console.storefront', {

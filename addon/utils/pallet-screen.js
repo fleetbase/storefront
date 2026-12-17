@@ -8,8 +8,12 @@ const ENGINE = '@fleetbase/storefront-engine';
 /** One of Storefront's screens in Pallet, by its name under `components/product`. */
 export const screen = (name) => new ExtensionComponent(ENGINE, `product/${name}`);
 
-/** Opens the flow that links Pallet products to Storefront, one after the other. `host` is any of Pallet's screens. */
-export const openLink = (host, products) => host.flow.sheet(screen('pallet-link'), { products }, { width: 900, label: host.intl.t('storefront.pallet.link-to-storefront') });
+/**
+ * Opens the flow that links Pallet products to Storefront, one after the other. `host` is any of Pallet's screens; `find`
+ * is the Storefront product to look for, `{ store, query }`.
+ */
+export const openLink = (host, products, find = null) =>
+    host.flow.sheet(screen('pallet-link'), { products, find }, { width: 900, label: host.intl.t('storefront.pallet.link-to-storefront') });
 
 /**
  * A Storefront screen that Pallet draws. Pallet hands over `@host` (its server, sheets and formats) and `@kit` (its

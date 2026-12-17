@@ -3,6 +3,7 @@
 namespace Fleetbase\Storefront\Console\Commands;
 
 use Fleetbase\Storefront\Support\Inventory;
+use Fleetbase\Storefront\Support\Pallet\OrderSync;
 use Illuminate\Console\Command;
 
 class ReleaseInventoryReservations extends Command
@@ -29,6 +30,9 @@ class ReleaseInventoryReservations extends Command
     public function handle()
     {
         $released = Inventory::releaseExpired();
+
+        // what checkouts hold in Pallet, and orders the queue missed
+        OrderSync::sweep();
 
         $this->info('Released ' . $released . ' expired stock reservation(s).');
 
