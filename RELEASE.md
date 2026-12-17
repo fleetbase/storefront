@@ -12,4 +12,4 @@
 ## Upgrading
 
 - No migrations and no new settings.
-- Requires fleetbase/core-api 2.0.12 or later for realtime authentication. With realtime authentication off (the default), nothing changes.
+- With realtime authentication off (the default), nothing changes: the food-truck token route answers 404.
