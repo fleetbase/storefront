@@ -29,6 +29,9 @@ function storefrontFilterRequest(string $uri, array $query = []): Request
     $request = Request::create('/' . $uri, 'GET', $query);
     $request->setLaravelSession(request()->session());
     $request->session()->put('company', 'company_uuid');
+    // No storefront in the session: public filters fall back to the session company.
+    $request->session()->put('storefront_store', null);
+    $request->session()->put('storefront_network', null);
     $request->setRouteResolver(fn () => new class($uri) {
         public array $action = [];
 
@@ -135,7 +138,7 @@ test('product category slug filter resolves known categories and ignores unknown
     );
 
     expect($known->toSql())->toContain('"category_uuid" in (?, ?)')
-        ->and($known->getBindings())->toBe(['category_uuid', 'cold_brew_uuid'])
+        ->and(array_slice($known->getBindings(), 0, 2))->toBe(['category_uuid', 'cold_brew_uuid'])
         ->and($unknown->toSql())->not->toContain('"category_uuid" in');
 });
 

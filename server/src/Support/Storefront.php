@@ -41,6 +41,59 @@ class Storefront
     private static array $bookingConfigCache = [];
 
     /**
+     * The stores whose records the storefront in the session shows: a store itself, or a
+     * network's active member stores, which can belong to other organizations.
+     *
+     * @param \Illuminate\Contracts\Session\Session|null $session the request's session; the current one when null
+     *
+     * @return array<string>|null null when the session has no storefront
+     */
+    public static function sessionStoreUuids($session = null): ?array
+    {
+        $session = $session ?? session();
+
+        if ($session->get('storefront_store')) {
+            return [$session->get('storefront_store')];
+        }
+
+        if ($session->get('storefront_network')) {
+            $network = Network::where('uuid', $session->get('storefront_network'))->first();
+
+            return $network ? $network->activeStores()->pluck('stores.uuid')->all() : [];
+        }
+
+        return null;
+    }
+
+    /**
+     * Limits a public list to the records the storefront in the session owns, by `$column`.
+     *
+     * A network shows its member stores' records, and they can belong to other organizations,
+     * so the limit is the store or network and not the session company. Without a storefront
+     * in the session it falls back to the session company.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $builder
+     * @param \Illuminate\Contracts\Session\Session $session        the request's session
+     * @param bool                                  $includeNetwork whether the network itself can own records of this kind
+     */
+    public static function scopeToStorefrontOwners($builder, string $column, $session, bool $includeNetwork = false): void
+    {
+        $owners = static::sessionStoreUuids($session);
+
+        if ($owners === null) {
+            $builder->where($builder->qualifyColumn('company_uuid'), $session->get('company'));
+
+            return;
+        }
+
+        if ($includeNetwork && $session->get('storefront_network')) {
+            $owners[] = $session->get('storefront_network');
+        }
+
+        $builder->whereIn($builder->qualifyColumn($column), $owners);
+    }
+
+    /**
      * Returns current store or network based on session `storefront_key`
      * with bare minimum columns, but can optionally pass in more columns to receive.
      *

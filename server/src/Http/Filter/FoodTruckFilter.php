@@ -4,6 +4,7 @@ namespace Fleetbase\Storefront\Http\Filter;
 
 use Fleetbase\FleetOps\Http\Filter\OrderFilter as FleetOpsOrderFilter;
 use Fleetbase\FleetOps\Models\ServiceArea;
+use Fleetbase\Storefront\Support\Storefront;
 
 class FoodTruckFilter extends FleetOpsOrderFilter
 {
@@ -12,10 +13,20 @@ class FoodTruckFilter extends FleetOpsOrderFilter
         $this->builder->where('company_uuid', $this->session->get('company'));
     }
 
+    /**
+     * Trucks of the storefront in the session: a store's, or a network's own and those of its
+     * active member stores, whichever organization they belong to.
+     */
     public function queryForPublic()
     {
-        $this->builder->where('company_uuid', $this->session->get('company'));
-        $this->builder->whereHas('vehicle');
+        $session = $this->session;
+        $this->builder->where(function ($query) use ($session) {
+            Storefront::scopeToStorefrontOwners($query, 'store_uuid', $session);
+
+            if ($session->get('storefront_network')) {
+                $query->orWhere('network_uuid', $session->get('storefront_network'));
+            }
+        });
     }
 
     public function storefront($storefront)

@@ -117,6 +117,9 @@ function nestedCategoriesRequest(array $input = [], string $uri = '/v1/categorie
 {
     $request = Request::create($uri, 'GET', $input);
     $request->setLaravelSession(new SessionStore('nested-categories-test', new ArraySessionHandler(120)));
+    // The storefront public API route, as in production: core lets the model's filter scope lists on it.
+    $request->setRouteResolver(fn () => new Illuminate\Routing\Route(['GET'], 'storefront/v1/' . trim(preg_replace('#^/?v1/#', '', parse_url($uri, PHP_URL_PATH)), '/'), []));
+
     // The API cache keys a list by the request's session (its store or network), as in production.
     foreach (['company', 'storefront_store', 'storefront_network'] as $key) {
         $request->session()->put($key, session($key));
@@ -286,6 +289,30 @@ test('the category resource says a category\'s parent and level, and lists its s
 });
 
 test('a network\'s categories say their parent and level too', function () {
+    // A network with no member stores: its own categories only.
+    $schema = nestedCategoriesDb()->getSchemaBuilder();
+    foreach (['networks', 'stores', 'network_stores'] as $table) {
+        $schema->dropIfExists($table);
+    }
+    $schema->create('networks', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $schema->create('stores', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $schema->create('network_stores', function ($table) {
+        $table->increments('id');
+        $table->string('network_uuid');
+        $table->string('store_uuid');
+        $table->string('status')->default('active');
+        $table->string('category_uuid')->nullable();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    nestedCategoriesDb()->table('networks')->insert(['uuid' => 'network_uuid']);
     session(['storefront_store' => null, 'storefront_network' => 'network_uuid']);
     nestedCategoriesDb()->table('categories')->insert([
         ['uuid' => 'eat', 'public_id' => 'category_eat', 'owner_uuid' => 'network_uuid', 'parent_uuid' => null, 'name' => 'Eat', 'for' => 'storefront_network'],

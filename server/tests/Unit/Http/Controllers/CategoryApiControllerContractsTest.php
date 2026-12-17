@@ -38,6 +38,12 @@ function categoryApiRequest(array $input = []): Request
         'category-api-controller-test',
         new ArraySessionHandler(120)
     ));
+    // The request carries the storefront session, as in production, where the filters read it.
+    foreach (['company', 'storefront_store', 'storefront_network'] as $key) {
+        $request->session()->put($key, session($key));
+    }
+    // The storefront public API route, as in production: core lets the model's filter scope lists on it.
+    $request->setRouteResolver(fn () => new Illuminate\Routing\Route(['GET'], 'storefront/v1/' . trim('categories', '/'), []));
     app()->instance('request', $request);
 
     return $request;
