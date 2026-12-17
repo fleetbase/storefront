@@ -13,10 +13,11 @@ use Fleetbase\Support\SocketCluster\SocketToken;
 /**
  * Storefront's part of realtime socket authentication.
  *
- * Mints the two principals storefront owns — `customer` (a signed-in storefront
- * customer) and `checkout` (whoever started a checkout, guest or not, limited by
- * `scp` to that checkout's channel) — and authorizes the two channel prefixes it
- * owns: `storefront.{store|network}` and `checkout.{checkout}`.
+ * Mints the principals storefront owns — `customer` (a signed-in storefront customer),
+ * `checkout` (whoever started a checkout, guest or not, limited by `scp` to that
+ * checkout's channel) and the food-truck viewer (anyone browsing the app, limited by
+ * `scp` to the vehicle channels of the storefront's food trucks) — and authorizes the
+ * two channel prefixes it owns: `storefront.{store|network}` and `checkout.{checkout}`.
  *
  * Storefront keys have no test mode, so every storefront principal is `live`.
  */
@@ -66,6 +67,60 @@ class StorefrontSocket
     }
 
     /**
+     * The most food trucks one viewer token covers, so the token stays a reasonable size.
+     */
+    public const FOOD_TRUCK_LIMIT = 100;
+
+    /**
+     * Builds the food-truck viewer principal: it may subscribe to the listed vehicle channels
+     * of this storefront's food trucks and nothing else, so it can hold no customer data.
+     *
+     * It uses core's `tracking` kind, the kind for public viewers limited by `scp`.
+     *
+     * @param array<string> $channels
+     */
+    public static function foodTruckPrincipal(Store|Network $storefront, array $channels): SocketPrincipal
+    {
+        return SocketPrincipal::fromClaims([
+            'kind' => 'tracking',
+            'sub'  => 'food-trucks:' . $storefront->uuid,
+            'cid'  => $storefront->company_uuid,
+            'cpid' => static::companyPublicId($storefront->company_uuid),
+            'env'  => static::ENV,
+            'ids'  => [],
+            'adm'  => false,
+            'scp'  => array_values(array_unique($channels)),
+            'sid'  => $storefront->uuid,
+        ]);
+    }
+
+    /**
+     * The channels a food truck's live position is published on: its vehicle's, by uuid and public id.
+     *
+     * @return array<string>
+     */
+    public static function foodTruckChannels(iterable $foodTrucks): array
+    {
+        $channels = [];
+
+        foreach ($foodTrucks as $foodTruck) {
+            $vehicle = $foodTruck->vehicle;
+
+            if (!$vehicle) {
+                continue;
+            }
+
+            foreach ([$vehicle->uuid, $vehicle->public_id] as $id) {
+                if (is_string($id) && $id !== '') {
+                    $channels[] = 'vehicle.' . $id;
+                }
+            }
+        }
+
+        return array_values(array_unique($channels));
+    }
+
+    /**
      * Mints the socket token returned with an initialized checkout, or null while socket auth is disabled.
      */
     public static function checkoutToken(Checkout $checkout): ?array
@@ -99,8 +154,9 @@ class StorefrontSocket
     /**
      * `storefront.{id}` — id is a store or network uuid, public id or key.
      *
-     * Console users and API credentials may subscribe to their own company's
-     * storefronts; a customer only to the storefront their token was minted for.
+     * Only console users and API credentials of the storefront's company. The channel
+     * carries the events of every order and customer of the store, so a customer may not
+     * subscribe: a customer follows their own orders on `order.{id}` instead.
      */
     public static function authorizeStorefront(SocketPrincipal $principal, string $id, string $channel): bool
     {
@@ -110,15 +166,7 @@ class StorefrontSocket
             return false;
         }
 
-        if ($principal->isCompanyScoped()) {
-            return true;
-        }
-
-        if ($principal->kind === 'customer') {
-            return $principal->sid !== null && $storefront->uuid === $principal->sid;
-        }
-
-        return false;
+        return $principal->isCompanyScoped();
     }
 
     /**
