@@ -1,15 +1,14 @@
-> v0.5.2 ~ "Food trucks follow live with realtime authentication, and store channels for staff only"
+> v0.5.3 ~ "Push apps"
 
 ---
 ## Highlights
 
-- **Guests and customers can follow food trucks live with realtime authentication on.** `POST storefront/v1/food-trucks/socket-token`, called with the store or network key alone, returns a socket token and the `channels` it covers: the vehicle channels (`vehicle.<uuid>` and `vehicle.<public_id>`) of the food trucks this storefront shows, at most 100 trucks.
-  - The token can subscribe to those channels and nothing else, so it carries no customer or order data. It lasts 30 minutes; fetch a new one to pick up trucks added since.
-  - It answers 404 while realtime authentication is off, or when the storefront has no food truck with a vehicle, so an app can keep connecting without a token.
-- **Customers can no longer subscribe to `storefront.<id>`.** That channel carries the events of every order and customer of the store, so it is now for console users and API keys of the store's organization only. A customer follows their own orders on `order.<id>` and their checkout on `checkout.<id>`, as the Storefront app already does.
+- **Push notifications go through push apps.** Each store and network has one push app (core-api's push apps, the same ones Fleet-Ops uses) holding its mobile app's Apple and Firebase settings, plus an optional Sign in with Apple key. Storefront's own notification channels and push senders are gone. Set it up under **Settings → Push notifications** (a network: **Settings → Notifications**).
+- **Installed apps keep working.** Upgrading turns each store's and network's APN, FCM and Sign in with Apple channels into its push app and links the devices registered from it. Apps keep registering with their storefront key; `noty_channel_…` keys sent as `push_app` still resolve.
 
 ---
 ## Upgrading
 
-- No migrations and no new settings.
-- With realtime authentication off (the default), nothing changes: the food-truck token route answers 404.
+- **Requires fleetbase/core-api v2.0.3** (push apps). Upgrade core-api first.
+- Run `php artisan migrate` after upgrading. The migration moves notification channels into push apps and leaves the `notification_channels` table in place.
+- The internal `notification-channels` endpoints are replaced by `storefront/int/v1/push-apps/{store or network}`. Roles keep the same `storefront … notification-channel` permissions.
