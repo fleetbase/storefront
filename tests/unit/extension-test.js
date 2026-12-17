@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import { registerWidgets } from '@fleetbase/storefront-engine/extension';
+import { registerStorefrontInPallet, registerWidgets } from '@fleetbase/storefront-engine/extension';
 
 module('Unit | Extension', function () {
     test('registers storefront dashboard widgets', function (assert) {
@@ -65,5 +65,27 @@ module('Unit | Extension', function () {
             dashboardRegistration.widgets.map((widget) => widget.id),
             ['storefront-key-metrics-widget']
         );
+    });
+
+    test('registerStorefrontInPallet adds the tab, the list entries and the category field to Pallet', function (assert) {
+        const tabs = [];
+        const added = {};
+        registerStorefrontInPallet({ registerMenuItem: (registry, item) => tabs.push([registry, item.slug]) }, { register: (registry, list, key, value) => (added[registry] = value) });
+        const t = (key) => key;
+        const { 'pallet:product': product, 'pallet:category': category } = added;
+        const linked = { storefront_product_uuid: 'a' };
+
+        assert.deepEqual(tabs, [['pallet:component:product:details', 'storefront']]);
+        assert.deepEqual([product.badges(linked, t)[0].tone, product.badges({}, t)[0].tone], ['pk-sky', 'pk-neu']);
+        assert.deepEqual(product.views({ groups: { 'storefront-unlinked': 4 } }, t)[0].count, 4);
+        assert.deepEqual([product.facts(linked, t, 'archive').length, product.facts(linked, t, 'elsewhere').length], [1, 0]);
+        assert.strictEqual(product.columns(t)[0].cell({}).muted, true);
+
+        const opened = [];
+        const doc = { intl: { t }, goTab: (tab) => opened.push(tab), flow: { sheet: (component, args) => opened.push([component.path, args.products]) } };
+        product.menu(linked, t, doc)[0].run();
+        product.menu({}, t, doc)[0].run();
+        assert.deepEqual(opened, ['storefront', ['product/pallet-link', [{}]]]);
+        assert.deepEqual([category.facts({}, t).length, category.facts({ storefront_category_uuid: 'b' }, t).length], [0, 1]);
     });
 });

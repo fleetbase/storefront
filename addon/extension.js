@@ -1,4 +1,4 @@
-import { Widget, ExtensionComponent } from '@fleetbase/ember-core/contracts';
+import { Widget, ExtensionComponent, MenuItem } from '@fleetbase/ember-core/contracts';
 
 /** Name of the backdrop the trucks pages show their map on. */
 export const STOREFRONT_TRUCKS_BACKDROP = 'storefront:trucks-map';
@@ -360,6 +360,89 @@ export function registerStorefrontPages(registryService, t, options) {
     return panels;
 }
 
+const PALLET_ENGINE_COMPONENT = (name) => new ExtensionComponent('@fleetbase/storefront-engine', `product/${name}`);
+
+/**
+ * Storefront in Pallet: the tab on a product, its badge, menu and checklist entries, the list's view, column, filter
+ * and bulk action, and the notes in its forms. Pallet knows nothing of stores; it draws what is registered here, and
+ * without Pallet nobody reads it. Every key is described in Pallet's `pallet-extensions` service.
+ */
+export function registerStorefrontInPallet(menuService, registryService) {
+    const key = (name) => `storefront.pallet.${name}`;
+    const isLinked = (product) => Boolean(product.storefront_product_uuid);
+    const openLink = (host, products) => host.flow.sheet(PALLET_ENGINE_COMPONENT('pallet-link'), { products }, { width: 900, label: host.intl.t(key('link-to-storefront')) });
+
+    menuService.registerMenuItem(
+        'pallet:component:product:details',
+        new MenuItem({ title: 'Storefront', slug: 'storefront', icon: 'store', priority: 60, component: PALLET_ENGINE_COMPONENT('pallet-tab') })
+    );
+
+    registryService.register('pallet:product', 'contribution', 'storefront', {
+        badges: (product, t) => [isLinked(product) ? { text: t(key('linked-badge')), tone: 'pk-sky', dot: true } : { text: t(key('unlinked-badge')), tone: 'pk-neu' }],
+        menu: (product, t, doc) => [
+            { label: t(key(isLinked(product) ? 'storefront-link' : 'menu-link')), icon: 'store', run: () => (isLinked(product) ? doc.goTab('storefront') : openLink(doc, [product])) },
+        ],
+        views: (counts, t) => [{ id: 'storefront-unlinked', label: t(key('not-on-storefront')), count: counts.groups?.['storefront-unlinked'] }],
+        columns: (t) => [
+            {
+                id: 'storefront',
+                label: t(key('storefront')),
+                hidden: true,
+                cell: (product) => (isLinked(product) ? { text: t(key('linked')), tone: 'pk-ok' } : { text: t(key('unlinked-option')), muted: true }),
+            },
+        ],
+        filters: (t, { is, one }) => [
+            {
+                key: 'storefront',
+                label: t(key('storefront')),
+                type: 'select',
+                ops: is,
+                params: one('storefront'),
+                options: [
+                    { value: 'linked', label: t(key('linked')) },
+                    { value: 'unlinked', label: t(key('unlinked-option')) },
+                ],
+            },
+        ],
+        bulk: (t) => [{ label: t(key('link-to-storefront')), note: t(key('one-at-a-time')), icon: 'store', isSingle: true, run: (list, products) => openLink(list, products) }],
+        exports: (t) => [['storefront', t(key('storefront-link'))]],
+        activity: (t) => [{ id: 'storefront', label: t(key('storefront-sync')), icon: 'store' }],
+        setup: (product, t, doc) => [
+            {
+                id: 'storefront',
+                title: t(key('link-to-storefront')),
+                note: t(key('optional')),
+                isDone: isLinked(product),
+                isOptional: true,
+                label: t(key('link')),
+                run: () => openLink(doc, [product]),
+            },
+        ],
+        facts: (product, t, moment) => {
+            const said = { adjust: 'gets-the-new-available-count', archive: 'linked-it-stops-selling-there' }[moment];
+            return said ? [{ name: t(key('storefront')), text: t(key(isLinked(product) ? said : 'not-linked')), isMuted: !isLinked(product) }] : [];
+        },
+        optionDisplays: (t) => [
+            {
+                title: t(key('show-on-storefront-as')),
+                label: t(key('how-storefront-shows-it')),
+                choices: [
+                    { id: 'swatch', label: t(key('swatch')), note: t(key('shown-as-swatches')) },
+                    { id: 'select', label: t(key('select')), note: t(key('shown-as-a-select')) },
+                    { id: 'pills', label: t(key('pills')), note: t(key('shown-as-pills')) },
+                ],
+            },
+        ],
+        slots: { edit: PALLET_ENGINE_COMPONENT('pallet-notes'), variants: PALLET_ENGINE_COMPONENT('pallet-notes') },
+    });
+
+    registryService.register('pallet:category', 'contribution', 'storefront', {
+        fields: (t) => [{ key: 'storefront_category_uuid', label: t(key('storefront-category')) }],
+        facts: (category, t) => (category.storefront_category_uuid ? [{ name: t(key('storefront-mapping')), text: t(key('removed-storefront-categories-unchanged')) }] : []),
+        slots: { editor: PALLET_ENGINE_COMPONENT('pallet-category') },
+    });
+}
+
 export default {
     setupExtension(app, universe) {
         const menuService = universe.getService('menu');
@@ -377,6 +460,8 @@ export default {
 
         // The store's pages for the canvas dock flyout, in collapsible sections like Fleet-Ops'.
         registerStorefrontPages(registryService, (key) => intlService?.t(key), { apiHost: app.lookup('service:fetch')?.host });
+
+        registerStorefrontInPallet(menuService, registryService);
 
         // Register menu item in header
         menuService.registerHeaderMenuItem('Storefront', 'console.storefront', {

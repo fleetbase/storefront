@@ -1,0 +1,6 @@
+<section class="pk-card" ...attributes>
+    <div class="pk-ch"><b>{{t "storefront.pallet.sync-rules"}}</b></div>
+    {{#each this.rows key="key" as |row|}}
+        <div class="pk-keyrow"><div class="pk-col pk-grow"><b>{{row.label}}</b><span class="pk-meta">{{row.note}}</span></div><button type="button" class="pk-tg {{if row.isOn 'pk-on'}}" role="switch" aria-checked={{if row.isOn "true" "false"}} aria-label={{row.label}} disabled={{@with.disabled}} {{on "click" (fn @with.onToggle row.key (not row.isOn))}}></button></div>
+    {{/each}}
+</section>

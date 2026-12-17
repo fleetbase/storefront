@@ -347,6 +347,22 @@ Route::prefix(config('storefront.api.routing.prefix', 'storefront'))->namespace(
                                 $router->get('{id}/audience', $controller('audience'));
                             }
                         );
+                        // Pallet products linked to a store's: only where Pallet is installed
+                        if (Fleetbase\Storefront\Support\Pallet\Extension::installed()) {
+                            $router->group(['prefix' => 'pallet'], function ($router) {
+                                $router->get('categories', 'Pallet\ProductLinkController@categories');
+                                $router->get('products/{id}', 'Pallet\ProductLinkController@show');
+                                $router->get('products/{id}/search', 'Pallet\ProductLinkController@candidates');
+                                $router->get('products/{id}/choices', 'Pallet\ProductLinkController@choices');
+                                $router->post('products/{id}/create', 'Pallet\ProductLinkController@createProduct');
+                                $router->post('products/{id}/link', 'Pallet\ProductLinkController@link');
+                                $router->post('products/{id}/unlink', 'Pallet\ProductLinkController@unlink');
+                                $router->post('products/{id}/sync', 'Pallet\ProductLinkController@sync');
+                                $router->put('products/{id}/rules', 'Pallet\ProductLinkController@rules');
+                                $router->get('products/{id}/variants', 'Pallet\ProductLinkController@variants');
+                                $router->put('products/{id}/variants', 'Pallet\ProductLinkController@mapVariants');
+                            });
+                        }
                         $router->fleetbaseRoutes('reviews');
                         $router->fleetbaseRoutes('votes');
                         $router->fleetbaseRoutes('food-trucks');
@@ -375,3 +391,33 @@ Route::prefix(config('storefront.api.routing.prefix', 'storefront'))->namespace(
         );
     }
 );
+
+/*
+|--------------------------------------------------------------------------
+| Stock of a store in Pallet
+|--------------------------------------------------------------------------
+|
+| What carts, checkouts and orders read and reserve. These stay under Pallet's own prefix, where they were before
+| Storefront took them over, and exist only where Pallet is installed.
+*/
+if (Fleetbase\Storefront\Support\Pallet\Extension::installed()) {
+    Route::prefix(config('pallet.api.routing.prefix', 'pallet') . '/' . config('pallet.api.routing.internal_prefix', 'int') . '/v1/storefront')
+        ->middleware(['fleetbase.protected', Fleetbase\Pallet\Http\Middleware\LimitToWarehouseRole::class])
+        ->namespace('Fleetbase\Storefront\Http\Controllers\Pallet')
+        ->group(function ($router) {
+            $router->get('inventory/resolve', 'InventoryController@resolve');
+            $router->get('inventory/availability', 'InventoryController@availability');
+            $router->post('inventory/availability-batch', 'InventoryController@availabilityBatch');
+            $router->post('inventory/link', 'InventoryController@link');
+            $router->post('inventory/unlink', 'InventoryController@unlink');
+            $router->post('inventory/reserve', 'InventoryController@reserve');
+            $router->post('inventory/reserve-batch', 'InventoryController@reserveBatch');
+            $router->get('inventory/reservations/context', 'InventoryController@contextReservations');
+            $router->post('inventory/reservations/release-context', 'InventoryController@releaseContext');
+            $router->post('inventory/reservations/commit-context', 'InventoryController@commitContext');
+            $router->post('inventory/reservations/release-batch', 'InventoryController@releaseBatch');
+            $router->post('inventory/reservations/commit-batch', 'InventoryController@commitBatch');
+            $router->post('inventory/reservations/{id}/release', 'InventoryController@release');
+            $router->post('inventory/reservations/{id}/commit', 'InventoryController@commit');
+        });
+}
