@@ -402,7 +402,7 @@ Route::prefix(config('storefront.api.routing.prefix', 'storefront'))->namespace(
 */
 if (Fleetbase\Storefront\Support\Pallet\Extension::installed()) {
     Route::prefix(config('pallet.api.routing.prefix', 'pallet') . '/' . config('pallet.api.routing.internal_prefix', 'int') . '/v1/storefront')
-        ->middleware(['fleetbase.protected', Fleetbase\Pallet\Http\Middleware\LimitToWarehouseRole::class])
+        ->middleware(['fleetbase.protected', Fleetbase\Pallet\Http\Middleware\RequirePermission::class])
         ->namespace('Fleetbase\Storefront\Http\Controllers\Pallet')
         ->group(function ($router) {
             $router->get('inventory/resolve', 'InventoryController@resolve');
