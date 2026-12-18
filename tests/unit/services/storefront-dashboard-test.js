@@ -1,6 +1,8 @@
 import { module, test } from 'qunit';
 import { setupTest } from 'dummy/tests/helpers';
 import { settled } from '@ember/test-helpers';
+import Service from '@ember/service';
+import { format, subDays } from 'date-fns';
 
 module('Unit | Service | storefront-dashboard', function (hooks) {
     setupTest(hooks);
@@ -126,6 +128,50 @@ module('Unit | Service | storefront-dashboard', function (hooks) {
 
         test('a request that throws rejects every tile that shares it', async function (assert) {
             await assert.rejects(this.service.loadOverview('broken'), /Overview unavailable/);
+        });
+    });
+
+    module('the dashboard toggle', function (hooks) {
+        hooks.beforeEach(function () {
+            const test = this;
+            this.shownPeriod = null;
+            this.owner.register(
+                'service:dashboard',
+                class extends Service {
+                    get shownPeriod() {
+                        return test.shownPeriod;
+                    }
+                    followPeriod(callback) {
+                        test.toggle = callback;
+                    }
+                }
+            );
+        });
+
+        test('the widgets follow its period, once per change', function (assert) {
+            const service = this.owner.lookup('service:storefront-dashboard');
+            const today = format(new Date(), 'yyyy-MM-dd');
+            let reloads = 0;
+            service.on('periodChanged', () => reloads++);
+
+            this.toggle('month');
+            assert.strictEqual(reloads, 0, 'it is on the last 30 days already');
+
+            this.toggle('week');
+            assert.strictEqual(service.label, 'Last 7 Days');
+            assert.deepEqual(service.queryParams, { start: format(subDays(new Date(), 6), 'yyyy-MM-dd'), end: today });
+
+            this.toggle('year');
+            assert.strictEqual(reloads, 1, 'an unknown period is ignored');
+        });
+
+        test('it starts on the period the toggle shows', function (assert) {
+            this.shownPeriod = 'today';
+            const service = this.owner.lookup('service:storefront-dashboard');
+            const today = format(new Date(), 'yyyy-MM-dd');
+
+            assert.strictEqual(service.label, 'Today');
+            assert.deepEqual(service.queryParams, { start: today, end: today });
         });
     });
 });

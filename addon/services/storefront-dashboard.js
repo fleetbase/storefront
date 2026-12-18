@@ -3,14 +3,22 @@ import Evented from '@ember/object/evented';
 import { action } from '@ember/object';
 import { tracked } from '@glimmer/tracking';
 import { next } from '@ember/runloop';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, subDays } from 'date-fns';
 import { createDateRangeButtons, formatDateRange, getDateRangeByLabel } from '../utils/commerce-date-ranges';
 
 const DEFAULT_RANGE_LABEL = 'Last 30 Days';
 const QUERY_DATE_FORMAT = 'yyyy-MM-dd';
 
+/** The dashboard toggle's periods: their label, and their days up to and including today. */
+const PERIODS = {
+    today: { label: 'Today', days: 1 },
+    week: { label: 'Last 7 Days', days: 7 },
+    month: { label: 'Last 30 Days', days: 30 },
+};
+
 export default class StorefrontDashboardService extends Service.extend(Evented) {
     @service fetch;
+    @service dashboard;
 
     @tracked start;
     @tracked end;
@@ -25,9 +33,28 @@ export default class StorefrontDashboardService extends Service.extend(Evented) 
 
     constructor() {
         super(...arguments);
-        const [startDate, endDate] = getDateRangeByLabel(DEFAULT_RANGE_LABEL);
-        this.setRange(startDate, endDate, DEFAULT_RANGE_LABEL, { silent: true });
+        // Where the dashboard has its period toggle, its widgets report on that period.
+        // Elsewhere the date picker sets the range, from a default of the last 30 days.
+        const shownPeriod = this.dashboard.shownPeriod;
+        if (PERIODS[shownPeriod]) {
+            this.followDashboardPeriod(shownPeriod, { silent: true });
+        } else {
+            const [startDate, endDate] = getDateRangeByLabel(DEFAULT_RANGE_LABEL);
+            this.setRange(startDate, endDate, DEFAULT_RANGE_LABEL, { silent: true });
+        }
         this.datePickerButtons = this.createDatePickerButtons();
+
+        this.dashboard.followPeriod?.((period) => this.followDashboardPeriod(period));
+    }
+
+    /** Reports on the dashboard's period; `setRange` skips the range it already has. */
+    followDashboardPeriod(period, options = {}) {
+        const { label, days } = PERIODS[period] ?? {};
+
+        if (days) {
+            const today = new Date();
+            this.setRange(subDays(today, days - 1), today, label, options);
+        }
     }
 
     get queryParams() {
