@@ -77,7 +77,8 @@ export default class StorefrontTruckMapComponent extends Component {
             const marker = L.marker(latlng).addTo(this.layer);
             const name = get(truck, 'vehicle.display_name') ?? get(truck, 'vehicle.plate_number') ?? get(truck, 'public_id');
 
-            marker.bindTooltip(String(name ?? ''), { direction: 'top', offset: [-15, -10] });
+            // Text, not a string: Leaflet reads a string as HTML.
+            marker.bindTooltip(document.createTextNode(String(name ?? '')), { direction: 'top', offset: [-15, -10] });
             marker.on('click', () => this.args.onSelect?.(truck));
         });
 
