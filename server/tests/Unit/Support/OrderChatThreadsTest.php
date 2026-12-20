@@ -52,6 +52,24 @@ test('the store and driver thread is started once, with roles, and moves to a re
         ->and(OrderChat::find($reassigned, OrderChat::KIND_DISPATCH)->uuid)->toBe($channel->uuid);
 });
 
+test('the threads Fleet-Ops and Navigator started are the order\'s own, after one started here', function () {
+    $order = orderOpsCoverageOrder('order_shared');
+    $start = fn (string $kind, array $meta = []) => ChatChannel::create(['company_uuid' => $order->company_uuid, 'created_by_uuid' => 'staff_user_uuid', 'name' => $kind, 'meta' => ['order_public_id' => 'order_shared', 'kind' => $kind, ...$meta]]);
+
+    $customer = $start('customer');
+    $dispatch = $start('driver');
+    $group    = $start('group');
+    ChatChannel::create(['company_uuid' => 'another_company_uuid', 'created_by_uuid' => 'staff_user_uuid', 'name' => 'x', 'meta' => ['order_public_id' => 'order_shared', 'kind' => 'customer']]);
+
+    expect(OrderChat::find($order, OrderChat::KIND_CUSTOMER)->uuid)->toBe($customer->uuid)
+        ->and(OrderChat::find($order, OrderChat::KIND_DISPATCH)->uuid)->toBe($dispatch->uuid)
+        ->and(OrderChat::find($order)->uuid)->toBe($group->uuid)
+        ->and(OrderChat::openDispatch($order, 'staff_user_uuid')->uuid)->toBe($dispatch->uuid);
+
+    $own = $start('group', ['storefront_order_uuid' => $order->uuid]);
+    expect(OrderChat::find($order)->uuid)->toBe($own->uuid);
+});
+
 test('store staff are console users of the order company who are not drivers', function () {
     $channel = new ChatChannel();
     $channel->forceFill(['company_uuid' => 'company_uuid']);

@@ -61,14 +61,20 @@ class OrderChat
      */
     public static function find(Order $order, string $kind = self::KIND_DRIVER): ?ChatChannel
     {
-        $query = ChatChannel::where('company_uuid', $order->company_uuid)->where('meta->' . static::META_ORDER_UUID, $order->uuid);
+        // Fleet-Ops and Navigator mark an order's chats with its public id only.
+        $query = ChatChannel::where('company_uuid', $order->company_uuid)->where(
+            fn ($query) => $query->where('meta->' . static::META_ORDER_UUID, $order->uuid)->orWhere('meta->' . static::META_PUBLIC_ID, $order->public_id)
+        );
 
-        return match ($kind) {
-            static::KIND_CUSTOMER => $query->where('meta->' . static::META_KIND, static::KIND_CUSTOMER)->first(),
-            static::KIND_DISPATCH => $query->where('meta->' . static::META_KIND, static::CHANNEL_KIND_DISPATCH)->first(),
+        $query = match ($kind) {
+            static::KIND_CUSTOMER => $query->where('meta->' . static::META_KIND, static::KIND_CUSTOMER),
+            static::KIND_DISPATCH => $query->where('meta->' . static::META_KIND, static::CHANNEL_KIND_DISPATCH),
             // The customer and driver thread: tagged `group`, or untagged from before kinds existed.
-            default => $query->where(fn ($query) => $query->whereNull('meta->' . static::META_KIND)->orWhere('meta->' . static::META_KIND, static::CHANNEL_KIND_GROUP))->first(),
+            default => $query->where(fn ($query) => $query->whereNull('meta->' . static::META_KIND)->orWhere('meta->' . static::META_KIND, static::CHANNEL_KIND_GROUP)),
         };
+
+        // Where an order has two from before they were shared, the one started here.
+        return $query->oldest()->get()->sortByDesc(fn (ChatChannel $channel) => data_get($channel->meta, static::META_ORDER_UUID) === $order->uuid)->first();
     }
 
     public static function normalizeKind(?string $kind): string

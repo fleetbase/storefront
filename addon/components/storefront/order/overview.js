@@ -59,7 +59,7 @@ export default class StorefrontOrderOverviewComponent extends Component {
     onCompanyEvent({ event, data } = {}) {
         // A thread this order did not have yet: learn it (and any unread) from the overview.
         const orderUuid = this.order?.id ?? this.order?.uuid;
-        if (event === 'chat_channel.created' && orderUuid && data?.meta?.storefront_order_uuid === orderUuid) {
+        if (event === 'chat_channel.created' && orderUuid && (data?.meta?.storefront_order_uuid === orderUuid || data?.meta?.order_public_id === this.order.public_id)) {
             // The thread's kind as the channel is tagged: `customer`, `driver` (dispatch), else the
             // customer-and-driver thread.
             const kind = { customer: 'customer', driver: 'dispatch' }[data.meta.kind] ?? 'group';
