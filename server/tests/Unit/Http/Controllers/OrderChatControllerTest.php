@@ -722,6 +722,24 @@ test('the chat observer ignores non-order chats, missing orders and customers, a
     expect($this->notifications->sent)->toBe([]);
 });
 
+test('the customer is told of messages in their own chats, never of what the store and the driver write to each other', function () {
+    $observer = new ChatMessageObserver();
+    $order    = Order::where('public_id', 'order_active')->first();
+    $say      = function (ChatChannel $channel) use ($observer) {
+        $sender = OrderChat::participantFor($channel, 'driver_user_uuid') ?? OrderChat::join($channel, 'driver_user_uuid', OrderChat::ROLE_DRIVER);
+        $observer->created(new ChatMessage(['chat_channel_uuid' => $channel->uuid, 'sender_uuid' => $sender->uuid, 'content' => 'Hello']));
+
+        return count($this->notifications->sentTo(CHAT_CUSTOMER_UUID, StorefrontOrderChatMessage::class));
+    };
+
+    $private = OrderChat::openDispatch($order, 'staff_user_uuid');
+
+    expect($private->meta)->toHaveKey(OrderChat::META_ORDER_UUID)
+        ->and($say($private))->toBe(0)
+        ->and($say(OrderChat::open($order)))->toBe(1)
+        ->and($say(OrderChat::openStore($order)))->toBe(2);
+});
+
 test('order chat helpers find the order and refuse to open without accounts', function () {
     $order = Order::where('public_id', 'order_active')->first();
     $chat  = OrderChat::open($order);

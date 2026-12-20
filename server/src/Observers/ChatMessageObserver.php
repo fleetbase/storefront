@@ -7,7 +7,8 @@ use Fleetbase\Storefront\Notifications\StorefrontOrderChatMessage;
 use Fleetbase\Storefront\Support\OrderChat;
 
 /**
- * Pushes driver messages in an order chat to the customer's storefront app.
+ * Pushes messages in the chats a customer takes part in, with the driver or the store, to
+ * their storefront app.
  *
  * Core notifies chat participants through their user's devices. Customers' devices are
  * registered with the storefront instead, so storefront sends its own notification.
@@ -18,6 +19,11 @@ class ChatMessageObserver
     {
         $channel = $message->chatChannel;
         if (!$channel || !data_get($channel->meta, OrderChat::META_ORDER_UUID)) {
+            return;
+        }
+
+        // The store and the driver's own thread is about the customer's order, but not for them.
+        if (OrderChat::kindOf($channel) === OrderChat::KIND_DISPATCH) {
             return;
         }
 
