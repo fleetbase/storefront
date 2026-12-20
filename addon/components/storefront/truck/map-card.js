@@ -3,9 +3,8 @@ import { get } from '@ember/object';
 import truckPresence from '../../../utils/truck-presence';
 
 /**
- * A truck's card on the trucks map: its vehicle, driver, presence and where it serves.
- * `@variant="tooltip"` is the hover card (no actions), `"row"` a row of the map page's list; otherwise it is the marker's popover,
- * with Open truck (`@onOpen`) and, given `@onOpenVehicle`, Open vehicle.
+ * A truck's row in the list beside the trucks map: its vehicle, driver and presence, and with
+ * `@showOrders` its orders today.
  */
 export default class StorefrontTruckMapCardComponent extends Component {
     get truck() {
@@ -32,24 +31,7 @@ export default class StorefrontTruckMapCardComponent extends Component {
         return truckPresence(this.truck);
     }
 
-    get serviceAreaName() {
-        return get(this.truck, 'service_area.name');
-    }
-
-    get zoneName() {
-        return get(this.truck, 'zone.name');
-    }
-
     get ordersToday() {
         return Number(get(this.truck, 'today.orders') ?? 0);
-    }
-
-    get isTooltip() {
-        return this.args.variant === 'tooltip';
-    }
-
-    /** A row in the map page's list: the head and presence only. */
-    get isRow() {
-        return this.args.variant === 'row';
     }
 }

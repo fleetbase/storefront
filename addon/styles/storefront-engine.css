@@ -6735,8 +6735,13 @@ body[data-theme='dark'] .storefront-truck-panel__dot {
     white-space: nowrap;
 }
 
+.storefront-truck-map-frame {
+    position: relative;
+}
+
 .storefront-truck-map {
     width: 100%;
+    height: 100%;
     border: 1px solid var(--fb-border);
     border-radius: 0.375rem;
     overflow: hidden;
@@ -13565,57 +13570,17 @@ body[data-theme='dark'] .fb-dashboard-canvas .storefront-kpi-value {
     filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 35%));
 }
 
-/* Hover card and popover: the canvas' surface, not Leaflet's white boxes. */
-.leaflet-tooltip.storefront-truck-map-tooltip,
-.storefront-truck-map-popover .leaflet-popup-content-wrapper {
-    padding: 0;
-    border: 1px solid var(--fb-border);
-    border-radius: 12px;
-    background-color: var(--fb-surface);
-    box-shadow: var(--fb-shadow-chrome);
-    color: var(--fb-text);
-}
-
-.leaflet-tooltip.storefront-truck-map-tooltip::before {
-    display: none;
-}
-
-.storefront-truck-map-popover .leaflet-popup-content {
-    width: auto !important;
-    margin: 0;
-    line-height: normal;
-}
-
-.storefront-truck-map-popover .leaflet-popup-tip {
-    border: 1px solid var(--fb-border);
-    background-color: var(--fb-surface);
-    box-shadow: none;
-}
-
+/* A row of the map page's list: the vehicle over its presence, which lines up with the name. */
 .storefront-truck-map-card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    width: 272px;
-    padding: 14px;
+    gap: 6px;
+    width: 100%;
+    padding: 8px 10px;
     font-size: 12px;
     white-space: normal;
 }
 
-.storefront-truck-map-card.is-tooltip {
-    width: 248px;
-}
-
-/* A row of the map page's list: the vehicle over its presence, which lines up with the name. */
-.storefront-truck-map-card.is-row {
-    gap: 6px;
-    width: 100%;
-    padding: 8px 10px;
-}
-
-.storefront-truck-map-card.is-row .storefront-truck-map-card__presence {
-    padding-left: 38px;
-}
 
 .storefront-truck-map-card__head {
     display: flex;
@@ -13626,15 +13591,10 @@ body[data-theme='dark'] .fb-dashboard-canvas .storefront-kpi-value {
 
 .storefront-truck-map-card__avatar {
     flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    object-fit: contain;
-}
-
-.storefront-truck-map-card.is-row .storefront-truck-map-card__avatar {
     width: 28px;
     height: 28px;
+    border-radius: 8px;
+    object-fit: contain;
 }
 
 .storefront-truck-map-card__identity {
@@ -13676,39 +13636,7 @@ body[data-theme='dark'] .fb-dashboard-canvas .storefront-kpi-value {
 .storefront-truck-map-card__presence {
     display: flex;
     flex: none;
-}
-
-.storefront-truck-map-card__facts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 12px;
-    margin: 0;
-    padding-top: 10px;
-    border-top: 1px solid var(--fb-border);
-}
-
-.storefront-truck-map-card__facts .is-wide {
-    grid-column: 1 / -1;
-}
-
-.storefront-truck-map-card__facts dt {
-    color: var(--fb-muted);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.storefront-truck-map-card__facts dd {
-    margin: 2px 0 0;
-    color: var(--fb-text);
-    font-size: 12px;
-}
-
-.storefront-truck-map-card__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
+    padding-left: 38px;
 }
 
 /* The page over the map: only its panel takes the pointer. */
@@ -14488,73 +14416,6 @@ button.storefront-truck-card__name:hover {
 .storefront-store-map-legend__keys i.is-awaiting {
     border-style: dashed;
     border-color: var(--fb-warn);
-}
-
-.storefront-store-map-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: 300px;
-    padding: 14px;
-    font-size: 12px;
-    white-space: normal;
-}
-
-.storefront-store-map-card__head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.storefront-store-map-card__identity {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.storefront-store-map-card__name {
-    color: var(--fb-text);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.storefront-store-map-card__sub {
-    color: var(--fb-muted);
-    font-size: 11.5px;
-}
-
-.storefront-store-map-card__facts {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin: 0;
-}
-
-.storefront-store-map-card__facts dt {
-    color: var(--fb-muted);
-}
-
-.storefront-store-map-card__facts dd {
-    margin: 2px 0 0;
-    color: var(--fb-text);
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.storefront-store-map-card__facts dd.is-hint {
-    margin: 0;
-    color: var(--fb-muted);
-    font-size: 11px;
-    font-weight: 400;
-}
-
-.storefront-store-map-card__actions {
-    display: flex;
-    gap: 6px;
-}
-
-.storefront-store-map-card__actions > :first-child {
-    flex: 1 1 auto;
 }
 
 /* ── Promotions: the overview tiles (A) and the calendar view (B's timeline) ── */

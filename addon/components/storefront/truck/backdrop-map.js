@@ -1,11 +1,14 @@
 import Component from '@glimmer/component';
 import { getOwner } from '@ember/application';
+import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action, get } from '@ember/object';
 import { next } from '@ember/runloop';
 import { truckLatLng } from './map';
 import { truckTone } from './tile';
 import { storeInitials, storeTone, storeLogoUrl } from '../network/store-avatar';
+import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
+import { MARKER_CARDS, storeCard, truckCard, truckName } from '../../../utils/map-marker-cards';
 import addThemedMapTiles from '../../../utils/themed-map-tiles';
 
 /** Text for a marker's HTML. */
@@ -49,11 +52,9 @@ export function layerOf(state, type) {
  * its stores, on it as a layer; without one (the table and grid views) the canvas' dot grid shows.
  *
  * A store is a round pin of its logo or initials, sized by its orders this week and ringed in its
- * status' tone; clicking opens its card as a popover (`Storefront::Network::StoreMapCard`).
- *
- * Each truck with a position is a chip of its vehicle's avatar and name in its presence's tone. Hovering
- * shows its card as a tooltip; clicking opens the card as a popover with Open truck. The cards are
- * components rendered into the tooltip's and popover's elements.
+ * status' tone. Each truck with a position is a chip of its vehicle's avatar and name in its
+ * presence's tone. Both have the label and the card of every other map's markers (Fleet-Ops'
+ * `Map::PlainCards`), from which they open.
  *
  * The map is created the first time trucks arrive and kept, hidden under the dot grid, when the
  * page goes back to a list, so switching views does not reload its tiles.
@@ -67,6 +68,11 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         return getOwner(this)?.lookup?.('service:storefront-map-tiles') ?? null;
     }
 
+    @service intl;
+
+    cardsComponent = MARKER_CARDS;
+
+    /** The markers with their cards: `[{ id, layer, card }]`. */
     @tracked entries = [];
     @tracked hasMap = false;
     @tracked failed = false;
@@ -136,11 +142,6 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
             });
             return;
         }
-        if (!this.isShowing) {
-            // Back to a list: nothing of the map stays open over it.
-            this.map?.closePopup();
-            this.markers.forEach((entry) => entry.marker.closeTooltip());
-        }
         this.sync();
     }
 
@@ -178,7 +179,7 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
             }
         }
 
-        this.entries = entries.map((entry) => ({ ...entry }));
+        this.entries = entries.map((entry) => ({ id: entry.id, layer: entry.marker, card: () => this.cardOf(entry) }));
         this.fit(L, points);
         // The backdrop slot may have been hidden while the page showed a list.
         next(() => this.map?.invalidateSize());
@@ -209,7 +210,7 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
         }
 
         const truck = item.truck;
-        const name = get(truck, 'vehicle.display_name') ?? get(truck, 'vehicle.plate_number') ?? get(truck, 'public_id') ?? '';
+        const name = truckName(truck);
         const avatar = get(truck, 'vehicle.avatar_url') || get(truck, 'vehicle.avatarUrl');
         const figure = avatar ? `<img src="${escapeHtml(avatar)}" alt="">` : '';
 
@@ -245,62 +246,19 @@ export default class StorefrontTruckBackdropMapComponent extends Component {
     }
 
     createMarker(L, item) {
-        const { latlng } = item;
-        const isTruck = item.kind === 'truck';
-        const tooltipElement = document.createElement('div');
-        const popupElement = document.createElement('div');
-        const marker = L.marker(latlng, { icon: this.iconFor(L, item), riseOnHover: true, title: isTruck ? '' : (get(item.store, 'name') ?? '') });
+        const marker = L.marker(item.latlng, { icon: this.iconFor(L, item), riseOnHover: true }).addTo(this.layerGroup);
 
-        if (isTruck) {
-            // Before the tooltip's own handler: a marker in the map's upper half shows its card
-            // below it, so the card does not open under the top bar.
-            marker.on('mouseover', () => this.placeTooltip(marker));
-            marker.bindTooltip(tooltipElement, { direction: 'top', offset: [0, -MARKER_SIZE / 2], sticky: false, className: 'storefront-truck-map-tooltip', opacity: 1 });
+        return { ...item, marker };
+    }
+
+    /** What opens is the layer's: each page that puts one here says how. */
+    cardOf(entry) {
+        const { layer } = this;
+        if (entry.kind === 'store') {
+            return storeCard(this.intl, entry, { onOpen: layer?.onSelect, onManage: layer?.onManage, money: formatCurrency });
         }
-        marker.bindPopup(popupElement, {
-            closeButton: false,
-            offset: [0, -MARKER_SIZE / 2],
-            className: 'storefront-truck-map-popover',
-            minWidth: 260,
-            maxWidth: 300,
-            autoPanPaddingTopLeft: FIT_PADDING.paddingTopLeft,
-            autoPanPaddingBottomRight: FIT_PADDING.paddingBottomRight,
-        });
-        // The popover replaces the tooltip while it is open.
-        marker.on('popupopen', () => marker.closeTooltip());
-        marker.addTo(this.layerGroup);
 
-        return { ...item, marker, tooltipElement, popupElement };
-    }
-
-    placeTooltip(marker) {
-        const tooltip = marker.getTooltip();
-        if (!tooltip || !this.map) {
-            return;
-        }
-        const below = this.map.latLngToContainerPoint(marker.getLatLng()).y < this.map.getSize().y / 2;
-        tooltip.options.direction = below ? 'bottom' : 'top';
-        tooltip.options.offset = [0, below ? MARKER_SIZE / 2 : -MARKER_SIZE / 2];
-    }
-
-    @action openTruck(truck) {
-        this.map?.closePopup();
-        this.layer?.onSelect?.(truck);
-    }
-
-    @action openStore(store) {
-        this.map?.closePopup();
-        this.layer?.onSelect?.(store);
-    }
-
-    @action manageStore(store) {
-        this.map?.closePopup();
-        this.layer?.onManage?.(store);
-    }
-
-    @action openVehicle(truck) {
-        this.map?.closePopup();
-        this.layer?.onOpenVehicle?.(truck);
+        return truckCard(this.intl, entry.truck, { latlng: entry.latlng, onOpen: layer?.onSelect, onOpenVehicle: layer?.onOpenVehicle });
     }
 
     @action teardown() {

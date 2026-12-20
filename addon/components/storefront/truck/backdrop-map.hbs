@@ -9,18 +9,11 @@
     {{#if this.failed}}
         <div class="storefront-truck-backdrop__unavailable">{{t "storefront.trucks.map.unavailable"}}</div>
     {{/if}}
-    {{#each this.entries key="id" as |entry|}}
-        {{#if (eq entry.kind "store")}}
-            {{#in-element entry.popupElement insertBefore=null}}
-                <Storefront::Network::StoreMapCard @pin={{entry}} @onOpen={{this.openStore}} @onManage={{if this.layer.onManage this.manageStore}} />
-            {{/in-element}}
-        {{else}}
-            {{#in-element entry.tooltipElement insertBefore=null}}
-                <Storefront::Truck::MapCard @truck={{entry.truck}} @variant="tooltip" />
-            {{/in-element}}
-            {{#in-element entry.popupElement insertBefore=null}}
-                <Storefront::Truck::MapCard @truck={{entry.truck}} @onOpen={{this.openTruck}} @onOpenVehicle={{if this.layer.onOpenVehicle this.openVehicle}} />
-            {{/in-element}}
-        {{/if}}
-    {{/each}}
+    {{#if this.isShowing}}
+        {{#let (lazy-engine-component this.cardsComponent) as |MarkerCards|}}
+            {{#if MarkerCards}}
+                <MarkerCards class="is-over" @markers={{this.entries}} />
+            {{/if}}
+        {{/let}}
+    {{/if}}
 </div>

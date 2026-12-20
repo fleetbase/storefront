@@ -1,4 +1,4 @@
-<div class="storefront-truck-map-card {{if this.isTooltip 'is-tooltip'}} {{if this.isRow 'is-row'}}" data-test-truck-map-card ...attributes>
+<div class="storefront-truck-map-card" data-test-truck-map-card ...attributes>
     <div class="storefront-truck-map-card__head">
         <Image src={{this.vehicle.avatar_url}} @fallbackSrc={{config "defaultValues.vehicleAvatar"}} alt="" class="storefront-truck-map-card__avatar" />
         <div class="storefront-truck-map-card__identity">
@@ -8,44 +8,11 @@
             </div>
             <div class="storefront-truck-map-card__sub">{{or this.driverName (t "storefront.trucks.card.no-driver")}}</div>
         </div>
-        {{#if (and this.isRow @showOrders)}}
+        {{#if @showOrders}}
             <span class="storefront-truck-map-card__orders" title={{t "storefront.trucks.index.orders-today"}}>{{this.ordersToday}}</span>
         {{/if}}
     </div>
     <div class="storefront-truck-map-card__presence">
         <Badge @status={{this.presence.status}} @text={{t this.presence.labelKey catalog=this.presence.catalog}} @disableHumanize={{true}} @size="xs" />
     </div>
-    {{#unless this.isRow}}
-        <dl class="storefront-truck-map-card__facts">
-            <div>
-                <dt>{{t "storefront.trucks.panel.service-area"}}</dt>
-                <dd>{{or this.serviceAreaName (t "storefront.trucks.card.no-service-area")}}</dd>
-            </div>
-            <div>
-                <dt>{{t "storefront.trucks.panel.zone"}}</dt>
-                <dd>{{n-a this.zoneName}}</dd>
-            </div>
-            <div class="is-wide">
-                <dt>{{t "storefront.trucks.panel.sections.today"}}</dt>
-                <dd>{{t "storefront.trucks.card.orders-today" count=this.ordersToday}}</dd>
-            </div>
-        </dl>
-    {{/unless}}
-    {{#unless (or this.isTooltip this.isRow)}}
-        <div class="storefront-truck-map-card__actions">
-            {{#if @onOpenVehicle}}
-                <Button @size="xs" @icon="truck" @text={{t "storefront.trucks.panel.open-vehicle"}} @onClick={{fn @onOpenVehicle this.truck}} />
-            {{/if}}
-            {{#if @onOpen}}
-                <Button
-                    @type="primary"
-                    @size="xs"
-                    @icon="arrow-up-right-from-square"
-                    @text={{t "storefront.trucks.index.open-truck"}}
-                    @onClick={{fn @onOpen this.truck}}
-                    data-test-truck-map-open
-                />
-            {{/if}}
-        </div>
-    {{/unless}}
 </div>

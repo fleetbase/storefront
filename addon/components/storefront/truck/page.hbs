@@ -42,7 +42,7 @@
                             {{#each group.trucks as |truck|}}
                                 <li>
                                     <button type="button" class="storefront-trucks-map-panel__row" {{on "click" (fn c.editFoodTruck truck)}} data-test-trucks-map-row>
-                                        <Storefront::Truck::MapCard @truck={{truck}} @variant="row" @showOrders={{true}} />
+                                        <Storefront::Truck::MapCard @truck={{truck}} @showOrders={{true}} />
                                     </button>
                                 </li>
                             {{/each}}
@@ -53,7 +53,7 @@
                         {{#each c.visibleTrucks as |truck|}}
                             <li>
                                 <button type="button" class="storefront-trucks-map-panel__row" {{on "click" (fn c.editFoodTruck truck)}} data-test-trucks-map-row>
-                                    <Storefront::Truck::MapCard @truck={{truck}} @variant="row" />
+                                    <Storefront::Truck::MapCard @truck={{truck}} />
                                 </button>
                             </li>
                         {{else}}
