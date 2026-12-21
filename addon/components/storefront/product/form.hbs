@@ -64,12 +64,12 @@
                     <div class="storefront-create-order__grid">
                         <div class="storefront-create-order__field">
                             <label class="storefront-create-order__label" for="product-booking-duration">{{t "storefront.products.booking.duration"}}</label>
-                            <input id="product-booking-duration" type="number" min="5" step="5" class="form-input w-full" value={{this.service.duration_minutes}} disabled={{unauthorized}} {{on "input" (fn this.setService "duration_minutes")}} data-test-product-booking-duration />
+                            <input id="product-booking-duration" type="number" min="5" step="5" class="form-input w-full" value={{this.service.duration_minutes}} placeholder="30" disabled={{unauthorized}} {{on "input" (fn this.setService "duration_minutes")}} data-test-product-booking-duration />
                             <p class="storefront-create-order__help">{{t "storefront.products.booking.duration-help"}}</p>
                         </div>
                         <div class="storefront-create-order__field">
                             <label class="storefront-create-order__label" for="product-booking-capacity">{{t "storefront.products.booking.capacity"}}</label>
-                            <input id="product-booking-capacity" type="number" min="1" class="form-input w-full" value={{this.service.capacity}} disabled={{unauthorized}} {{on "input" (fn this.setService "capacity")}} data-test-product-booking-capacity />
+                            <input id="product-booking-capacity" type="number" min="1" class="form-input w-full" value={{this.service.capacity}} placeholder="1" disabled={{unauthorized}} {{on "input" (fn this.setService "capacity")}} data-test-product-booking-capacity />
                             <p class="storefront-create-order__help">{{t "storefront.products.booking.capacity-help"}}</p>
                         </div>
                     </div>

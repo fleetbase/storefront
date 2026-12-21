@@ -4,7 +4,7 @@
         {{#if row.isChoice}}
             <select class="pk-in sf-sync-when" aria-label={{row.label}} disabled={{@with.disabled}} {{on "change" this.setWhen}}><option value="paid" selected={{eq row.isOn "paid"}}>{{t "storefront.pallet.paid"}}</option><option value="placed" selected={{eq row.isOn "placed"}}>{{t "storefront.pallet.placed"}}</option></select>
         {{else}}
-            {{#if (and row.isMinutes row.isOn)}}<label class="pk-row pk-g8 pk-meta"><input type="number" min="1" max="1440" class="pk-in pk-num-in sf-sync-min" aria-label={{t "storefront.pallet.minutes-a-checkout-holds-stock"}} value={{@with.rules.hold_minutes}} disabled={{@with.disabled}} {{on "change" this.setMinutes}} />{{t "storefront.pallet.min"}}</label>{{/if}}
+            {{#if (and row.isMinutes row.isOn)}}<label class="pk-row pk-g8 pk-meta"><input type="number" min="1" max="1440" class="pk-in pk-num-in sf-sync-min" aria-label={{t "storefront.pallet.minutes-a-checkout-holds-stock"}} value={{@with.rules.hold_minutes}} placeholder="15" disabled={{@with.disabled}} {{on "change" this.setMinutes}} />{{t "storefront.pallet.min"}}</label>{{/if}}
             <button type="button" class="pk-tg {{if row.isOn 'pk-on'}}" role="switch" aria-checked={{if row.isOn "true" "false"}} aria-label={{row.label}} disabled={{@with.disabled}} {{on "click" (fn this.toggle row)}}></button>
         {{/if}}
     </div>

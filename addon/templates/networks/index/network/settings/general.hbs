@@ -57,6 +57,7 @@
             <Input
                 @type="email"
                 @value={{@model.email}}
+                placeholder="name@company.com"
                 class="form-input"
                 aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.email"}}
             />
@@ -73,13 +74,13 @@
             />
         </Settings::Row>
         <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.facebook"}}>
-            <Input @value={{@model.facebook}} class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.facebook"}} />
+            <Input @value={{@model.facebook}} placeholder="facebook.com/yourstore" class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.facebook"}} />
         </Settings::Row>
         <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.instagram"}}>
-            <Input @value={{@model.instagram}} class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.instagram"}} />
+            <Input @value={{@model.instagram}} placeholder="instagram.com/yourstore" class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.instagram"}} />
         </Settings::Row>
         <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.twitter"}}>
-            <Input @value={{@model.twitter}} class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.twitter"}} />
+            <Input @value={{@model.twitter}} placeholder="x.com/yourstore" class="form-input" aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.contact-social-panel.twitter"}} />
         </Settings::Row>
     </Settings::Section>
 </Settings::Page>

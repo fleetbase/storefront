@@ -49,7 +49,7 @@
                     {{/if}}
                 </div>
                 <InputGroup @name={{t "storefront.networks.join.which-store"}} @helpText={{t "storefront.networks.join.which-store-help"}}>
-                    <PowerSelect @options={{this.stores}} @selected={{this.selectedStore}} @searchEnabled={{true}} @searchField="name" @onChange={{this.selectStore}} @triggerClass="form-select form-input" @renderInPlace={{true}} as |store|>
+                    <PowerSelect @placeholder={{t "common.select-field" field=(t "storefront.pallet.store")}} @options={{this.stores}} @selected={{this.selectedStore}} @searchEnabled={{true}} @searchField="name" @onChange={{this.selectStore}} @triggerClass="form-select form-input" @renderInPlace={{true}} as |store|>
                         <SelectOption::Store @model={{store}} />
                     </PowerSelect>
                 </InputGroup>

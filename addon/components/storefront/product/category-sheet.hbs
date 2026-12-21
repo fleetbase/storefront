@@ -116,7 +116,7 @@
                 <h3 class="storefront-category-sheet__section-title">{{t "storefront.products.canvas.category-details"}}</h3>
                 <label class="storefront-category-sheet__field">
                     <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.name"}} <span class="text-red-500">*</span></span>
-                    <input type="text" class="form-input w-full" value={{@category.name}} disabled={{not this.canEdit}} {{on "input" this.setName}} data-test-category-sheet-name />
+                    <input type="text" class="form-input w-full" value={{@category.name}} placeholder={{t "storefront.common.name"}} disabled={{not this.canEdit}} {{on "input" this.setName}} data-test-category-sheet-name />
                 </label>
                 <label class="storefront-category-sheet__field">
                     <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.parent"}}</span>
@@ -128,7 +128,7 @@
                 </label>
                 <label class="storefront-category-sheet__field">
                     <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.description"}}</span>
-                    <textarea class="form-input w-full" rows="3" value={{@category.description}} disabled={{not this.canEdit}} {{on "input" this.setDescription}}></textarea>
+                    <textarea class="form-input w-full" rows="3" value={{@category.description}} placeholder={{t "storefront.common.description"}} disabled={{not this.canEdit}} {{on "input" this.setDescription}}></textarea>
                 </label>
                 <div class="storefront-category-sheet__field">
                     <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.icon"}}</span>

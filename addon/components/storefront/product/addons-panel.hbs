@@ -42,7 +42,7 @@
                         <div class="storefront-addons-panel__editor-head">
                             <div class="storefront-create-order__field flex-1">
                                 <label class="storefront-create-order__label" for="addon-group-name">{{t "storefront.products.addons.group-name"}}</label>
-                                <Input id="addon-group-name" class="form-input w-full" @value={{this.activeGroup.name}} {{on "input" this.changed}} data-test-addons-group-name />
+                                <Input id="addon-group-name" class="form-input w-full" @value={{this.activeGroup.name}} placeholder={{t "storefront.common.name"}} {{on "input" this.changed}} data-test-addons-group-name />
                             </div>
                             <Button @size="sm" @type="danger" @icon="trash" @text={{t "storefront.products.addons.delete-group"}} @onClick={{fn this.deleteGroup this.activeGroup}} @permission="storefront delete product-addon" />
                         </div>

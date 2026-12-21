@@ -52,7 +52,7 @@
                     <div class="pk-pad pk-col pk-ptab-kinds">
                         {{#each this.state.warehouses key="uuid" as |row|}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{row.is_counted}} disabled={{this.busy}} {{on "change" (fn this.toggleWarehouse row)}} /><span class="pk-grow pk-ell" title={{row.name}}>{{row.name}}</span><span class="pk-muted">{{this.f.num row.available}}</span></label>{{/each}}
                     </div>
-                    <label class="pk-cardnote pk-row"><span class="pk-grow">{{t "storefront.pallet.keep-back-from-shoppers"}}</span><input type="number" min="0" class="pk-in pk-num-in pk-ptab-per" value={{this.state.rules.buffer}} disabled={{this.busy}} {{on "change" this.setBuffer}} /></label>
+                    <label class="pk-cardnote pk-row"><span class="pk-grow">{{t "storefront.pallet.keep-back-from-shoppers"}}</span><input type="number" min="0" class="pk-in pk-num-in pk-ptab-per" value={{this.state.rules.buffer}} placeholder="0" disabled={{this.busy}} {{on "change" this.setBuffer}} /></label>
                 </section>
                 <section class="pk-card">
                     <div class="pk-ch"><b>{{t "storefront.pallet.storefront-holds"}}</b>{{#if this.state.holds.length}}<span class="pk-meta">{{this.state.holds.length}}</span>{{/if}}</div>

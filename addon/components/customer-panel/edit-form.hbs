@@ -4,15 +4,15 @@
         <div class="storefront-product-editor__grid-3 storefront-customer-edit__grid">
             <div class="storefront-create-order__field">
                 <label class="storefront-create-order__label" for="customer-name">{{t "storefront.common.name"}} <span class="storefront-tone-critical">*</span></label>
-                <Input id="customer-name" class="form-input w-full" @value={{this.customer.name}} data-test-customer-edit-name />
+                <Input id="customer-name" class="form-input w-full" @value={{this.customer.name}} placeholder={{t "storefront.common.name"}} data-test-customer-edit-name />
             </div>
             <div class="storefront-create-order__field">
                 <label class="storefront-create-order__label" for="customer-title">{{t "storefront.common.title"}}</label>
-                <Input id="customer-title" class="form-input w-full" @value={{this.customer.title}} />
+                <Input id="customer-title" class="form-input w-full" @value={{this.customer.title}} placeholder={{t "storefront.common.title"}} />
             </div>
             <div class="storefront-create-order__field">
                 <label class="storefront-create-order__label" for="customer-email">{{t "storefront.common.email"}}</label>
-                <Input id="customer-email" @type="email" class="form-input w-full" @value={{this.customer.email}} />
+                <Input id="customer-email" @type="email" class="form-input w-full" @value={{this.customer.email}} placeholder="name@company.com" />
             </div>
             <div class="storefront-create-order__field">
                 <span class="storefront-create-order__label">{{t "storefront.common.phone"}}</span>
@@ -20,7 +20,7 @@
             </div>
             <div class="storefront-create-order__field">
                 <label class="storefront-create-order__label" for="customer-internal-id">{{t "storefront.common.internal-id"}}</label>
-                <Input id="customer-internal-id" class="form-input w-full" @value={{this.customer.internal_id}} />
+                <Input id="customer-internal-id" class="form-input w-full" @value={{this.customer.internal_id}} placeholder={{t "storefront.common.internal-id"}} />
             </div>
         </div>
         <p class="storefront-create-order__help mt-3">{{t "storefront.customers.panel.edit-help"}}</p>

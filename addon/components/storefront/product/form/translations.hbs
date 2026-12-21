@@ -60,7 +60,7 @@
                 {{#each @fields.custom as |field|}}
                     <div class="storefront-product-translations__custom">
                         <span class="storefront-product-translations__key" title={{field.key}}>{{field.key}}</span>
-                        <input type="text" class="form-input w-full" value={{field.value}} aria-label={{field.key}} disabled={{@disabled}} {{on "change" (fn @onSetField field.key)}} />
+                        <input type="text" class="form-input w-full" value={{field.value}} placeholder={{field.key}} aria-label={{field.key}} disabled={{@disabled}} {{on "change" (fn @onSetField field.key)}} />
                         {{#unless @disabled}}
                             <Button @size="xs" @icon="times" @helpText={{t "common.remove"}} aria-label={{t "common.remove"}} @onClick={{fn @onRemoveField field.key}} />
                         {{/unless}}
