@@ -152,6 +152,7 @@ function createProductApiControllerSchema(): void
         $table->string('slug')->nullable();
         $table->text('description')->nullable();
         $table->text('tags')->nullable();
+        $table->text('meta')->nullable();
         $table->string('for')->nullable();
         $table->timestamps();
         $table->timestamp('deleted_at')->nullable();
@@ -621,6 +622,33 @@ test('product query applies a known storefront category filter, with its subcate
         // An app groups a parent's products by subcategory from each product's category.
         ->and($coldBrew->resource->category->public_id)->toBe('category_cold_brew')
         ->and($direct->resource->pluck('uuid')->all())->toBe(['drink_uuid']);
+});
+
+test('a category\'s products come in the order set in the console, then the rest', function () {
+    createProductApiControllerSchema();
+    $connection = Model::getConnectionResolver()->connection('mysql');
+    // MySQL's FIELD(): the 1-based place of the first argument among the rest, 0 when it is not there.
+    $connection->getPdo()->sqliteCreateFunction('FIELD', function ($value, ...$list) {
+        $at = array_search($value, $list, true);
+
+        return $at === false ? 0 : $at + 1;
+    });
+    $connection->table('categories')->insert([
+        'uuid' => 'category_uuid', 'public_id' => 'category_ordered', 'company_uuid' => 'company_uuid', 'owner_uuid' => 'store_uuid',
+        'for'  => 'storefront_product', 'meta' => json_encode(['product_order' => ['tea_uuid', 'coffee_uuid', 'gone_uuid']]),
+    ]);
+    foreach (['coffee', 'juice', 'tea'] as $name) {
+        $connection->table('products')->insert([
+            'uuid'          => $name . '_uuid', 'public_id' => 'product_' . $name, 'company_uuid' => 'company_uuid', 'store_uuid' => 'store_uuid',
+            'category_uuid' => 'category_uuid', 'name' => ucfirst($name), 'is_available' => true, 'status' => 'published',
+        ]);
+    }
+    session(['company' => 'company_uuid', 'storefront_store' => 'store_uuid', 'storefront_network' => null]);
+
+    $products = (new ProductController())->query(productApiRequest('/products', 'GET', ['category' => 'category_ordered']));
+
+    // Tea and Coffee in the order set; Juice, not in it, after them.
+    expect($products->resource->pluck('uuid')->all())->toBe(['tea_uuid', 'coffee_uuid', 'juice_uuid']);
 });
 
 test('product category filter takes a uuid on the console and leaves the public id to the public API', function () {

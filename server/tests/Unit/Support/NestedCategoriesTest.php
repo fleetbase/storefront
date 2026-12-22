@@ -1,6 +1,7 @@
 <?php
 
 use Fleetbase\Models\Category;
+use Fleetbase\Storefront\Http\Controllers\ProductController;
 use Fleetbase\Storefront\Http\Controllers\v1\CategoryController;
 use Fleetbase\Storefront\Http\Resources\Catalog as CatalogResource;
 use Fleetbase\Storefront\Http\Resources\Category as CategoryResource;
@@ -26,7 +27,7 @@ function nestedCategoriesDb()
 function nestedCategoriesSchema(): void
 {
     $schema = nestedCategoriesDb()->getSchemaBuilder();
-    foreach (['categories', 'products', 'product_addon_categories', 'product_variants', 'files', 'catalog_category_products'] as $table) {
+    foreach (['categories', 'products', 'product_addon_categories', 'product_variants', 'files', 'catalog_category_products', 'stores'] as $table) {
         $schema->dropIfExists($table);
     }
 
@@ -47,7 +48,8 @@ function nestedCategoriesSchema(): void
         $table->string('icon')->nullable();
         $table->string('slug')->nullable();
         $table->string('for')->nullable();
-        $table->integer('order')->nullable();
+        // A string, as in core's categories table.
+        $table->string('order')->nullable();
         $table->timestamps();
         $table->timestamp('deleted_at')->nullable();
     });
@@ -55,6 +57,7 @@ function nestedCategoriesSchema(): void
         $table->increments('id');
         $table->string('uuid')->nullable();
         $table->string('public_id')->nullable();
+        $table->string('company_uuid')->nullable();
         $table->string('category_uuid')->nullable();
         $table->string('store_uuid')->nullable();
         $table->boolean('is_available')->default(true);
@@ -68,6 +71,15 @@ function nestedCategoriesSchema(): void
             $blueprint->timestamp('deleted_at')->nullable();
         });
     }
+    $schema->create('stores', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('public_id')->nullable();
+        $table->string('company_uuid')->nullable();
+        $table->string('name')->nullable();
+        $table->timestamps();
+        $table->timestamp('deleted_at')->nullable();
+    });
     $schema->create('files', function ($table) {
         $table->increments('id');
         $table->string('subject_uuid')->nullable();
@@ -104,7 +116,7 @@ function nestedCategoriesSchema(): void
         $category('snacks', 'Snacks', null, 'other_store'),
     ]);
 
-    $product = fn (string $uuid, string $category) => ['uuid' => $uuid, 'public_id' => 'product_' . $uuid, 'category_uuid' => $category, 'store_uuid' => 'store_uuid', 'is_available' => true, 'status' => 'published'];
+    $product = fn (string $uuid, string $category) => ['uuid' => $uuid, 'public_id' => 'product_' . $uuid, 'company_uuid' => 'company_uuid', 'category_uuid' => $category, 'store_uuid' => 'store_uuid', 'is_available' => true, 'status' => 'published'];
     nestedCategoriesDb()->table('products')->insert([
         $product('flat_white', 'coffee'),
         $product('nitro', 'cold_brew'),
@@ -124,6 +136,21 @@ function nestedCategoriesRequest(array $input = [], string $uri = '/v1/categorie
     app()->instance('request', $request);
 
     return $request;
+}
+
+/** A request that validates itself the way the framework's `validate` macro does. */
+class NestedCategoriesValidatingRequest extends Request
+{
+    public function validate(array $rules, ...$params): array
+    {
+        return app('validator')->make($this->all(), $rules)->validate();
+    }
+}
+
+/** A console request to the internal product controller, made with the session's company. */
+function nestedCategoriesPost(array $input): NestedCategoriesValidatingRequest
+{
+    return NestedCategoriesValidatingRequest::create('/int/v1/products/reorder', 'POST', $input);
 }
 
 function nestedCategory(string $uuid): Category
@@ -347,4 +374,58 @@ test('a catalog saves its menu as a tree, new subcategories found by their key, 
         ->and($tooDeep)->toBe('Categories nest at most three levels deep.')
         ->and($public->firstWhere('name', 'Drinks')['parent'])->toBe($second['Vegetarian']->public_id)
         ->and($public->firstWhere('name', 'Lunch')['parent'])->toBeNull();
+});
+
+test('a category\'s own products are kept in the order given, leaving out products it does not hold', function () {
+    nestedCategoriesDb()->table('products')->insert([
+        ['uuid' => 'cortado', 'public_id' => 'product_cortado', 'company_uuid' => 'company_uuid', 'category_uuid' => 'coffee', 'store_uuid' => 'store_uuid', 'is_available' => true, 'status' => 'published'],
+        ['uuid' => 'elsewhere', 'public_id' => 'product_elsewhere', 'company_uuid' => 'other_company', 'category_uuid' => 'coffee', 'store_uuid' => 'store_uuid', 'is_available' => true, 'status' => 'published'],
+    ]);
+
+    // Nitro is under Cold brew, not Coffee itself; Elsewhere is another company's; Gone does not exist.
+    $response = (new ProductController())->reorder(nestedCategoriesPost([
+        'category' => 'coffee',
+        'products' => ['cortado', 'nitro', 'flat_white', 'cortado', 'elsewhere', 'gone'],
+    ]));
+
+    expect($response->getData(true))->toBe(['category' => 'coffee', 'products' => ['cortado', 'flat_white']])
+        ->and(nestedCategory('coffee')->getMeta('product_order'))->toBe(['cortado', 'flat_white']);
+
+    // Another store's category, or a category that is not a product category, is not found.
+    expect(fn () => (new ProductController())->reorder(nestedCategoriesPost(['category' => 'missing', 'products' => []])))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+});
+
+test('a store\'s categories are moved and reordered in one go, after the whole tree is checked', function () {
+    nestedCategoriesDb()->table('stores')->insert([
+        ['uuid' => 'store_uuid', 'public_id' => 'store_one', 'company_uuid' => 'company_uuid', 'name' => 'One'],
+        ['uuid' => 'other_store', 'public_id' => 'store_two', 'company_uuid' => 'company_uuid', 'name' => 'Two'],
+    ]);
+    $move = fn (array $categories, string $store = 'store_uuid') => (new ProductController())->reorderCategories(nestedCategoriesPost(['store' => $store, 'categories' => $categories]));
+    $row  = fn (string $uuid) => (array) nestedCategoriesDb()->table('categories')->where('uuid', $uuid)->first(['parent_uuid', 'order']);
+
+    // Tea moves to the top, ahead of Drinks; Food goes under Drinks, tenth among its siblings.
+    $response = $move([
+        ['uuid' => 'tea', 'parent_uuid' => null, 'order' => 0],
+        ['uuid' => 'drinks', 'parent_uuid' => '', 'order' => 1],
+        ['uuid' => 'food', 'parent_uuid' => 'drinks', 'order' => 10],
+    ]);
+
+    expect(collect($response->getData(true)['categories'])->pluck('uuid')->sort()->values()->all())->toBe(['drinks', 'food', 'tea'])
+        ->and($row('tea'))->toBe(['parent_uuid' => null, 'order' => '0000'])
+        ->and($row('drinks'))->toBe(['parent_uuid' => null, 'order' => '0001'])
+        ->and($row('food'))->toBe(['parent_uuid' => 'drinks', 'order' => '0010'])
+        // Categories not in the request keep their place.
+        ->and($row('cold_brew')['parent_uuid'])->toBe('coffee');
+
+    // A category of another store, a fourth level or a loop is refused, and nothing is written.
+    $refused = fn (array $categories) => nestedCategoriesRefusal(fn () => $move($categories));
+    expect($refused([['uuid' => 'snacks', 'parent_uuid' => null, 'order' => 0]]))->toBe('A category was moved that is not in this store.')
+        ->and($refused([['uuid' => 'tea', 'parent_uuid' => 'cold_brew', 'order' => 0]]))->toBe('Categories nest at most three levels deep.')
+        ->and($refused([['uuid' => 'drinks', 'parent_uuid' => 'coffee', 'order' => 0]]))->toBe('A category cannot be placed under itself or one of its own subcategories.')
+        ->and($row('tea'))->toBe(['parent_uuid' => null, 'order' => '0000']);
+
+    // A store of another company is not found.
+    expect(fn () => $move([['uuid' => 'tea', 'parent_uuid' => null, 'order' => 0]], 'missing_store'))
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
 });
