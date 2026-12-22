@@ -23,7 +23,7 @@
             data-test-rule="minimum"
         >
             <Settings::Row @label={{t "storefront.settings.index.minimum-order-amount"}} class="is-bare">
-                <MoneyInput @wrapperClass="mb-0" @value={{@model.options.required_checkout_min_amount}} @currency={{@model.currency}} />
+                <MoneyInput @wrapperClass="mb-0" @value={{@model.options.required_checkout_min_amount}} @onChange={{fn (mut @model.options.required_checkout_min_amount)}} @currency={{@model.currency}} />
             </Settings::Row>
         </Storefront::SettingRule>
         <Storefront::SettingRule

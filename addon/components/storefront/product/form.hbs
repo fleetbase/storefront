@@ -21,7 +21,7 @@
                                 aria-label={{t "storefront.products.form.fields.price"}}
                                 title={{t "storefront.products.form.fields.price-help"}}
                                 @currency={{or @product.currency @activeStore.currency}}
-                                @value={{@product.price}}
+                                @value={{@product.price}} @onChange={{fn (mut @product.price)}}
                                 @canSelectCurrency={{false}}
                                 @onCurrencyChange={{fn (mut @product.currency)}}
                                 @disabled={{unauthorized}}
@@ -31,7 +31,7 @@
                                 aria-label={{t "storefront.products.form.fields.sale-price"}}
                                 title={{t "storefront.products.form.fields.sale-price-help"}}
                                 @currency={{or @product.currency @activeStore.currency}}
-                                @value={{@product.sale_price}}
+                                @value={{@product.sale_price}} @onChange={{fn (mut @product.sale_price)}}
                                 @canSelectCurrency={{false}}
                                 @onCurrencyChange={{fn (mut @product.currency)}}
                                 @disabled={{unauthorized}}

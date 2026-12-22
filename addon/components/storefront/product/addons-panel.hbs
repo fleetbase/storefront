@@ -58,8 +58,8 @@
                                 <div class="storefront-addons-panel__row" data-test-addon-row>
                                     <Input class="form-input form-input-sm w-full" @value={{addon.name}} placeholder={{t "storefront.products.addons.name"}} aria-label={{t "storefront.products.addons.name"}} {{on "input" this.changed}} />
                                     <Input class="form-input form-input-sm w-full" @value={{addon.description}} placeholder={{t "storefront.products.addons.description"}} aria-label={{t "storefront.products.addons.description"}} {{on "input" this.changed}} />
-                                    <MoneyInput class="w-full" @currency={{this.currency}} @canSelectCurrency={{false}} @value={{addon.price}} @onChange={{this.changed}} />
-                                    <MoneyInput class="w-full" @currency={{this.currency}} @canSelectCurrency={{false}} @value={{addon.sale_price}} @onChange={{this.changed}} />
+                                    <MoneyInput class="w-full" @currency={{this.currency}} @canSelectCurrency={{false}} @value={{addon.price}} @onChange={{fn this.setAmount addon "price"}} />
+                                    <MoneyInput class="w-full" @currency={{this.currency}} @canSelectCurrency={{false}} @value={{addon.sale_price}} @onChange={{fn this.setAmount addon "sale_price"}} />
                                     <Button @size="xs" @icon="times" @helpText={{t "common.remove"}} @onClick={{perform this.removeAddon addon}} @permission="storefront delete product-addon" />
                                 </div>
                             {{else}}

@@ -26,7 +26,7 @@
             @onToggle={{fn this.setOption "required_checkout_min"}}
         >
             <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.config-switches.minimum-order-amount-input-label"}} class="is-bare">
-                <MoneyInput @wrapperClass="mb-0" @value={{@model.options.required_checkout_min_amount}} @currency={{@model.currency}} />
+                <MoneyInput @wrapperClass="mb-0" @value={{@model.options.required_checkout_min_amount}} @onChange={{fn (mut @model.options.required_checkout_min_amount)}} @currency={{@model.currency}} />
             </Settings::Row>
         </Storefront::SettingRule>
         <Storefront::SettingRule
