@@ -29,8 +29,17 @@ class ProductLink
     public static function follow(): void
     {
         // orders wait for a product that was sold before it was linked
-        Product::saved(fn ($product) => $product->wasChanged('storefront_product_uuid') && DB::afterCommit(fn () => Conflicts::linked($product->storefront_product_uuid)));
-        ProductVariant::saved(fn ($variant) => $variant->wasChanged('storefront_variant_uuid') && DB::afterCommit(fn () => Conflicts::linked($variant->product?->storefront_product_uuid)));
+        // listeners answer nothing: a `false` from one stops the product's other `saved` listeners
+        Product::saved(function ($product) {
+            if ($product->wasChanged('storefront_product_uuid')) {
+                DB::afterCommit(fn () => Conflicts::linked($product->storefront_product_uuid));
+            }
+        });
+        ProductVariant::saved(function ($variant) {
+            if ($variant->wasChanged('storefront_variant_uuid')) {
+                DB::afterCommit(fn () => Conflicts::linked($variant->product?->storefront_product_uuid));
+            }
+        });
         Inventory::saved(function ($row) {
             if ($row->wasRecentlyCreated || $row->wasChanged(['available_quantity', 'status', 'warehouse_uuid'])) {
                 static::touch($row->product_uuid);
