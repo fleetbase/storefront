@@ -2,7 +2,9 @@
 
 use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\Storefront\Http\Controllers\v1\CustomerController;
+use Fleetbase\Storefront\Http\Controllers\v1\FoodTruckController;
 use Fleetbase\Storefront\Models\Checkout;
+use Fleetbase\Storefront\Models\FoodTruck;
 use Fleetbase\Storefront\Models\Network;
 use Fleetbase\Storefront\Models\Store;
 use Fleetbase\Storefront\Support\StorefrontSocket;
@@ -167,7 +169,7 @@ beforeEach(function () {
 
 afterEach(function () {
     storefrontSocketEnable(false);
-    session(['storefront_key' => null]);
+    session(['storefront_key' => null, 'storefront_store' => null, 'storefront_network' => null]);
 });
 
 test('customer socket token is not found while socket auth is disabled', function () {
@@ -280,16 +282,17 @@ test('storefront channels resolve stores and networks by uuid public id or key w
         ->and(StorefrontSocket::authorizeStorefront($user, 'store_missing', 'storefront.store_missing'))->toBeFalse();
 });
 
-test('storefront channels let a customer subscribe only to the storefront their token names', function () {
+test('storefront channels refuse customers, whose own orders are on order channels', function () {
     $customer      = storefrontSocketPrincipal('customer', ['sub' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'sid' => 'store-a']);
     $networkMember = storefrontSocketPrincipal('customer', ['sub' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'sid' => 'network-a']);
     $unscoped      = storefrontSocketPrincipal('customer', ['sub' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']);
     $foreign       = storefrontSocketPrincipal('customer', ['sub' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'cid' => 'company-b', 'sid' => 'store-a']);
     $driver        = storefrontSocketPrincipal('driver', ['sid' => 'store-a']);
 
-    expect(StorefrontSocket::authorizeStorefront($customer, 'store_aaaaaaa', 'storefront.store_aaaaaaa'))->toBeTrue()
+    // The channel carries every order and customer event of the store.
+    expect(StorefrontSocket::authorizeStorefront($customer, 'store_aaaaaaa', 'storefront.store_aaaaaaa'))->toBeFalse()
         ->and(StorefrontSocket::authorizeStorefront($customer, 'store_aaaaaa2', 'storefront.store_aaaaaa2'))->toBeFalse()
-        ->and(StorefrontSocket::authorizeStorefront($networkMember, 'network-a', 'storefront.network-a'))->toBeTrue()
+        ->and(StorefrontSocket::authorizeStorefront($networkMember, 'network-a', 'storefront.network-a'))->toBeFalse()
         ->and(StorefrontSocket::authorizeStorefront($networkMember, 'store-a', 'storefront.store-a'))->toBeFalse()
         ->and(StorefrontSocket::authorizeStorefront($unscoped, 'store-a', 'storefront.store-a'))->toBeFalse()
         ->and(StorefrontSocket::authorizeStorefront($foreign, 'store-a', 'storefront.store-a'))->toBeFalse()
@@ -329,7 +332,8 @@ test('storefront registers its storefront and checkout channel resolvers', funct
 
     expect($storefront)->toBeInstanceOf(Closure::class)
         ->and($checkout)->toBeInstanceOf(Closure::class)
-        ->and($storefront($customer, 'store-a', 'storefront.store-a'))->toBeTrue()
+        ->and($storefront(storefrontSocketPrincipal('user'), 'store-a', 'storefront.store-a'))->toBeTrue()
+        ->and($storefront($customer, 'store-a', 'storefront.store-a'))->toBeFalse()
         ->and($checkout($customer, 'chkt_aaaaaaa', 'checkout.chkt_aaaaaaa'))->toBeTrue()
         ->and($checkout($customer, 'chkt_bbbbbbb', 'checkout.chkt_bbbbbbb'))->toBeFalse();
 });
@@ -355,4 +359,114 @@ test('customer principal is built from the customer and the storefront of the ke
         // A customer without a user account has only its contact ids.
         ->and(StorefrontSocket::customerPrincipal(Contact::where('uuid', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')->firstOrFail(), $store)->ids)
         ->toBe(['bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'contact_bbbbbbb']);
+});
+
+function storefrontSocketFoodTrucks(): void
+{
+    $fleetbase  = Model::getConnectionResolver()->connection('mysql');
+    $storefront = (new FoodTruck())->getConnection();
+
+    $fleetbase->getSchemaBuilder()->dropIfExists('vehicles');
+    $fleetbase->getSchemaBuilder()->create('vehicles', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('public_id')->nullable();
+        $table->string('company_uuid')->nullable();
+        $table->timestamps();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $fleetbase->getSchemaBuilder()->dropIfExists('network_stores');
+    $fleetbase->getSchemaBuilder()->create('network_stores', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('network_uuid')->nullable();
+        $table->string('store_uuid')->nullable();
+        $table->string('category_uuid')->nullable();
+        $table->string('status')->nullable();
+        $table->timestamps();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    $storefront->getSchemaBuilder()->dropIfExists('food_trucks');
+    $storefront->getSchemaBuilder()->create('food_trucks', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('public_id')->nullable();
+        $table->string('company_uuid')->nullable();
+        $table->string('store_uuid')->nullable();
+        $table->string('network_uuid')->nullable();
+        $table->string('vehicle_uuid')->nullable();
+        $table->string('status')->nullable();
+        $table->timestamps();
+        $table->timestamp('deleted_at')->nullable();
+    });
+
+    $fleetbase->table('vehicles')->insert([
+        ['uuid' => 'vehicle-a1', 'public_id' => 'vehicle_a1', 'company_uuid' => 'company-a'],
+        ['uuid' => 'vehicle-a2', 'public_id' => 'vehicle_a2', 'company_uuid' => 'company-a'],
+        ['uuid' => 'vehicle-n1', 'public_id' => 'vehicle_n1', 'company_uuid' => 'company-a'],
+        ['uuid' => 'vehicle-b1', 'public_id' => 'vehicle_b1', 'company_uuid' => 'company-b'],
+    ]);
+    $fleetbase->table('network_stores')->insert([
+        ['uuid' => 'ns-1', 'network_uuid' => 'network-a', 'store_uuid' => 'store-a2', 'status' => 'active'],
+    ]);
+    $storefront->table('food_trucks')->insert([
+        ['uuid' => 'truck-a1', 'public_id' => 'food_truck_a1', 'company_uuid' => 'company-a', 'store_uuid' => 'store-a', 'network_uuid' => null, 'vehicle_uuid' => 'vehicle-a1'],
+        ['uuid' => 'truck-a2', 'public_id' => 'food_truck_a2', 'company_uuid' => 'company-a', 'store_uuid' => 'store-a2', 'network_uuid' => null, 'vehicle_uuid' => 'vehicle-a2'],
+        ['uuid' => 'truck-n1', 'public_id' => 'food_truck_n1', 'company_uuid' => 'company-a', 'store_uuid' => null, 'network_uuid' => 'network-a', 'vehicle_uuid' => 'vehicle-n1'],
+        ['uuid' => 'truck-novehicle', 'public_id' => 'food_truck_nv', 'company_uuid' => 'company-a', 'store_uuid' => 'store-a', 'network_uuid' => null, 'vehicle_uuid' => null],
+        ['uuid' => 'truck-b1', 'public_id' => 'food_truck_b1', 'company_uuid' => 'company-b', 'store_uuid' => 'store-b', 'network_uuid' => null, 'vehicle_uuid' => 'vehicle-b1'],
+    ]);
+}
+
+function storefrontSocketFoodTruckRequest(?string $key, array $session): Request
+{
+    $request = storefrontSocketTokenRequest($key, null);
+    session(array_merge(['storefront_store' => null, 'storefront_network' => null], $session));
+
+    return $request;
+}
+
+test('food truck socket token is not found while socket auth is disabled', function () {
+    storefrontSocketFoodTrucks();
+
+    $response = (new FoodTruckController())->socketToken(storefrontSocketFoodTruckRequest('store_key_a', ['storefront_store' => 'store-a']));
+
+    expect($response->getStatusCode())->toBe(404);
+});
+
+test('food truck socket token follows only the vehicles of the storefront trucks', function () {
+    storefrontSocketFoodTrucks();
+    storefrontSocketEnable();
+    $controller = new FoodTruckController();
+
+    $store  = $controller->socketToken(storefrontSocketFoodTruckRequest('store_key_a', ['storefront_store' => 'store-a']));
+    $claims = SocketToken::verify($store->getData(true)['token']);
+
+    expect($store->getStatusCode())->toBe(200)
+        ->and($store->getData(true)['channels'])->toBe(['vehicle.vehicle-a1', 'vehicle.vehicle_a1'])
+        ->and($claims->kind)->toBe('tracking')
+        ->and($claims->cid)->toBe('company-a')
+        ->and($claims->sid)->toBe('store-a')
+        ->and($claims->ids)->toBe([])
+        ->and($claims->scp)->toBe(['vehicle.vehicle-a1', 'vehicle.vehicle_a1']);
+
+    // A network: its active member stores' trucks and the trucks it runs itself.
+    $network         = $controller->socketToken(storefrontSocketFoodTruckRequest('network_key_a', ['storefront_network' => 'network-a']));
+    $networkChannels = $network->getData(true)['channels'];
+    sort($networkChannels);
+
+    expect($network->getStatusCode())->toBe(200)
+        ->and($networkChannels)->toBe(['vehicle.vehicle-a2', 'vehicle.vehicle-n1', 'vehicle.vehicle_a2', 'vehicle.vehicle_n1'])
+        ->and(SocketToken::verify($network->getData(true)['token'])->sid)->toBe('network-a');
+
+    // A store with no truck that has a vehicle, and a request with no storefront key.
+    $connection = (new FoodTruck())->getConnection();
+    $connection->table('food_trucks')->where('uuid', 'truck-a1')->update(['vehicle_uuid' => null]);
+    $empty = $controller->socketToken(storefrontSocketFoodTruckRequest('store_key_a', ['storefront_store' => 'store-a']));
+    $none  = $controller->socketToken(storefrontSocketFoodTruckRequest(null, []));
+
+    expect($empty->getStatusCode())->toBe(404)
+        ->and($none->getStatusCode())->toBe(404)
+        // A truck without a vehicle has no channel to follow.
+        ->and(StorefrontSocket::foodTruckChannels([(new FoodTruck())->setRelation('vehicle', null)]))->toBe([]);
 });

@@ -6,6 +6,7 @@ use Fleetbase\Http\Filter\Filter;
 use Fleetbase\Models\Category;
 use Fleetbase\Storefront\Models\Product;
 use Fleetbase\Storefront\Support\CategoryTree;
+use Fleetbase\Storefront\Support\Storefront;
 use Fleetbase\Support\Http;
 
 class ProductFilter extends Filter
@@ -14,6 +15,15 @@ class ProductFilter extends Filter
     {
         $this->builder->where('company_uuid', $this->session->get('company'));
         $this->builder->select('products.*')->addSelect(['catalogs_count' => Product::catalogsCountQuery()]);
+    }
+
+    /**
+     * Products of the storefront in the session: a store's, or those of a network's active member
+     * stores, whichever organization they belong to.
+     */
+    public function queryForPublic()
+    {
+        Storefront::scopeToStorefrontOwners($this->builder, 'store_uuid', $this->session);
     }
 
     public function query(?string $query)
