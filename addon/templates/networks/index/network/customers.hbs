@@ -1,15 +1,20 @@
-<Storefront::PageHeader @title={{t "storefront.common.customers"}} @subtitle={{t "storefront.networks.customers.subtitle"}} @searchQuery={{this.query}} @onSearch={{perform this.search}} @searchPlaceholder={{t "storefront.networks.customers.search"}} data-test-network-customers-header>
-    <Layout::Resource::ActionButtons @buttons={{this.registeredActionButtons}} />
-</Storefront::PageHeader>
-
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="storefront-page">
-        <div class="storefront-table-card" data-test-network-customers-card>
-            <Table @wrapperClass="storefront-table-card__table" @rows={{@model}} @columns={{this.registeredColumns}} @selectable={{false}} @canSelectAll={{false}} @onSetup={{fn (mut this.table)}} @tfoot={{false}} />
-            <div class="storefront-table-card__footer">
-                <span class="storefront-table-card__note">{{t "storefront.networks.customers.note"}}</span>
-                <Pagination @meta={{@model.meta}} @currentPage={{this.page}} @onPageChange={{fn (mut this.page)}} />
-            </div>
-        </div>
-    </div>
-</Layout::Section::Body>
+<Layout::Resource::Tabular
+    @registry="storefront:network-customer:table"
+    @resource="customer"
+    @title={{t "storefront.common.customers"}}
+    @searchQuery={{this.query}}
+    @onSearch={{perform this.search}}
+    @data={{@model}}
+    @columns={{this.columns}}
+    @page={{this.page}}
+    @onPageChange={{fn (mut this.page)}}
+    @onSort={{fn (mut this.page) 1}}
+    @setupTable={{fn (mut this.table)}}
+    @selectable={{false}}
+    @canSelectAll={{false}}
+    @actionButtons={{this.actionButtons}}
+    @controller={{this}}
+    @emptyStateTitle={{t "storefront.customers.index.empty"}}
+    @emptyStateDescription={{t "storefront.networks.customers.note"}}
+    data-test-network-customers-table
+/>

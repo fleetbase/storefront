@@ -1,0 +1,34 @@
+{{! A record's images and videos: the drop area, the uploads in progress, then the files. Each saves as it uploads. }}
+<div class="storefront-settings-library" ...attributes>
+    <FileDropzone @name={{t "storefront.common.file"}} @multiple={{true}} @onFileAdded={{@onFileAdded}} @accept={{join "," @accept}} class="dropzone file-dropzone" as |dropzone|>
+        {{#if dropzone.active}}
+            {{#if dropzone.valid}}
+                {{t "storefront.settings.index.drop-to-upload"}}
+            {{else}}
+                {{t "storefront.common.invalid"}}
+            {{/if}}
+        {{else}}
+            <FaIcon @icon="photo-video" @size="lg" />
+            <span>{{t "storefront.settings.index.upload-image-video"}}</span>
+            {{#if dropzone.supported}}
+                <span class="fb-settings-muted">{{t "storefront.settings.index.drag-and-drop-image"}}</span>
+            {{/if}}
+            <FileUpload @name={{t "storefront.common.file"}} @for="files" @accept={{join "," @accept}} @multiple={{true}} @onFileAdded={{@onFileAdded}}>
+                <a tabindex={{0}} class="btn btn-xs btn-magic">{{t "storefront.settings.index.select-files"}}</a>
+            </FileUpload>
+        {{/if}}
+    </FileDropzone>
+    {{#each @queue as |file|}}
+        <div class="storefront-settings-library__upload">
+            <span class="truncate">{{file.name}}</span>
+            <span class="storefront-settings-library__progress"><Spinner /> {{round file.progress}}%</span>
+        </div>
+    {{/each}}
+    {{#if @files.length}}
+        <div class="storefront-settings-library__files">
+            {{#each @files as |file|}}
+                <FileRecord @file={{file}} @onDelete={{@onRemove}} />
+            {{/each}}
+        </div>
+    {{/if}}
+</div>

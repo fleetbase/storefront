@@ -90,4 +90,9 @@ export default class NetworksIndexNetworkCustomersController extends CustomersIn
     get registeredActionButtons() {
         return this.registeredTableActions('network-customer');
     }
+
+    /** A network's customers have no card grid. */
+    get actionButtons() {
+        return [];
+    }
 }

@@ -1,0 +1,9 @@
+{{#if this.ext}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "storefront.pallet.storefront-sync-for-this-order"}}</b></div>
+        <table class="pk-t pk-c">
+            <thead><tr><th scope="col">{{t "storefront.pallet.field"}}</th><th scope="col">{{t "storefront.pallet.direction"}}</th><th scope="col">{{t "storefront.pallet.last-sync"}}</th><th scope="col">{{t "storefront.pallet.state"}}</th></tr></thead>
+            <tbody>{{#each this.fields key="name" as |row|}}<tr><td class="pk-fill">{{row.name}}</td><td>{{row.way}}</td><td class={{if (eq row.at "—") "pk-muted"}}>{{row.at}}</td><td><span class="pk-b {{row.state.tone}}">{{row.state.text}}</span></td></tr>{{/each}}</tbody>
+        </table>
+    </section>
+{{/if}}

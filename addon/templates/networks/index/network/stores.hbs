@@ -1,74 +1,168 @@
-<Storefront::PageHeader @title={{t "storefront.networks.index.network.stores.store"}} @subtitle={{this.headerMeta}} @searchQuery={{this.storeQuery}} @onSearch={{perform this.search}} @searchPlaceholder={{t "storefront.networks.index.network.stores.search"}} data-test-network-stores-header>
-    <DropdownButton @text={{t "storefront.common.filters"}} @icon="filter" @size="sm" @buttonClass={{if this.hasActiveFilters "storefront-filter-button is-active" "storefront-filter-button"}} @renderInPlace={{false}} data-test-store-filters as |dd|>
-        <div class="next-dd-menu mt-1 mx-0 storefront-filter-menu">
-            <div class="storefront-filter-menu__group">
-                <div class="storefront-filter-menu__label">{{t "storefront.common.status"}}</div>
-                {{#each this.statusTabs as |tab|}}
-                    <a href="javascript:;" class="next-dd-item {{if tab.isActive 'is-active'}}" {{on "click" (dropdown-fn dd this.selectStatusTab tab)}}>{{#if tab.isActive}}<FaIcon @icon="check" class="mr-2" />{{/if}}{{tab.label}} <span class="storefront-filter-menu__count">{{tab.count}}</span></a>
-                {{/each}}
-            </div>
-            <div class="storefront-filter-menu__group">
-                <div class="storefront-filter-menu__label">{{t "storefront.common.category"}}</div>
-                <a href="javascript:;" class="next-dd-item {{unless this.category 'is-active'}}" {{on "click" (dropdown-fn dd this.setCategoryFilter null)}}>{{t "storefront.common.all"}}</a>
-                {{#each this.categories as |category|}}
-                    <a href="javascript:;" class="next-dd-item {{if (eq category.id this.category) 'is-active'}}" {{on "click" (dropdown-fn dd this.setCategoryFilter category.id)}}>{{category.name}}</a>
-                {{/each}}
-            </div>
-            {{#if this.hasActiveFilters}}
-                <div class="storefront-filter-menu__group">
-                    <a href="javascript:;" class="next-dd-item text-red-500" {{on "click" (dropdown-fn dd this.clearFilters)}}>{{t "storefront.promotions.common.reset-filters"}}</a>
+{{#if this.isCanvasMap}}
+    {{! Map view on the canvas (B): the stores are pins on the backdrop map; the page is a floating panel over it. }}
+    <Storefront::ViewToggle
+        @page={{true}}
+        @options={{this.views}}
+        @value={{this.view}}
+        @onChange={{this.setView}}
+        @label={{t "storefront.networks.index.network.stores.view"}}
+        data-test-stores-view-toggle
+    />
+    <Storefront::Network::StoreMapLayer @stores={{this.mappableStores}} @onSelect={{this.viewStoreDetails}} @onManage={{this.manageStore}} />
+    <div class="storefront-trucks-map-chrome fb-canvas-passthrough" data-test-stores-map-view {{did-insert (perform this.loadLocations)}}>
+        <section class="storefront-trucks-map-panel fb-chrome-surface" aria-label={{t "storefront.networks.index.network.stores.store"}}>
+            <header class="storefront-trucks-map-panel__head">
+                <h2 class="storefront-trucks-map-panel__title">{{t "storefront.networks.index.network.stores.store"}}</h2>
+                <span class="storefront-trucks-map-panel__count">{{this.members.length}}</span>
+                <div class="storefront-trucks-map-panel__actions">
+                    <Button
+                        @size="xs"
+                        @icon="plus"
+                        @text={{t "storefront.networks.index.network.stores.add-short"}}
+                        @onClick={{fn this.invite this.network "own"}}
+                        @permission="storefront update network"
+                    />
+                    <Button
+                        @type="primary"
+                        @size="xs"
+                        @icon="envelope-open-text"
+                        @text={{t "storefront.networks.index.network.stores.invite-short"}}
+                        @onClick={{fn this.invite this.network "email"}}
+                        @permission="storefront update network"
+                        data-test-stores-map-invite
+                    />
                 </div>
-            {{/if}}
-        </div>
-    </DropdownButton>
-    <Button @icon="plus" @text={{t "storefront.networks.invitations.add-existing-store"}} @size="sm" @onClick={{fn this.invite this.network "own"}} @permission="storefront update network" />
-    <Button @type="primary" @icon="envelope-open-text" @size="sm" @text={{t "storefront.networks.invitations.invite-stores"}} @onClick={{fn this.invite this.network "email"}} @permission="storefront update network" />
-    <Layout::Resource::ActionButtons @buttons={{this.registeredActionButtons}} />
-</Storefront::PageHeader>
-
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
-    <div class="storefront-page">
-        <div class="storefront-table-card" data-test-network-stores-card>
-            <div class="storefront-table-card__toolbar">
-                <div class="storefront-status-tabs" role="tablist" data-test-network-store-tabs>
-                    {{#each this.statusTabs as |tab|}}
-                        <button type="button" role="tab" aria-selected={{if tab.isActive "true" "false"}} class="storefront-status-tab {{if tab.isActive 'is-active'}}" {{on "click" (fn this.selectStatusTab tab)}} data-test-status-tab={{tab.id}}>
-                            <span>{{tab.label}}</span>
-                            <span class="storefront-status-tab__count">{{tab.count}}</span>
+            </header>
+            <label class="storefront-trucks-map-panel__search">
+                <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+                <Input
+                    @type="text"
+                    @value={{this.storeQuery}}
+                    placeholder={{t "storefront.networks.index.network.stores.search"}}
+                    aria-label={{t "storefront.networks.index.network.stores.search"}}
+                    {{on "input" (perform this.search)}}
+                />
+            </label>
+            <Storefront::Truck::StatusTabs @tabs={{this.statusTabs}} @onSelect={{this.selectStatusTab}} class="storefront-status-tabs--wrap" />
+            <ul class="storefront-trucks-map-panel__list">
+                {{#each this.visibleStores as |row|}}
+                    <li>
+                        <button
+                            type="button"
+                            class="storefront-trucks-map-panel__row storefront-store-map-row"
+                            disabled={{row.isInvitation}}
+                            {{on "click" (fn this.viewStoreDetails row)}}
+                            data-test-stores-map-row
+                        >
+                            {{#if row.isInvitation}}
+                                <span class="storefront-store-avatar is-md is-invite" aria-hidden="true"><FaIcon @icon="at" @size="xs" /></span>
+                            {{else}}
+                                <Storefront::Network::StoreAvatar @store={{row}} />
+                            {{/if}}
+                            <span class="storefront-store-map-row__identity">
+                                <span class="storefront-store-map-row__name">{{row.name}}</span>
+                                <span class="storefront-store-map-row__sub">{{#if row.isInvitation}}{{t "storefront.networks.invitations.invited"}}{{else}}{{t
+                                            "storefront.networks.index.network.stores.orders-summary"
+                                            category=(or row.category.name (t "storefront.networks.overview.no-category"))
+                                            count=(n-a row.orders_7d 0)
+                                        }}{{/if}}</span>
+                            </span>
+                            <span class="storefront-store-map-row__status is-{{row.status_label}}" title={{row.status_label}}></span>
                         </button>
-                    {{/each}}
-                </div>
-            </div>
-
-            {{#if this.hasSelection}}
-                <div class="storefront-table-card__bulk" data-test-network-store-bulk-bar>
-                    <strong>{{t "storefront.networks.invitations.selected-count" count=this.selectedStores.length}}</strong>
-                    <Button @size="xs" @text={{t "storefront.networks.index.network.stores.assign-category"}} @onClick={{this.assignCategoryToSelected}} @permission="storefront update network" />
-                    {{#if this.hasPendingSelection}}
-                        <Button @size="xs" @type="primary" @text={{t "storefront.networks.index.network.stores.approve-short"}} @onClick={{this.approveSelected}} @permission="storefront update network" data-test-approve-selected />
-                    {{/if}}
-                    <Button @size="xs" @text={{t "storefront.networks.index.network.stores.suspend-short"}} @onClick={{this.suspendSelected}} @permission="storefront update network" data-test-suspend-selected />
-                    <Button @size="xs" @text={{t "storefront.networks.index.network.stores.remove-short"}} @onClick={{this.removeSelected}} @permission="storefront update network" />
-                    <a href="javascript:;" class="storefront-table-card__bulk-clear" {{on "click" this.clearSelection}}>{{t "storefront.networks.invitations.clear"}}</a>
-                </div>
-            {{/if}}
-
-            {{#if this.visibleStores.length}}
-                <Table @wrapperClass="storefront-table-card__table" @rows={{this.visibleStores}} @columns={{this.registeredColumns}} @selectable={{true}} @canSelectAll={{true}} @onSetup={{fn (mut this.table)}} @tfoot={{false}} @selectAllColumnWidth={{20}} />
-            {{else}}
-                <div class="storefront-empty-row mx-4 my-4">
-                    <span>{{if (eq this.statusTab "invited") (t "storefront.networks.invitations.none") (t "storefront.networks.index.network.stores.empty")}}</span>
-                    <Button @size="xs" @icon="envelope-open-text" @text={{t "storefront.networks.invitations.invite-stores"}} @onClick={{fn this.invite this.network "email"}} @permission="storefront update network" />
-                </div>
-            {{/if}}
-
-            <div class="storefront-table-card__footer">
-                <span>{{this.showingLabel}}</span>
-                <span class="storefront-table-card__note">{{t "storefront.networks.invitations.rows-note"}}</span>
+                    </li>
+                {{else}}
+                    <li class="storefront-trucks-map-panel__empty">
+                        <strong>{{t "storefront.networks.index.network.stores.map-empty"}}</strong>
+                        <span>{{t "storefront.networks.index.network.stores.empty"}}</span>
+                    </li>
+                {{/each}}
+            </ul>
+            <p class="storefront-trucks-map-panel__note">
+                {{#if this.loadLocations.isRunning}}
+                    {{t "storefront.networks.index.network.stores.map-loading"}}
+                {{else}}
+                    {{t "storefront.networks.index.network.stores.map-note" count=this.mappableStores.length total=this.visibleStores.length}}
+                {{/if}}
+            </p>
+        </section>
+        <div class="storefront-store-map-legend fb-chrome-surface" data-test-stores-map-legend>
+            <div class="storefront-store-map-legend__title">{{t "storefront.networks.index.network.stores.map-legend"}}</div>
+            <div class="storefront-store-map-legend__keys">
+                <span><i class="is-online"></i>{{t "storefront.common.online"}}</span>
+                <span><i class="is-offline"></i>{{t "storefront.common.offline"}}</span>
+                <span><i class="is-suspended"></i>{{t "storefront.networks.index.network.stores.suspended"}}</span>
+                <span><i class="is-awaiting"></i>{{t "storefront.networks.index.network.stores.awaiting-approval"}}</span>
             </div>
         </div>
     </div>
-</Layout::Section::Body>
+{{else}}
+    <Layout::Resource::Tabular
+        @registry="storefront:network-store:table"
+        @resource="store"
+        @title={{t "storefront.networks.index.network.stores.store"}}
+        @searchQuery={{this.storeQuery}}
+        @onSearch={{perform this.search}}
+        @data={{this.visibleStores}}
+        @columns={{this.columns}}
+        @setupTable={{fn (mut this.table)}}
+        @pagination={{false}}
+        @actionButtons={{this.actionButtons}}
+        @bulkActions={{this.bulkActions}}
+        @controller={{this}}
+        @emptyStateTitle={{if (eq this.statusTab "invited") (t "storefront.networks.invitations.none") (t "storefront.networks.index.network.stores.empty")}}
+        @emptyStateDescription={{t "storefront.networks.invitations.rows-note"}}
+        data-test-network-stores-table
+    >
+        <:header>
+            <DropdownButton
+                @text={{t "storefront.common.filters"}}
+                @icon="filter"
+                @size="sm"
+                @buttonClass={{if this.hasActiveFilters "storefront-filter-button is-active" "storefront-filter-button"}}
+                @renderInPlace={{false}}
+                data-test-store-filters
+                as |dd|
+            >
+                <div class="next-dd-menu mt-1 mx-0 storefront-filter-menu">
+                    <div class="storefront-filter-menu__group">
+                        <div class="storefront-filter-menu__label">{{t "storefront.common.status"}}</div>
+                        {{#each this.statusTabs as |tab|}}
+                            <a href="javascript:;" class="next-dd-item {{if tab.isActive 'is-active'}}" {{on "click" (dropdown-fn dd this.selectStatusTab tab)}}>{{#if tab.isActive}}<FaIcon
+                                        @icon="check"
+                                        class="mr-2"
+                                    />{{/if}}{{tab.label}}
+                                <span class="storefront-filter-menu__count">{{tab.count}}</span></a>
+                        {{/each}}
+                    </div>
+                    <div class="storefront-filter-menu__group">
+                        <div class="storefront-filter-menu__label">{{t "storefront.common.category"}}</div>
+                        <a href="javascript:;" class="next-dd-item {{unless this.category 'is-active'}}" {{on "click" (dropdown-fn dd this.setCategoryFilter null)}}>{{t
+                                "storefront.common.all"
+                            }}</a>
+                        {{#each this.categories as |category|}}
+                            <a
+                                href="javascript:;"
+                                class="next-dd-item {{if (eq category.id this.category) 'is-active'}}"
+                                {{on "click" (dropdown-fn dd this.setCategoryFilter category.id)}}
+                            >{{category.name}}</a>
+                        {{/each}}
+                    </div>
+                    {{#if this.hasActiveFilters}}
+                        <div class="storefront-filter-menu__group">
+                            <a href="javascript:;" class="next-dd-item storefront-tone-critical" {{on "click" (dropdown-fn dd this.clearFilters)}}>{{t
+                                    "storefront.promotions.common.reset-filters"
+                                }}</a>
+                        </div>
+                    {{/if}}
+                </div>
+            </DropdownButton>
+        </:header>
+    </Layout::Resource::Tabular>
+{{/if}}
+
+{{#if this.activeStore}}
+    <Storefront::Network::StoreSheet @store={{this.activeStore}} @network={{this.network}} @onClose={{this.closeStoreSheet}} @onOpenOrders={{this.openNetworkOrders}} />
+{{/if}}
 
 {{#if this.isInvitePanelOpen}}
     <Storefront::Network::InvitePanel @network={{this.network}} @activeTab={{this.invitePanelTab}} @onClose={{this.closeInvitePanel}} @onSent={{this.afterInvitationsSent}} />

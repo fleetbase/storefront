@@ -1,50 +1,40 @@
-{{! App Review access: the test number and code Apple and Google reviewers sign in with. Buttons only, no inputs, so it can sit inside a settings form without marking it dirty. }}
-<div class="storefront-app-review" data-test-app-review-access {{did-update this.reload @owner.id}}>
-    <div class="storefront-app-review__head">
-        <p class="storefront-settings-section__lede mb-0">{{t "storefront.settings.app-review.lede"}}</p>
-        {{#if this.status}}
-            <Badge
-                @status={{if this.enabled "success" "default"}}
-                @text={{if this.enabled (t "storefront.settings.app-review.on") (t "storefront.settings.app-review.off")}}
-                @disableHumanize={{true}}
-                data-test-app-review-status
-            />
-        {{/if}}
-    </div>
-
+{{! App Review access: the test number and code Apple and Google reviewers sign in with, as a settings section. Buttons only, so it marks no settings changed. }}
+<Settings::Section
+    @title={{t "storefront.settings.sections.app-review"}}
+    @tip={{t "storefront.settings.app-review.lede"}}
+    data-test-app-review-access
+    data-settings-ignore
+    {{did-update this.reload @owner.id}}
+>
     {{#if this.load.isRunning}}
-        <div class="storefront-app-review__loading"><Spinner /></div>
+        <Settings::Row><Skeleton @width="40%" @height="12px" /></Settings::Row>
     {{else if this.status}}
-        <div class="storefront-app-review__fields">
-            <InputGroup @name={{t "storefront.settings.app-review.phone-label"}} @helpText={{t "storefront.settings.app-review.phone-help"}} @wrapperClass="mb-0">
-                <ClickToCopy @value={{this.status.phone}} class="form-input disabled storefront-app-review__value" data-test-app-review-phone>{{this.status.phone_display}}</ClickToCopy>
-            </InputGroup>
-            <InputGroup @name={{t "storefront.settings.app-review.code-label"}} @wrapperClass="mb-0">
-                {{#if this.code}}
-                    <ClickToCopy
-                        @value={{this.code}}
-                        class="form-input disabled storefront-app-review__value storefront-app-review__code"
-                        data-test-app-review-code
-                    >{{this.code}}</ClickToCopy>
-                    <p class="storefront-app-review__hint storefront-app-review__hint--warn">{{t "storefront.settings.app-review.code-new"}}</p>
-                {{else if this.status.has_code}}
-                    <div class="form-input disabled storefront-app-review__value storefront-app-review__code">••••••</div>
-                    <p class="storefront-app-review__hint">{{t "storefront.settings.app-review.code-hidden" date=this.codeCreatedAt}}</p>
-                {{else}}
-                    <p class="storefront-app-review__hint">{{t "storefront.settings.app-review.code-none"}}</p>
-                {{/if}}
-            </InputGroup>
-        </div>
-
-        <ul class="storefront-app-review__notes">
-            <li>{{t "storefront.settings.app-review.where"}}</li>
-            <li>{{t "storefront.settings.app-review.orders"}}</li>
-        </ul>
-
-        <div class="storefront-app-review__actions">
+        <Settings::Row @label={{t "storefront.settings.app-review.access-label"}} @sub={{t "storefront.settings.app-review.where"}} @tip={{t "storefront.settings.app-review.orders"}}>
+            <span class="fb-settings-tag {{if this.enabled 'is-success'}}" data-test-app-review-status>
+                {{if this.enabled (t "storefront.settings.app-review.on") (t "storefront.settings.app-review.off")}}
+            </span>
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.app-review.phone-label"}} @tip={{t "storefront.settings.app-review.phone-help"}}>
+            <ClickToCopy @value={{this.status.phone}} class="form-input fb-settings-copy" data-test-app-review-phone>{{this.status.phone_display}}</ClickToCopy>
+        </Settings::Row>
+        <Settings::Row
+            @label={{t "storefront.settings.app-review.code-label"}}
+            @sub={{if
+                this.code
+                (t "storefront.settings.app-review.code-new")
+                (if this.status.has_code (t "storefront.settings.app-review.code-hidden" date=this.codeCreatedAt) (t "storefront.settings.app-review.code-none"))
+            }}
+        >
+            {{#if this.code}}
+                <ClickToCopy @value={{this.code}} class="form-input fb-settings-copy is-code" data-test-app-review-code>{{this.code}}</ClickToCopy>
+            {{else if this.status.has_code}}
+                <span class="form-input fb-settings-copy is-code">••••••</span>
+            {{/if}}
+        </Settings::Row>
+        <div class="fb-settings-row fb-settings-actions">
             {{#if this.enabled}}
                 <Button
-                    @size="sm"
+                    @size="xs"
                     @icon="rotate"
                     @text={{t "storefront.settings.app-review.regenerate"}}
                     @onClick={{this.regenerate}}
@@ -54,7 +44,7 @@
                 />
                 <Button
                     @type="danger"
-                    @size="sm"
+                    @size="xs"
                     @icon="power-off"
                     @text={{t "storefront.settings.app-review.turn-off"}}
                     @onClick={{this.turnOff}}
@@ -65,7 +55,7 @@
             {{else}}
                 <Button
                     @type="primary"
-                    @size="sm"
+                    @size="xs"
                     @icon="user-check"
                     @text={{t "storefront.settings.app-review.turn-on"}}
                     @onClick={{this.turnOn}}
@@ -76,4 +66,4 @@
             {{/if}}
         </div>
     {{/if}}
-</div>
+</Settings::Section>

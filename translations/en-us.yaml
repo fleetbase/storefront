@@ -540,6 +540,19 @@ storefront:
       leave-title: Leave without saving?
       leave-body: Your unsaved changes to this catalog will be lost.
       leave: Leave
+      categories: Categories
+      catalog: Catalog
+      category-meta: "{count, plural, =0 {no products} one {# product} other {# products}} · {position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} in the app"
+      category-actions: Move, indent or delete
+      delete-category: Delete category
+      empty-category-help: "{name}: no products, so the app hides it"
+      find-in-category: Find in category
+      no-matches: "No products here match “{query}”."
+      visible-help: Published, so the app shows it during its hours.
+      hidden-help: A draft; the app does not show it until it is published.
+      hidden-draft: Hidden, draft
+      out-of-stock-help: Products in this catalog the store marks out of stock.
+      status-help: Only a published catalog shows in the app.
     index:
       subtitle: "A catalog is a menu: its own categories, the products in them, the hours it is served, and the stores and trucks that serve it."
       search: Search catalogs
@@ -549,6 +562,27 @@ storefront:
         updated: last updated
       empty-state: Create a catalog to group products into a menu with its own categories and hours.
       create-catalog: Create catalog
+      empty-title: No catalogs yet
+      none-with-status: No catalogs with this status.
+      no-results: No catalogs match your search
+      no-results-help: Try another name, or clear the search.
+      view-cards: Cards
+      view-table: Table
+      columns:
+        catalog: Catalog
+        status: Status
+        categories: Categories
+        products: Products
+        out-of-stock: Out of stock
+        hours: Hours
+        served-by: Served by
+        updated: Updated
+    summary:
+      store-hours: Store hours
+      daily: Daily
+      varied-hours: "{days} · varied hours"
+      store-only: Store only
+      store: Store
     card:
       out-of-stock-count: "{count, plural, one {# out of stock} other {# out of stock}}"
       assign: Assign to stores and trucks
@@ -607,6 +641,16 @@ storefront:
       unsaved: Unsaved changes
       create: Create truck
       saved: Truck saved.
+      active: Active
+      driver: Driver
+      driver-online: Driver · online
+      driver-offline: Driver · offline
+      online: Online
+      offline: Offline
+      no-driver-help: Fleet-Ops has no driver on this vehicle.
+      last-update: Last update
+      hint-no-catalog: 'Active, no catalog: the app shows this truck with nothing to sell. Assign a catalog on the Catalogs tab.'
+      hint-no-catalog-in-hours: 'Active, no catalog in hours: the app hides this truck until one of its catalogs opens.'
     network:
       subtitle: Trucks run by this network and by the stores that sell through it.
     map:
@@ -615,13 +659,29 @@ storefront:
       subtitle: A Fleet-Ops vehicle that sells from a catalog inside a service area.
       new-truck: New truck
       map: Map
+      table: Table
+      grid: Grid
+      view: View
       search: Search trucks
       map-note: '{count} of {total} trucks have a reported position.'
+      presence: Selling
+      driver: Driver
+      orders-today: Orders today
+      open-truck: Open truck
+      empty-title: No trucks yet
+      none-with-status: No {status} trucks.
       active: Active
       inactive: Inactive
       empty-state: Add a truck to sell from a vehicle inside a service area.
       create-truck: Add truck
+      owner: Owner
+      no-owner: Unassigned
+      network-badge: Network
+      group-summary: '{trucks, plural, one {# truck} other {# trucks}} · {serving} serving · {orders, plural, one {# order} other {# orders}} today'
+      nothing-on-map: Nothing to show on the map
     card:
+      today: Today
+      today-value: '{orders, plural, one {# order} other {# orders}} · {revenue}'
       no-vehicle: No vehicle assigned
       no-driver: No driver assigned
       service-area: '{name} service area'
@@ -631,6 +691,9 @@ storefront:
       no-catalog: Active, no catalog
       no-catalog-in-hours: Active · no catalog in hours
       serving: "Serving · {catalog}"
+      serving-now: Serving
+      menu: Menu
+      driver: Driver
       assign-catalogs: Assign catalogs
       catalogs-count: "{count, plural, =0 {No catalogs} one {# catalog} other {# catalogs}}"
       owned-by: "Owned by {name}"
@@ -1179,6 +1242,9 @@ storefront:
       through-network: Through the network
       no-orders: No orders through the network yet.
       no-customers: No customers through the network yet.
+      open-orders: Open in network orders
+      manage: Manage this store
+      joined: "Joined {date}"
     card:
       stores-count: "{count, plural, =0 {No stores} one {# store} other {# stores}}"
     overview:
@@ -1195,6 +1261,9 @@ storefront:
       online-count: "{count, plural, =0 {none online} one {# online} other {# online}}"
       invitations-hint: "pending, {declined} declined"
       orders-7d: Orders · 7 days
+      orders-this-week: "{count, plural, =0 {no orders this week} one {# order this week} other {# orders this week}}"
+      address: Address
+      phone: Phone
       multi-store-count: "{count, plural, =0 {no multi-store} one {# multi-store} other {# multi-store}}"
       revenue-7d: Revenue · 7 days
       tips-hint: "tips {tips}, split across stores"
@@ -1206,6 +1275,17 @@ storefront:
       recent-orders: Recent network orders
       all-orders: All orders
       no-orders: No orders through this network in the last seven days.
+      copy-id: Copy the network's id
+      tips-short: "tips {tips}"
+      orders-7d-short: Orders · 7d
+      revenue-7d-short: Revenue · 7d
+      share: Share of revenue
+      share-of-revenue: "{share}% of the network's revenue in the last seven days"
+      no-revenue-help: No revenue in the last seven days, so there is nothing to share yet.
+      no-revenue-note: No sales in the last seven days; each store's share of revenue shows once orders come in.
+      no-members-title: No stores yet
+      no-invitations-help: Invite stores by email, or turn on the shareable link.
+      more-invitations: "{count, plural, one {# more invitation} other {# more invitations}} on the Stores page"
     orders:
       search: Search orders
       subtitle: Everything placed through the marketplace app, grouped by checkout
@@ -1247,6 +1327,7 @@ storefront:
       expand-hint: Expand for each store's order
       group-note: Group status is the least-advanced child; a group leaves "Needs action" when every child has a driver or is ready for pickup.
     join:
+      title: Network invitation
       eyebrow: You are invited to join
       sent-by: "sent by {name}"
       expires: "expires {when}"
@@ -1510,6 +1591,18 @@ storefront:
           invite-stores-button-text: Invite Stores
           created-at: Created At
           view-store-details: View store
+          view-store-sheet: View store details
+          view: View
+          table-view: Table
+          map-view: Map
+          map-legend: Pin size = orders · 7 days
+          map-note: "{count} of {total} on the map; a store needs a location with an address to get a pin."
+          map-empty: No pins yet
+          map-loading: Finding the stores' locations…
+          orders-summary: "{category} · {count, plural, one {# order} other {# orders}} · 7d"
+          manage: Manage
+          add-short: Add
+          invite-short: Invite
           edit-store: Open store
           assign-category: Change category
           remove-category: Remove category
@@ -1747,6 +1840,65 @@ storefront:
         save-order-note: Save Order Note
         order-notes-updated: Order notes updated.
   products:
+    canvas:
+      filters: Filters
+      clear: Clear
+      stock: Stock
+      stock-any: Any
+      stock-low: "Low · {count}"
+      stock-out: "Out · {count}"
+      today-at: "Today at {store}"
+      today-orders: "{orders, plural, =0 {No orders} one {# order} other {# orders}} · {dispatched} dispatched via Fleet-Ops"
+      open-orders: Open orders as tab ↗
+      orders-tab: Storefront · Orders
+      view-table: Table
+      search: Search products, SKUs
+      out-of-stock: Out of stock
+      left: "{count} left"
+      in-stock-count: "{count} in stock"
+      in-stock: In stock
+      no-photo: No photo
+      sale: Sale
+      search-in: "Search in {name}"
+      filter-categories: Filter categories
+      no-matching-categories: No categories match.
+      category-actions: "Actions for {name}"
+      edit-category: Edit category
+      delete-category: Delete this category…
+      delete-category-title: "Delete {name}?"
+      delete-category-help: Deleting this category also removes all products listed under it. Move them first to keep them.
+      new-product-here: New product here
+      new-in-category: "Not saved yet · in {name}"
+      new-not-saved: Not saved yet · pick a category in Organization
+      new-category: New category
+      top-level: top level
+      under: "under {path}"
+      all-meta: "Every category · {categories, plural, =0 {no categories} one {# category} other {# categories}}"
+      category-meta: "Category · {where} · {published} published, {drafts, plural, =0 {no drafts} one {# draft} other {# drafts}}"
+      category-meta-short: "Category · {where}"
+      category-sheet-meta: "Category · {where} · {products, plural, =0 {no products} one {# product} other {# products}}"
+      category-sheet-new-meta: "New category · {where}"
+      products-in-category: Products in this category
+      app-order-hint: In the order the app lists them.
+      app-order-drag-hint: In the order the app lists them. Drag to reorder.
+      reorder-product: Move {name}
+      reorder-hint: Drag, or press Alt+↑ / Alt+↓, to move it
+      in-subcategory: In a subcategory; it follows this category's own products
+      category-reorder-hint: Drag to reorder or onto a category to nest it; Alt+↑ / Alt+↓ moves it
+      step-position: "{n} of {total} in {where}"
+      step-previous: Previous product (K)
+      step-next: Next product (J)
+      category-empty: "No products in {name} yet."
+      category-new-empty: Products show here once the category is saved and has products.
+      category-details: Details
+      no-parent: None, a top-level category
+      replace-icon: Replace
+      create-category: Create category
+      category-not-saved: New category, not saved
+      unsaved-changes: Unsaved changes
+      category-name-required: Give the category a name.
+      category-unsaved-title: Discard changes to this category?
+      category-unsaved-body: The changes you made to this category are not saved.
     sidebar:
       categories: Categories
       categories-help: Organise products for browsing. Click a caret to fold a category.
@@ -1757,7 +1909,14 @@ storefront:
       smart-groups: Smart groups
     empty:
       help: Create a category, then add products to it.
-      category-help: Create the first product in this category.
+      category-help: Add one here; the category is set for you.
+      category-title: "No products in {name} yet"
+      filtered-help: No products match these filters.
+      no-match: "No products match “{query}”"
+      no-match-category: "Nothing in {name} has that name, SKU or tag."
+      no-match-help: Nothing has that name, SKU or tag.
+      search-all: Search all products
+      clear-search: Clear search
     booking:
       title: Booking
       hint: How customers book this service
@@ -1865,6 +2024,11 @@ storefront:
       saved: Add-ons saved.
     form:
       add-metafield: Add metafield
+      settings: Product settings
+      media:
+        add: Image
+        hint: The primary image has the ring; hover a thumbnail to make it primary or delete it. Drop files on the strip to add them.
+        empty: No images yet. Add one, or drop images and videos here.
       actions:
         make-primary: Make primary
         new-variant: New variant
@@ -1886,6 +2050,7 @@ storefront:
         variants: Variants
         addons: Add-ons
         translations: Translations
+        status-visibility: Status and visibility
       fields:
         name: Name
         name-placeholder: What the product is called in the app, for example Margherita pizza
@@ -1907,6 +2072,8 @@ storefront:
         video-urls-help: Videos shown on the product in the app.
         no-options: No options in this variant.
         checkout-modifiers: Checkout modifiers
+        catalogs: Catalogs
+        no-catalogs: Not in a catalog yet
       flags:
         service: This is a service (booked, not delivered)
         bookable: This service is bookable
@@ -1926,6 +2093,9 @@ storefront:
         option-name: Option name
         option-description: Option description
         option: Option
+        variant: Variant
+        rule: Rule
+        add-option-to: "Add option to {name}"
         extra-cost: Extra cost
         optional: Optional
         pick-one: Pick one
@@ -1943,6 +2113,11 @@ storefront:
         offered: "{offered} of {total} offered"
         hidden: Hidden
         remove-group: Remove group
+        offer: Offer
+        offer-name: "Offer {name}"
+        group: Group
+        addon: Add-on
+        group-rule: Group rule
       more: More
       more-subtitle: "translations ({translations}), metadata ({metadata} keys)"
       metadata: Metadata
@@ -1968,6 +2143,22 @@ storefront:
         sale-price-missing: The product is on sale but has no sale price.
         category: A published product needs a category.
         media: A published product should have at least one image.
+      checklist:
+        title: Before it can be published
+        done: Ready to publish.
+        met: Done
+        open: To do
+        locked: Saves as a draft. Published opens once the checklist above is complete.
+        name: Name
+        name-help: What customers see in the app.
+        price: Price
+        price-help: What the customer pays for one unit.
+        sale-price: Sale price
+        sale-price-help: Lower than the price while the product is on sale.
+        category: Category
+        image: At least one image
+        image-help: The first image is the one the app shows.
+        image-count: "{count, plural, one {# image} other {# images}}"
     index:
       summary: "{products, plural, =0 {No products} one {# product} other {# products}} · {categories, plural, =0 {no categories} one {# category} other {# categories}}"
       summary-categories: "{categories, plural, =0 {No categories} one {# category} other {# categories}}"
@@ -2039,20 +2230,34 @@ storefront:
       store-key-copied: Store key copied.
     sections:
       app-review: App Review
+      store: Store
+      network: Network
+      defaults: Defaults
+      brand: Brand
+      ordering: Ordering
+      payment: Payment
+      delivery: Delivery
+      order-alerts: Order alerts
+      locations-hours: Locations and Hours
+      group-store: Store
+      group-network: Network
+      group-selling: Selling
+      group-communication: Communication
+      group-developers: Developers
       select-gateway-type: Select gateway type
       hours: Hours
       locations: Locations
-      payment-gateways: Payment gateways
-      notification-channels: Notification channels
+      payment-gateways: Payment Gateways
+      notification-channels: Notification Channels
       danger: Danger zone
       general: General
-      branding: Branding and media
-      checkout-rules: Checkout rules
+      branding: Branding and Media
+      checkout-rules: Checkout Rules
       checkout-rules-lede: What the app allows in the cart and at checkout.
-      messages: Order messages
+      messages: Order Messages
       messages-lede: The quick replies offered when the store messages a customer about an order.
       alerts: Alerts
-      api-keys: API keys
+      api-keys: API Keys
       store-key: Store key
       timezone: Timezone
       timezone-help: Hours and scheduled orders are read in this timezone.
@@ -2070,6 +2275,7 @@ storefront:
       copy-network-key: Copy network key
       network-key-copied: Network key copied.
     messages:
+      quick-replies-title: Quick replies
       quick-replies: Quick replies for orders
       quick-replies-help: One reply per line. Leave empty to offer the defaults shown.
       quick-replies-placeholder: |-
@@ -2115,6 +2321,7 @@ storefront:
       reviews: Customers can review products and stores after a completed order.
     app-review:
       lede: Apple and Google test your app before it goes live, and their reviewers can't receive a text message. Turn this on to let them sign in with a test phone number and a code you give the app store.
+      access-label: Reviewer sign-in
       'on': 'On'
       'off': 'Off'
       phone-label: Reviewer phone number
@@ -2154,6 +2361,7 @@ storefront:
       store-key: Store Key
       store-key-help-text: This is your store key, use this to enable apps and integrations for your storefront.
     gateways:
+      sandbox: Sandbox
       empty: No payment gateways yet. Add one so customers can pay in the app.
       geteway-settings: Gateway Settings
       add-or-manage-your-paymeny-gateway-settings-here: Add or manage your payment gateway settings here.
@@ -2204,6 +2412,7 @@ storefront:
       map-marker-logo: Store logo
       images-videos: Images & Videos
       drop-to-upload: Drop to upload
+      select-files: Select files
       ready-to-upload: ready for upload.
       upload-image-video: Upload Images & Videos
       drag-and-drop-image: Drag and drop image and video files onto this dropzone
@@ -2228,6 +2437,7 @@ storefront:
       enable-integrated-vendors: Enable integrated vendors
       save-changes: Save Changes
     locations:
+      hours-of: "{name} hours"
       empty: No locations yet. Add one so customers can pick up and so hours can be set.
       new-store-location: New store location
       add-new-location: Add new Location
@@ -2281,6 +2491,43 @@ storefront:
       discount-given: Discount given
       cards: Cards
       table: Table
+      calendar: Calendar
+      redemptions: Redemptions
+      automatic-and-code: "{automatic} automatic · {code} with a code"
+      next-starts: "next starts {date}"
+      none-scheduled: Nothing scheduled
+      kpi-discount-hint: "across {count, plural, one {# promotion} other {# promotions}}"
+      kpi-redemptions-hint: "{count, plural, one {# promotion used} other {# promotions used}}"
+    timeline:
+      on-the-calendar: On the calendar
+      summary: "{promotions, plural, one {# promotion} other {# promotions}} · {sends, plural, one {# send} other {# sends}} · bars show redemptions and discount given so far"
+      six-weeks: 6 weeks
+      quarter: Quarter
+      year: Year
+      today: Today
+      earlier: Earlier
+      later: Later
+      span: Span
+      promotion: Promotion
+      sends: Campaign sends
+      starts: "starts {date}"
+      code-starts: "code · {date}"
+      always: "Always · {count}"
+      ends: Ends
+      ends-in: "{count, plural, =0 {today} one {in # day} other {in # days}}"
+      open: Open
+      manage-codes: Manage codes
+      announce: Announce
+      close: Close
+      empty: No promotions run in these weeks.
+      needs-attention: Needs attention
+      send-due: "{name} sends {count, plural, =0 {today} one {tomorrow} other {in # days}}"
+      is-paused: "{name} is paused"
+      paused-meta: "Paused after {count, plural, one {# redemption} other {# redemptions}}"
+      no-schedule: "{name} has no schedule"
+      draft-meta: Draft · not live until it is scheduled and activated
+      edit-campaign: Edit campaign
+      open-builder: Open builder
     redemptions:
       tab-title: Redemptions
       header: Redemptions
@@ -2302,6 +2549,13 @@ storefront:
       categories-count: "{count, plural, one {# category} other {# categories}}"
       whole-store: Whole store
       redemptions-summary: "{count, plural, =0 {No redemptions} one {# redemption} other {# redemptions}} · {amount}"
+      amount-off: "{amount} off"
+      min-spend: "min {amount}"
+      min-items: "{count, plural, one {min # item} other {min # items}}"
+      per-customer: "{count, plural, one {# use per customer} other {# uses per customer}}"
+      from: "From {date}"
+      until: "Until {date}"
+      showing: "Showing {from}–{to} of {total}"
     builder:
       step-of: "Step {step} of {total}"
       steps:
@@ -2392,6 +2646,9 @@ storefront:
       sending: Sending
       sent: Sent
       canceled: Canceled
+      reserved: Reserved
+      redeemed: Redeemed
+      released: Released
     list:
       none-with-status: "No {status} promotions."
       bulk-updated: "{count, plural, one {# promotion updated.} other {# promotions updated.}}"
@@ -2584,3 +2841,509 @@ storefront:
       matching-unavailable: Customer count is temporarily unavailable.
       saved-success: Segment saved.
       empty: No segments yet. Segments let you target campaigns at groups of customers.
+  # Storefront inside Pallet: what its extension adds to Pallet's products
+  pallet:
+    name-is-already-linked: "{name} is already linked"
+    a-storefront-product-links-to-one: "A Storefront product links to one Pallet product."
+    linked-to: "Linked to"
+    open: "Open"
+    since: "Since"
+    not-recorded: "not recorded"
+    count-open-storefront-holds: "{count, plural, =0 {no open Storefront holds} one {# open Storefront hold} other {# open Storefront holds}}"
+    if-you-move-it: "If you move it"
+    name-stops-syncing-its-count-holds: "{name} stops syncing; its {count, plural, one {hold is} other {# holds are}} released"
+    name-stops-syncing: "{name} stops syncing"
+    pick-another: "Pick another"
+    create-a-new-one-instead: "Create a new one instead"
+    move-the-link-here: "Move the link here"
+    storefront-is-not-installed: "Storefront is not installed."
+    install-it-to-sell-this-product: "Install it to sell this product online."
+    there-is-no-store-yet: "There is no store yet."
+    create-one-in-storefront-first: "Create one in Storefront first."
+    it-is-linked-to-name-now: "It is linked to {name} now. Linking another one replaces that link."
+    the-storefront-product-it-was-linked: "The Storefront product it was linked to is gone. Link another one."
+    store: "Store"
+    count-stores: "{count, plural, one {# store} other {# stores}}"
+    find: "Find"
+    by-sku-first-then-name: "by SKU first, then name"
+    no-product-of-this-store-has: "No product of this store has the SKU {sku}."
+    this-product-has-no-sku-to: "This product has no SKU to match by."
+    showing-name-matches-for-query: "Showing name matches for “{query}”."
+    showing-similar-names: "Showing similar names."
+    storefront-product: "Storefront product"
+    sku: "SKU"
+    price: "Price"
+    match: "Match"
+    link: "Link"
+    nothing-in-this-store-matches-search: "Nothing in this store matches. Search for another name, or create it."
+    searching: "Searching…"
+    create-it-in-storefront: "Create it in Storefront"
+    a-new-store-product-from-this: "A new {store} product from this one: name, SKU, price, description and images."
+    unlink-it-first: "Unlink it first"
+    create-in-storefront: "Create in Storefront"
+    each-variant-becomes-a-choice-on: "Each variant becomes a choice on the new Storefront product. One you leave out is not sold there."
+    each-pallet-variant-maps-to-one: "Each Pallet variant maps to one Storefront variant of"
+    unmapped-variants-arent-sold-there: "Unmapped variants aren’t sold there."
+    name: "Name"
+    keeps-the-link-matchable: "keeps the link matchable"
+    pallet-has-no-unit-price-enter: "Pallet has no unit price. Enter one; it is set in Pallet too."
+    this-product-is-priced-in-currency: "This product is priced in {currency}, the store sells in {other}."
+    category: "Category"
+    none: "None"
+    this-store-has-no-categories: "This store has no categories"
+    description: "Description"
+    optional: "Optional"
+    list-in-catalogs: "List in catalogs"
+    this-store-has-no-catalog-yet: "This store has no catalog yet. Add the product to one in Storefront later."
+    reading: "Reading…"
+    publish-it-now: "Publish it now"
+    use-the-primary-image: "Use the primary image"
+    links-name-to: "Links {name} to"
+    and-takes-the-link-from-name: "and takes the link from {name}"
+    which-warehouses-count-and-how-many: "Which warehouses count, and how many units to keep back, can be set on the Storefront tab."
+    name-is-linked-to-storefront: "{name} is linked to Storefront."
+    from-now-on-the-rules-below: "From now on the rules keep it in step."
+    back: "Back"
+    cancel: "Cancel"
+    skip-this-one: "Skip this one"
+    count-variants-unmapped: "{count, plural, one {# variant} other {# variants}} unmapped"
+    next: "Next"
+    linking: "Linking…"
+    create-and-link: "Create and link"
+    stop-here: "Stop here"
+    next-product: "Next product"
+    done: "Done"
+    pallet-variant: "Pallet variant"
+    storefront-variant: "Storefront variant"
+    storefront-variant-for-name: "Storefront variant for {name}"
+    leave-it-out: "Leave it out"
+    leave-unlinked: "Leave unlinked"
+    count-variants-have-no-match-so: "{count, plural, one {# variant has} other {# variants have}} no match, so shoppers cannot buy {count, plural, one {it} other {them}}."
+    create-count-them-in-storefront: "Create {count, plural, one {it} other {them}} in Storefront"
+    storefront-also-has-names-with-no: "Storefront also has {names} with no Pallet variant: shoppers see {count, plural, one {it} other {them}} as unavailable."
+    sync-rules: "Sync rules"
+    storefront-link: "Storefront link"
+    syncing: "Syncing…"
+    sync-now: "Sync now"
+    unlink: "Unlink"
+    open-in-storefront: "Open in Storefront"
+    direction: "Direction"
+    pallet-storefront-availability-storefront-orders-pallet: "Pallet → Storefront availability · Storefront orders → Pallet reservations"
+    last-sync: "Last sync"
+    never: "never"
+    in-sync: "In sync"
+    changes-to-push: "Changes to push"
+    linked: "Linked"
+    by-name: "by {name}"
+    availability-per-catalog: "Availability per catalog"
+    what-shoppers-see: "what shoppers see"
+    catalog: "Catalog"
+    in-pallet: "In Pallet"
+    shown: "Shown"
+    counts-from: "Counts from"
+    backorders: "Backorders"
+    status: "Status"
+    off: "off"
+    not-listed: "Not listed"
+    count-more-stores-do-not-list: "{count, plural, one {# more store does} other {# more stores do}} not list it. A Pallet product links to one Storefront product."
+    variants-on-storefront: "Variants on Storefront"
+    each-one-is-sold-as-one: "each one is sold as one choice"
+    use-the-matches-found: "Use the matches found"
+    saving: "Saving…"
+    save-mapping: "Save mapping"
+    sync-log: "Sync log"
+    latest: "Latest"
+    all: "All"
+    when: "When"
+    event: "Event"
+    detail: "Detail"
+    result: "Result"
+    ok: "OK"
+    nothing-has-been-sent-yet: "Nothing has been sent yet."
+    warehouses-counted: "Warehouses counted"
+    keep-back-from-shoppers: "Keep back from shoppers"
+    storefront-holds: "Storefront holds"
+    count-units-since-at: "{count, plural, one {# unit} other {# units}} since {at}"
+    until-at: "until {at}"
+    release: "Release"
+    no-open-storefront-reservations-cart-holds: "No open Storefront reservations. Cart holds expire after 30 minutes."
+    storefront: "Storefront"
+    the-linked-product-is-gone: "the linked product is gone"
+    not-linked: "not linked"
+    link-to-storefront: "Link to Storefront"
+    storefront-is-not-installed-with-it: "Storefront is not installed. With it, this product could be sold online with live availability."
+    the-storefront-product-this-was-linked: "The Storefront product this was linked to has been deleted there. Link it to another one, or unlink it."
+    there-is-no-store-yet-create: "There is no store yet. Create one in Storefront, then link this product to sell it there."
+    link-this-product-to-sell-it: "Link this product to sell it on Storefront with live availability. Orders there reserve stock here."
+    earlier: "Earlier"
+    leave-without-linking: "Leave without linking?"
+    nothing-has-been-sent-to-storefront: "Nothing has been sent to Storefront yet."
+    leave: "Leave"
+    find-or-create: "Find or create"
+    map: "Map"
+    rules: "Rules"
+    at-of-count: "{at} of {count}"
+    map-count-variants: "Map {count, plural, one {# variant} other {# variants}}"
+    creates-a-storefront-product-and-links: "Creates a Storefront product and links it"
+    linked-elsewhere: "Linked elsewhere"
+    same-sku: "Same SKU"
+    name-only: "Name only"
+    already-linked: "Already linked"
+    shoppers-see: "Shoppers see"
+    count-available: "{count} available"
+    availability-is-not-pushed: "availability is not pushed"
+    catalogs: "Catalogs"
+    in-none-yet-add-it-in: "in none yet; add it in Storefront"
+    variants: "Variants"
+    mapped-of-count-mapped: "{mapped} of {count} mapped"
+    count-products-linked-to-storefront: "{count, plural, one {# product} other {# products}} linked to Storefront"
+    new: "New"
+    left-out: "Left out"
+    no-match: "No match"
+    by-sku: "By SKU"
+    by-name-2: "By name"
+    mapped: "Mapped"
+    chosen: "Chosen"
+    push-availability: "Push availability"
+    available-quantity-per-store: "available quantity, per store"
+    shoppers-see-count-now: "shoppers see {count} now"
+    hide-when-out-of-stock: "Hide when out of stock"
+    storefront-shows-it-as-unavailable-at: "Storefront shows it as unavailable at 0"
+    reserve-on-storefront-order: "Reserve on Storefront order"
+    holds-stock-until-the-order-is: "holds stock until the order is fulfilled"
+    push-price: "Push price"
+    the-pallet-price-overwrites-storefront: "the Pallet price overwrites Storefront"
+    push-images-and-description: "Push images and description"
+    pallet-is-the-source: "Pallet is the source"
+    synced: "Synced"
+    unlink-from-storefront: "Unlink from Storefront?"
+    storefront-keeps-the-product-but-its: "Storefront keeps the product, but its availability and price stop following Pallet. {count, plural, one {# open hold stays until it expires} other {# open holds stay until they expire}}."
+    storefront-keeps-the-product-but-its-2: "Storefront keeps the product, but its availability and price stop following Pallet."
+    unlinked-from-storefront: "Unlinked from Storefront"
+    at-least-one-warehouse-has-to: "At least one warehouse has to count. To show nothing, turn off Push availability."
+    all-count-warehouses: "all {count} warehouses"
+    catalog-not-published: "Catalog not published"
+    available: "Available"
+    unavailable: "Unavailable"
+    in-no-catalog: "in no catalog"
+    variants-mapped: "Variants mapped"
+    created: "Created"
+    unlinked: "Unlinked"
+    pushed: "Pushed"
+    rules-changed: "Rules changed"
+    release-this-hold: "Release this hold?"
+    count-units-go-back-to-available: "{count, plural, one {# unit goes} other {# units go}} back to available. The shopper’s order is not cancelled."
+    linked-badge: "Storefront · linked"
+    unlinked-badge: "Storefront · unlinked"
+    menu-link: "Link to Storefront…"
+    not-on-storefront: "Not on Storefront"
+    unlinked-option: "Not linked"
+    one-at-a-time: "one at a time"
+    managed-on-the-storefront-tab: "Managed on the Storefront tab."
+    link-after-saving: "Link after saving, from the Storefront tab."
+    unlinked-short: "Unlinked"
+    storefront-tab: "Storefront tab"
+    when-linked-each-variant-maps-to: "When linked, each variant maps to a Storefront variant by SKU. The ones without a match are listed on the Storefront tab."
+    show-on-storefront-as: "Show on Storefront as"
+    how-storefront-shows-it: "How Storefront shows it"
+    swatch: "Swatch"
+    select: "Select"
+    pills: "Pills"
+    shown-as-swatches: "shown as swatches"
+    shown-as-a-select: "shown as a select"
+    shown-as-pills: "shown as pills"
+    gets-the-new-available-count: "gets the new available count"
+    linked-it-stops-selling-there: "linked · it stops selling there"
+    storefront-sync: "Storefront sync"
+    driver-collects-at: "Driver collects at {warehouse}"
+    storefront-category: "Storefront category"
+    choose-a-category: "Choose a category"
+    no-store-categories: "Your stores have no categories yet. Add them in Storefront."
+    storefront-mapping: "Storefront mapping"
+    removed-storefront-categories-unchanged: "removed; Storefront categories unchanged"
+    change-the-warehouse: "Change the warehouse"
+    map-a-store: "Map a store"
+    every-store: "Every store"
+    its-orders-from-now-on-become: "Its orders from now on become sales orders in Pallet"
+    new-orders-ship-from-there: "New orders ship from there"
+    store-mapped: "Store mapped"
+    reserve-at-checkout: "Reserve at checkout"
+    holds-stock-while-the-customer-pays: "holds stock while the customer pays"
+    create-the-sales-order: "Create the sales order"
+    on-paid-or-on-placed-for: "on Paid (or on Placed for pay-on-delivery)"
+    turn-checkout-holds-into-order-holds: "Turn checkout holds into order holds"
+    no-gap-between-payment-and-allocation: "no gap between payment and allocation"
+    apply-storefront-edits: "Apply Storefront edits"
+    until-picking-starts-after-raise-a: "until picking starts; after, raise a conflict"
+    send-status-back: "Send status back"
+    shipped-with-tracking-delivered-with-proof: "Shipped with tracking, Delivered with proof"
+    in-or-out-of-stock-on: "in or out of stock on the store, every 5 min"
+    leave-without-asking: "Leave without asking?"
+    the-message-to-the-customer-has: "The message to the customer has not been sent."
+    kind-storefront-order: "{kind} · Storefront {order}"
+    conflict: "Conflict"
+    count-name: "{count} × {name}"
+    count-lines-short: "{count} lines short"
+    changed-when-on-storefront: "changed {when} on Storefront"
+    no-customer: "No customer"
+    short-of-name-are-missing-at: "{short} of {name} are missing at {warehouse}. {number} was created; they could not be allocated."
+    checkout-started-units-held: "Checkout started, {units} held"
+    until-time: "until {time}"
+    hold-expired-units-released: "Hold expired, {units} released"
+    number-allocated-units: "{number} allocated {units}"
+    paid-on-storefront: "Paid on Storefront"
+    placed-on-storefront: "Placed on Storefront"
+    changed-on-storefront: "Changed on Storefront"
+    where-count-name-can-come-from: "Where {count} × {name} can come from"
+    ships-from-there: "Ships from there"
+    not-enough: "Not enough"
+    incoming-on-number: "Incoming on {number}"
+    no-date: "No date"
+    incoming: "Incoming"
+    no-open-purchase-order: "No open purchase order"
+    checkouts-hold-stock-for-count-minutes: "Checkouts hold stock for {count} minutes now"
+    packed: "packed"
+    picked: "picked"
+    total: "Total"
+    ship-to: "Ship to"
+    picked-up: "Picked up"
+    paid: "Paid"
+    paid-back-given-back: "{paid} · {back} given back"
+    the-order-is-packedcount-in-packages: "The order is packed{count, plural, =0 {} one { in # package} other { in # packages}}. Choose:"
+    picking-has-started-choose: "Picking has started. Choose:"
+    line: "Line"
+    name-from-to: "{name} {from} → {to}"
+    task: "Task"
+    number-put-units-backplace: "{number}: put {units} back{place}"
+    hold: "Hold"
+    count-released: "{count} released"
+    nothing-the-change-and-its-payment: "Nothing: the change and its payment are done there"
+    ship-from-name: "Ship from {name}"
+    a-second-warehouse-its-part-ships: "a second warehouse; its part ships separately"
+    backorder: "Backorder"
+    ships-when-stock-comes-in-the: "ships when stock comes in; the Storefront order shows Backordered"
+    cancel-the-order-and-refund-on: "Cancel the order and refund on Storefront"
+    cancel-the-missing-units-and-refund: "Cancel the missing units and refund on Storefront"
+    nothing-was-paid: "nothing was paid"
+    apply-cancel-and-put-everything-back: "Apply: cancel and put everything back"
+    apply-unpack-count-and-put-back: "Apply: unpack {count} and put back"
+    apply-put-count-back: "Apply: put {count} back"
+    apply-the-change: "Apply the change"
+    count-more-to-pick: "{count} more to pick"
+    repack-ship-count: "repack; ship {count}"
+    keep-pallet-ship-count: "Keep Pallet: ship {count}"
+    storefront-is-changed-back-amount-method: "Storefront is changed back; {amount} {method}"
+    storefront-is-changed-back: "Storefront is changed back"
+    ask-the-customer-again: "Ask the customer again"
+    ask-the-customer: "Ask the customer"
+    a-message-from-the-store-the: "a message from the store; the order is on hold until this is resolved"
+    this-order-has-no-chat-with: "This order has no chat with the customer."
+    backorder-and-tell-the-customer: "Backorder and tell the customer"
+    cancel-and-refund: "Cancel and refund…"
+    cancel-2: "Cancel…"
+    cancel-and-put-back: "Cancel and put back"
+    apply-and-repack: "Apply and repack"
+    apply: "Apply"
+    keep-pallet: "Keep Pallet…"
+    send-and-hold-the-order: "Send and hold the order"
+    resolve: "Resolve"
+    ask-the-customer-for-amount: "Ask the customer for {amount}?"
+    give-amount-back-to-the-customer: "Give {amount} back to the customer?"
+    change-the-storefront-order: "Change the Storefront order?"
+    storefront-order-order-is-canceled: "Storefront order {order} is canceled."
+    the-missing-units-come-off-storefront: "The missing units come off Storefront order {order}."
+    storefront-order-order-goes-back-to: "Storefront order {order} goes back to what is packed."
+    amount-is-asked-method: "{amount} is asked {method}."
+    amount-goes-method-this-cannot-be: "{amount} goes {method}. This cannot be undone."
+    no-money-moves: "No money moves."
+    ask-for-amount: "Ask for {amount}"
+    give-amount-back: "Give {amount} back"
+    change-it: "Change it"
+    asked-the-order-is-on-hold: "Asked. The order is on hold until this is resolved."
+    conflict-resolved: "Conflict resolved"
+    the-sales-order-was-created: "The sales order was created"
+    lines-and-quantities: "Lines and quantities"
+    tracking: "Tracking"
+    payment: "Payment"
+    backordered: "Backordered"
+    shipped: "Shipped"
+    partly-shipped: "Partly shipped"
+    delivered: "Delivered"
+    partly-delivered: "Partly delivered"
+    not-shipped: "Not shipped"
+    failed: "Failed"
+    picking-started: "Picking started"
+    applies-until-picking: "Applies until picking"
+    on-ship: "On ship"
+    storefront-pallet: "Storefront → Pallet"
+    pallet-storefront: "Pallet → Storefront"
+    order: "Order"
+    customer: "Customer"
+    delivery: "Delivery"
+    picked-up-by-the-customer: "Picked up by the customer"
+    by-when: "by {when}"
+    as-soon-as-possible: "As soon as possible"
+    holds: "Holds"
+    count-checkout-holds-order-holds: "{count, plural, one {# checkout hold} other {# checkout holds}} → order holds"
+    count-held-for-the-order: "{count} held for the order"
+    paid-on-storefront-and-there-is: "Paid on Storefront, and there is not enough stock."
+    canceled-on-storefront-after-picking-started: "Canceled on Storefront after picking started."
+    changed-on-storefront-after-picking-started: "Changed on Storefront after picking started."
+    storefront-added-a-product-that-pallet: "Storefront added a product that Pallet does not know."
+    oversold: "Oversold"
+    canceled-after-picking: "Canceled after picking"
+    edited-after-picking: "Edited after picking"
+    product-not-linked: "Product not linked"
+    edited-qty-from-to: "Edited: qty {from} → {to}"
+    edited-count-lines: "Edited: {count} lines"
+    edited: "Edited"
+    checkout-started: "Checkout started"
+    checkout-hold-expired: "Checkout hold expired"
+    placed: "Placed"
+    canceled: "Canceled"
+    shipment-undone: "Shipment undone"
+    sync: "Sync"
+    conflict-oversold: "Conflict: oversold"
+    conflict-already-picked: "Conflict: already picked"
+    conflict-product-not-linked: "Conflict: product not linked"
+    held-count: "Held {count}"
+    nothing-free-to-hold: "Nothing free to hold"
+    released-count: "Released {count}"
+    let-go: "Let go"
+    waits-for-payment: "Waits for payment"
+    applied: "Applied"
+    sales-order-canceled: "Sales order canceled"
+    not-created: "Not created"
+    sent-to-storefront: "Sent to Storefront"
+    ships-from-elsewhere: "Ships from elsewhere"
+    backordered-count: "Backordered {count}"
+    canceled-amount-back: "Canceled, {amount} back"
+    storefront-changed-back: "Storefront changed back"
+    customer-asked: "Customer asked"
+    shipped-from-another-warehouse: "Shipped from another warehouse"
+    canceled-and-refunded: "Canceled and refunded"
+    applied-to-pallet: "Applied to Pallet"
+    kept-pallet: "Kept Pallet"
+    product-linked: "Product linked"
+    stock-came-in: "Stock came in"
+    changed-back-on-storefront: "Changed back on Storefront"
+    order-canceled: "Order canceled"
+    back-to-method: "back to {method}"
+    back-the-way-it-was-paid: "back the way it was paid"
+    as-store-credit: "as store credit"
+    off-what-the-driver-collects: "off what the driver collects"
+    by-a-payment-link: "by a payment link"
+    collected-on-delivery: "collected on delivery"
+    refunded: "Refunded"
+    part-refunded: "Part refunded"
+    pays-on-delivery: "Pays on delivery"
+    balance-due: "Balance due"
+    not-paid: "Not paid"
+    stores: "Stores"
+    conflicts: "Conflicts"
+    count-min: "{count} min"
+    off-2: "Off"
+    shipped-delivered: "Shipped, delivered"
+    count-conflicts: "{count, plural, one {# conflict} other {# conflicts}}"
+    count-failed: "{count} failed"
+    turn-off-the-sync-for-name: "Turn off the sync for {name}?"
+    new-orders-stay-in-storefront-orders: "New orders stay in Storefront. Orders that are in Pallet already stay there, and their changes still come."
+    turn-off: "Turn off"
+    orders-placed-from-now-on-come: "Orders placed from now on come to Pallet."
+    remove-the-mapping-of-name: "Remove the mapping of {name}?"
+    its-rules-are-gone-and-new: "Its rules are gone and new orders stay in Storefront. Sales orders that exist stay in Pallet, without changes from Storefront."
+    remove-the-mapping: "Remove the mapping"
+    everything: "Everything"
+    conflicts-and-failures: "Conflicts and failures"
+    checkouts: "Checkouts"
+    edits: "Edits"
+    it-failed-again: "It failed again."
+    choose: "Choose"
+    every-store-of-a-network: "Every store of a network"
+    ships-from: "Ships from"
+    sold-through: "Sold through"
+    everywhere-it-sells: "Everywhere it sells"
+    one-network-may-ship-from-another: "One network may ship from another warehouse, with rules of its own."
+    orders-that-are-in-pallet-already: "Orders that are in Pallet already keep the warehouse they have."
+    count-of-its-all-products-have: "{count} of its {all} products have no Pallet product. An order with one of them waits under Conflicts until it is linked."
+    you-can-change-them-any-time: "you can change them any time"
+    orders-placed-before-now-stay-in: "Orders placed before now stay in Storefront only."
+    save: "Save"
+    map-the-store: "Map the store"
+    minutes-a-checkout-holds-stock: "Minutes a checkout holds stock"
+    min: "min"
+    a-change-on-storefront-did-not: "A change on Storefront did not arrive."
+    try-again: "Try again"
+    resolved: "Resolved"
+    open-number: "Open {number}"
+    what-happened: "What happened"
+    where: "Where"
+    free: "Free"
+    nothing-is-short-any-more-this: "Nothing is short any more. This closes by itself within a minute."
+    the-customer-was-asked-when: "The customer was asked {when}."
+    the-order-was-canceled-on-storefront: "The order was canceled on Storefront, and picking had started. It cannot be opened again there."
+    storefront-and-pallet-disagree: "Storefront and Pallet disagree"
+    field: "Field"
+    pallet-number: "Pallet {number}"
+    same: "Same"
+    differs: "Differs"
+    count-ordered: "{count} ordered"
+    the-product-is-linked-but-the: "The product is linked, but the variant the customer chose is not mapped to one of Pallet’s."
+    map-its-variants: "Map its variants"
+    this-storefront-product-has-no-pallet: "This Storefront product has no Pallet product."
+    this-storefront-product-has-no-pallet-2: "This Storefront product has no Pallet product. Choose it, then link the two."
+    find-the-pallet-product: "Find the Pallet product"
+    pallet-product: "Pallet product"
+    every-product-is-linked-now: "Every product is linked now."
+    the-sales-order-is-created-as: "The sales order is created as soon as everything on it is linked."
+    tell-the-customer: "Tell the customer"
+    add-something-to-the-message-if: "Add something to the message, if you like"
+    message-to-the-customer: "Message to the customer"
+    what-to-ask-the-customer: "What to ask the customer"
+    how: "How"
+    what-applying-writes: "What applying writes"
+    the-checkout-hold-ran-out-before: "The checkout hold ran out before the payment. A longer one stops it recurring."
+    hold-for-count-min: "Hold for {count} min"
+    later: "Later"
+    working: "Working…"
+    close: "Close"
+    storefront-sync-for-this-order: "Storefront sync for this order"
+    state: "State"
+    locked-by-the-channel: "Locked by the channel"
+    prices-customer-and-payment-come-from: "Prices, customer and payment come from Storefront and are read-only here."
+    change-quantities-on-storefront-pallet-applies: "Change quantities on Storefront; Pallet applies them until picking starts."
+    network: "Network"
+    creates-so-when: "Creates SO when"
+    checkout-hold: "Checkout hold"
+    status-back: "Status back"
+    last-order: "Last order"
+    health: "Health"
+    not-mapped: "Not mapped"
+    there-is-no-store-yet-create-2: "There is no store yet. Create one in Storefront first."
+    rules-for-name: "Rules for {name}"
+    more-for-this-store: "More for this store"
+    turn-on: "Turn on"
+    no-store-is-mapped-yet: "No store is mapped yet"
+    a-mapped-stores-orders-become-sales: "A mapped store’s orders become sales orders here. The others stay in Storefront."
+    storefront-order: "Storefront order"
+    checkout: "Checkout"
+    nothing-has-been-synced-yet: "Nothing has been synced yet."
+    what-to-show: "What to show"
+    sales-order: "Sales order"
+    actions: "Actions"
+    nothing-here: "Nothing here."
+    show-older: "Show older"
+    search-conflicts: "Search conflicts"
+    kind: "Kind"
+    by: "By"
+    no-open-conflicts: "No open conflicts"
+    nothing-resolved-yet: "Nothing resolved yet"
+    when-storefront-and-pallet-disagree-on: "When Storefront and Pallet disagree on an order, it comes here for somebody to decide."
+    sync-page: "Stores, their rules, the sync log and conflicts"
+    from-store: "from {store}"
+    has-a-conflict: "Has a conflict"
+    is: "is"
+    resolve-a-conflict: "Resolve a conflict"
+    show-count-more-stores: "Show {count} more stores"
+    ship-count: "ship {count}"
+    apply-and-put-back: "Apply and put back"

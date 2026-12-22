@@ -1,15 +1,19 @@
-<div class="storefront-settings-page" data-test-settings-api>
-    <section class="storefront-settings-section">
-        <ContentPanel @title={{t "storefront.settings.sections.api-keys"}} @open={{true}} @pad={{false}} @wrapperClass="bordered-classic">
-            <p class="storefront-settings-section__lede">{{t "storefront.settings.api.access-key-for-storefront-api-integrations"}}</p>
-            <InputGroup @name={{t "storefront.settings.api.store-key"}} @helpText={{t "storefront.settings.api.store-key-help-text"}} @wrapperClass="mb-0">
-                <ClickToReveal @value={{@model.key}} @clickToCopy={{true}} class="form-input disabled" />
-            </InputGroup>
-            <div class="storefront-settings-key-rotation">
-                <p>{{t "storefront.settings.rotate-key.help"}}</p>
-                <Button @type="danger" @size="sm" @icon="rotate" @text={{t "storefront.settings.rotate-key.button"}} @onClick={{this.rotateKey}} @permission="storefront rotate-key store" data-test-rotate-store-key />
-            </div>
-        </ContentPanel>
-    </section>
-    <Spacer @height="120px" />
-</div>
+{{! The store's key for the Storefront API and the app, and rotating it. }}
+<Settings::Page @title={{t "storefront.settings.sections.api-keys"}} data-test-settings-api>
+    <Settings::Section @title={{t "storefront.settings.sections.store-key"}} @tip={{t "storefront.settings.api.access-key-for-storefront-api-integrations"}} data-settings-ignore>
+        <Settings::Row @label={{t "storefront.settings.api.store-key"}} @sub={{t "storefront.settings.api.store-key-help-text"}}>
+            <ClickToReveal @value={{@model.key}} @clickToCopy={{true}} class="form-input fb-settings-copy" />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.rotate-key.button"}} @sub={{t "storefront.settings.rotate-key.help"}}>
+            <Button
+                @type="danger"
+                @size="xs"
+                @icon="rotate"
+                @text={{t "storefront.settings.rotate-key.button"}}
+                @onClick={{this.rotateKey}}
+                @permission="storefront rotate-key store"
+                data-test-rotate-store-key
+            />
+        </Settings::Row>
+    </Settings::Section>
+</Settings::Page>

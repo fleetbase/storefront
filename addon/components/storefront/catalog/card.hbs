@@ -32,7 +32,7 @@
                 {{#each this.subjects as |subject|}}
                     <span class="storefront-card__chip" title={{subject.name}}>
                         <FaIcon @icon={{if (eq subject.type "food-truck") "truck" "store"}} @size="xs" class="mr-1" />
-                        <FaIcon @icon="circle" @size="xs" class="storefront-card__indicator mr-1 {{if subject.online 'text-green-500' 'text-gray-400'}}" />
+                        <FaIcon @icon="circle" @size="xs" class="storefront-card__indicator mr-1 {{if subject.online 'storefront-tone-ok' 'storefront-tone-muted'}}" />
                         {{subject.name}}
                     </span>
                 {{/each}}

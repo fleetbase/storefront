@@ -14,9 +14,11 @@ use Fleetbase\Storefront\Models\Product;
 use Fleetbase\Storefront\Models\Store;
 use Fleetbase\Storefront\Models\StoreLocation;
 use Fleetbase\Storefront\Support\BookingSlots;
+use Fleetbase\Storefront\Support\CategoryTree;
 use Fleetbase\Storefront\Support\Inventory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -49,21 +51,154 @@ class ProductController extends StorefrontController
             $products->where('store_uuid', $storeUuid);
         }
 
-        $byCategory = (clone $products)->selectRaw('category_uuid, count(*) as total')->groupBy('category_uuid')->pluck('total', 'category_uuid');
-        $byStatus   = (clone $products)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        // One pass over the store's products: a row per (category, status) with the smart
+        // group counts as conditional sums; every number below is added up from these rows.
+        $groups = $products
+            ->selectRaw('category_uuid, status, count(*) as total')
+            ->selectRaw('sum(case when ' . Product::outOfStockCondition() . ' then 1 else 0 end) as out_of_stock')
+            ->selectRaw('sum(case when ' . Product::lowStockCondition() . ' then 1 else 0 end) as low_stock')
+            ->selectRaw('sum(case when products.is_on_sale = 1 then 1 else 0 end) as on_sale')
+            ->selectRaw('sum(case when products.is_recommended = 1 then 1 else 0 end) as recommended')
+            ->groupBy('category_uuid', 'status')
+            ->toBase()
+            ->get();
+
+        $count = function ($groups, ?string $status = null) {
+            $counts = ['total' => 0, 'out_of_stock' => 0, 'low_stock' => 0, 'on_sale' => 0, 'recommended' => 0];
+            foreach ($groups as $group) {
+                if ($status !== null && $group->status !== $status) {
+                    continue;
+                }
+                foreach ($counts as $key => $value) {
+                    $counts[$key] = $value + (int) $group->{$key};
+                }
+            }
+
+            return $counts;
+        };
+
+        $byCategory = [];
+        $byStatus   = [];
+        foreach ($groups as $group) {
+            $category              = (string) $group->category_uuid;
+            $status                = (string) $group->status;
+            $byCategory[$category] = ($byCategory[$category] ?? 0) + (int) $group->total;
+            $byStatus[$status]     = ($byStatus[$status] ?? 0) + (int) $group->total;
+        }
+
+        // With a category, `scope` counts that category and everything under it, for the
+        // status tabs and stock filters while the category is open; the rest stays store-wide.
+        $scope      = null;
+        $categoryId = $request->input('category');
+
+        if ($categoryId) {
+            $tree   = array_map('strtolower', CategoryTree::withDescendants($categoryId));
+            $scoped = $groups->filter(fn ($group) => $group->category_uuid !== null && in_array(strtolower($group->category_uuid), $tree, true));
+            $counts = $count($scoped);
+            $scope  = [
+                'total'        => $counts['total'],
+                'published'    => $count($scoped, 'published')['total'],
+                'draft'        => $count($scoped, 'draft')['total'],
+                'out_of_stock' => $counts['out_of_stock'],
+                'low_stock'    => $counts['low_stock'],
+                'on_sale'      => $counts['on_sale'],
+                'recommended'  => $counts['recommended'],
+            ];
+        }
+
+        $counts = $count($groups);
 
         return response()->json([
-            'total'         => (clone $products)->count(),
+            'scope'         => $scope,
+            'total'         => $counts['total'],
             'by_category'   => collect($byCategory)->filter(fn ($count, $key) => !empty($key))->all(),
-            'uncategorized' => (int) ($byCategory[''] ?? $byCategory[null] ?? (clone $products)->whereNull('category_uuid')->count()),
+            'uncategorized' => (int) ($byCategory[''] ?? 0),
             'by_status'     => $byStatus,
             'published'     => (int) ($byStatus['published'] ?? 0),
             'draft'         => (int) ($byStatus['draft'] ?? 0),
-            'out_of_stock'  => (clone $products)->outOfStock()->count(),
-            'low_stock'     => (clone $products)->lowStock()->count(),
-            'on_sale'       => (clone $products)->where('is_on_sale', true)->count(),
-            'recommended'   => (clone $products)->where('is_recommended', true)->count(),
+            'out_of_stock'  => $counts['out_of_stock'],
+            'low_stock'     => $counts['low_stock'],
+            'on_sale'       => $counts['on_sale'],
+            'recommended'   => $counts['recommended'],
         ]);
+    }
+
+    /**
+     * Puts a category's own products in the order the storefront app lists them. The order is kept
+     * on the category (`meta.product_order`, product uuids); products not in it follow, as before.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function reorder(Request $request)
+    {
+        $request->validate([
+            'category'   => 'required|string',
+            'products'   => 'present|array',
+            'products.*' => 'string',
+        ]);
+
+        $category = Category::where(['uuid' => $request->input('category'), 'company_uuid' => session('company'), 'for' => 'storefront_product'])->firstOrFail();
+        $ids      = array_values(array_unique($request->input('products', [])));
+        $known    = Product::where(['company_uuid' => session('company'), 'category_uuid' => $category->uuid])->whereIn('uuid', $ids)->pluck('uuid')->all();
+        $order    = array_values(array_filter($ids, fn ($id) => in_array($id, $known, true)));
+
+        $category->updateMeta('product_order', $order);
+        Product::invalidateApiCacheManually(session('company'));
+        Category::invalidateApiCacheManually(session('company'));
+
+        return response()->json(['category' => $category->uuid, 'products' => $order]);
+    }
+
+    /**
+     * Moves and reorders a store's product categories: each entry sets a category's parent and its
+     * place among its siblings. The whole tree is checked first (no category under itself or one
+     * of its own subcategories, at most three levels), then written in one transaction.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function reorderCategories(Request $request)
+    {
+        $request->validate([
+            'store'                    => 'required|string',
+            'categories'               => 'required|array',
+            'categories.*.uuid'        => 'required|string',
+            'categories.*.parent_uuid' => 'nullable|string',
+            'categories.*.order'       => 'required|integer|min:0',
+        ]);
+
+        $store    = Store::where(['uuid' => $request->input('store'), 'company_uuid' => session('company')])->firstOrFail();
+        $existing = Category::where(['company_uuid' => session('company'), 'owner_uuid' => $store->uuid, 'for' => 'storefront_product'])->get(['uuid', 'parent_uuid']);
+        $known    = $existing->pluck('uuid')->all();
+        $parents  = [];
+
+        foreach ($existing as $category) {
+            $parents[$category->uuid] = in_array($category->parent_uuid, $known, true) ? $category->parent_uuid : null;
+        }
+
+        $changes = collect($request->input('categories'))->keyBy('uuid');
+        foreach ($changes as $uuid => $change) {
+            if (!array_key_exists($uuid, $parents)) {
+                CategoryTree::fail('A category was moved that is not in this store.');
+            }
+            $parents[$uuid] = data_get($change, 'parent_uuid') ?: null;
+        }
+
+        CategoryTree::assertValidTree($parents);
+
+        DB::transaction(function () use ($changes) {
+            foreach ($changes as $uuid => $change) {
+                // Zero-padded so that the app's `orderBy('order')` on the string column sorts 10 after 9.
+                Category::where('uuid', $uuid)->update([
+                    'parent_uuid' => data_get($change, 'parent_uuid') ?: null,
+                    'order'       => str_pad((string) (int) data_get($change, 'order'), 4, '0', STR_PAD_LEFT),
+                ]);
+            }
+        });
+
+        Category::invalidateApiCacheManually(session('company'));
+        Product::invalidateApiCacheManually(session('company'));
+
+        return response()->json(['categories' => Category::whereIn('uuid', $changes->keys())->get(['uuid', 'parent_uuid', 'order'])]);
     }
 
     public function processImports(Request $request)

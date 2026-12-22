@@ -7,6 +7,7 @@ use Fleetbase\Storefront\Notifications\StorefrontOrderActivity;
 use Fleetbase\Storefront\Notifications\StorefrontOrderCanceled;
 use Fleetbase\Storefront\Support\Inventory;
 use Fleetbase\Storefront\Support\OrderActivityFlow;
+use Fleetbase\Storefront\Support\Pallet\OrderSync;
 use Fleetbase\Storefront\Support\Storefront;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Facades\Cache;
@@ -35,6 +36,7 @@ class OrderActivityObserver
         // A canceled order puts its stock back, however it was canceled.
         if (in_array($status, ['canceled', 'order_canceled'], true)) {
             $orderUuid = $order->uuid;
+            OrderSync::order($orderUuid);
             dispatch(function () use ($orderUuid) {
                 $canceled = Order::where('uuid', $orderUuid)->first();
                 if ($canceled) {

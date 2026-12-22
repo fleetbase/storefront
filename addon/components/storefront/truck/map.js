@@ -1,10 +1,10 @@
 import Component from '@glimmer/component';
+import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
 import { htmlSafe } from '@ember/template';
 import { tracked } from '@glimmer/tracking';
-
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+import { MARKER_CARDS, truckCard, truckName } from '../../../utils/map-marker-cards';
+import addThemedMapTiles from '../../../utils/themed-map-tiles';
 
 /**
  * The position of a truck's vehicle as `[lat, lng]`, or null when nothing was reported.
@@ -22,11 +22,15 @@ export function truckLatLng(truck) {
 }
 
 /**
- * Trucks on a Leaflet map: one marker per truck with a position, the popup names the
- * vehicle, and clicking a marker hands the truck to `@onSelect`.
+ * Trucks on a Leaflet map: one marker per truck with a position. Its label names the vehicle
+ * and says whether it serves; clicking a marker hands the truck to `@onSelect`.
  */
 export default class StorefrontTruckMapComponent extends Component {
+    @service storefrontMapTiles;
+    @service intl;
     @tracked hasLeaflet = true;
+    @tracked markers = [];
+    cardsComponent = MARKER_CARDS;
     map = null;
     layer = null;
 
@@ -49,7 +53,7 @@ export default class StorefrontTruckMapComponent extends Component {
         }
 
         this.map = L.map(element, { zoomControl: true, attributionControl: true });
-        L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 19 }).addTo(this.map);
+        addThemedMapTiles(L, this.map, this.storefrontMapTiles);
         this.layer = L.layerGroup().addTo(this.map);
         this.refresh();
     }
@@ -64,6 +68,7 @@ export default class StorefrontTruckMapComponent extends Component {
         this.layer.clearLayers();
 
         const points = [];
+        const markers = [];
 
         this.trucks.forEach((truck) => {
             const latlng = truckLatLng(truck);
@@ -74,12 +79,16 @@ export default class StorefrontTruckMapComponent extends Component {
 
             points.push(latlng);
 
-            const marker = L.marker(latlng).addTo(this.layer);
-            const name = get(truck, 'vehicle.display_name') ?? get(truck, 'vehicle.plate_number') ?? get(truck, 'public_id');
-
-            marker.bindTooltip(String(name ?? ''), { direction: 'top', offset: [-15, -10] });
-            marker.on('click', () => this.args.onSelect?.(truck));
+            const { onSelect } = this.args;
+            const { name, line, tone } = truckCard(this.intl, truck);
+            markers.push({
+                id: get(truck, 'id') ?? truckName(truck),
+                layer: L.marker(latlng).addTo(this.layer),
+                card: { name, line, tone, labelOnly: true, onClick: onSelect ? () => onSelect(truck) : null },
+            });
         });
+
+        this.markers = markers;
 
         if (points.length === 1) {
             this.map.setView(points[0], 14);

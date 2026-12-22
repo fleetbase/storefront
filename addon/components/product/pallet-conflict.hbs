@@ -1,0 +1,11 @@
+<@kit.Head @icon="link" @tone="pk-warn pk-toned" @title={{t "storefront.pallet.name-is-already-linked" name=@with.target.name}} @sub={{t "storefront.pallet.a-storefront-product-links-to-one"}} @onClose={{@cancel}} />
+<div class="pk-flow-body">
+    {{#let @with.holder as |holder|}}
+        <div class="pk-kv">
+            <div><span>{{t "storefront.pallet.linked-to"}}</span><span class="pk-row pk-wrap pk-ptab-linked"><b class="pk-ell" title={{holder.name}}>{{holder.name}}</b>{{#if holder.sku}}<span class="pk-mono">{{holder.sku}}</span>{{/if}}<button type="button" class="pk-lk" {{on "click" this.openHolder}}>{{t "storefront.pallet.open"}}</button></span></div>
+            <div><span>{{t "storefront.pallet.since"}}</span><span>{{if holder.since (this.f.fullDate holder.since) (t "storefront.pallet.not-recorded")}} · {{t "storefront.pallet.count-open-storefront-holds" count=holder.holds}}</span></div>
+            <div><span>{{t "storefront.pallet.if-you-move-it"}}</span><span>{{#if holder.holds}}{{t "storefront.pallet.name-stops-syncing-its-count-holds" name=holder.name count=holder.holds}}{{else}}{{t "storefront.pallet.name-stops-syncing" name=holder.name}}{{/if}}</span></div>
+        </div>
+    {{/let}}
+</div>
+<footer class="pk-foot"><button type="button" class="pk-btn" {{on "click" (fn @close "pick")}}>{{t "storefront.pallet.pick-another"}}</button><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" (fn @close "create")}}>{{t "storefront.pallet.create-a-new-one-instead"}}</button><button type="button" class="pk-btn pk-p" data-autofocus {{on "click" (fn @close "move")}}>{{t "storefront.pallet.move-the-link-here"}}</button></footer>

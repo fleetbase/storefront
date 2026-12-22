@@ -1,0 +1,76 @@
+<@kit.Head @icon="store" @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}}>
+    {{#if (and this.isNew this.storeRow)}}<span class="pk-b pk-sky">{{this.storeRow.name}}</span>{{else if this.current.sku}}<span class="pk-b pk-neu pk-mono">{{this.current.sku}}</span>{{/if}}
+</@kit.Head>
+<@kit.Steps @steps={{this.steps}} @at={{this.step}} @allDone={{eq this.step 3}} @onGo={{unless (eq this.step 3) this.goTo}} />
+<form class="pk-contents" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><@kit.Icon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+        {{#if (eq this.step 0)}}
+            {{#if (and this.state (not this.state.installed))}}
+                <div class="pk-callout pk-warn"><@kit.Icon @name="warning" /><span><b>{{t "storefront.pallet.storefront-is-not-installed"}}</b> {{t "storefront.pallet.install-it-to-sell-this-product"}}</span></div>
+            {{else if (and this.state (not this.storeList.length))}}
+                <div class="pk-callout pk-warn"><@kit.Icon @name="warning" /><span><b>{{t "storefront.pallet.there-is-no-store-yet"}}</b> {{t "storefront.pallet.create-one-in-storefront-first"}}</span></div>
+            {{else}}
+                {{#if this.state.linked}}<div class="pk-callout pk-info"><@kit.Icon @name="info" /><span>{{#if this.state.product}}{{t "storefront.pallet.it-is-linked-to-name-now" name=this.state.product.name}}{{else}}{{t "storefront.pallet.the-storefront-product-it-was-linked"}}{{/if}}</span></div>{{/if}}
+                <div class="pk-fields">
+                    <label class="pk-fld"><span>{{t "storefront.pallet.store"}}</span><select class="pk-in" disabled={{not this.state}} {{on "change" this.pickStore}}>{{#each this.storeList key="uuid" as |store|}}<option value={{store.uuid}} selected={{eq store.uuid this.store}}>{{store.name}} · {{store.currency}}</option>{{/each}}</select><small class="pk-hint">{{t "storefront.pallet.count-stores" count=this.storeList.length}}</small></label>
+                    <label class="pk-fld"><span>{{t "storefront.pallet.find"}}</span><span class="pk-in"><@kit.Icon @name="search" /><input type="search" data-autofocus value={{this.query}} placeholder={{t "storefront.pallet.find"}} {{on "input" this.type}} /></span><small class="pk-hint">{{t "storefront.pallet.by-sku-first-then-name"}}</small></label>
+                </div>
+                {{#if (and this.found (not this.found.has_sku))}}
+                    <div class="pk-callout"><@kit.Icon @name="info" /><span><b>{{#if this.current.sku}}{{t "storefront.pallet.no-product-of-this-store-has" sku=this.current.sku}}{{else}}{{t "storefront.pallet.this-product-has-no-sku-to"}}{{/if}}</b> {{#if this.query}}{{t "storefront.pallet.showing-name-matches-for-query" query=this.query}}{{else if this.rows.length}}{{t "storefront.pallet.showing-similar-names"}}{{/if}}</span></div>
+                {{/if}}
+                <table class="pk-t pk-tight {{if this.isSearching 'pk-ptab-busy'}}">
+                    <thead><tr><th class="pk-pickcell"></th><th class="pk-fill">{{t "storefront.pallet.storefront-product"}}</th><th>{{t "storefront.pallet.sku"}}</th><th class="pk-r">{{t "storefront.pallet.price"}}</th><th>{{t "storefront.pallet.match"}}</th><th></th></tr></thead>
+                    <tbody>
+                        {{#each this.rows key="uuid" as |row|}}
+                            <tr><td class="pk-pickcell"><span class="pk-thumb pk-rowthumb">{{#if row.image}}<img src={{row.image}} alt="" />{{else}}<@kit.Icon @name="image" />{{/if}}</span></td><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td><td class="pk-r">{{this.f.money row.price row.currency}}</td><td><span class="pk-b {{row.badge.tone}}" title={{if row.linked_to row.linked_to.name}}>{{row.badge.text}}</span></td><td class="pk-r"><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.link row)}}>{{t "storefront.pallet.link"}}</button></td></tr>
+                        {{else}}
+                            <tr><td colspan="6" class="pk-muted">{{if this.found (t "storefront.pallet.nothing-in-this-store-matches-search") (t "storefront.pallet.searching")}}</td></tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+                <div class="pk-card pk-ptab-make"><span class="pk-tile pk-sm"><@kit.Icon @name="plus" @size={{16}} /></span><div class="pk-col pk-grow"><b>{{t "storefront.pallet.create-it-in-storefront"}}</b><span class="pk-meta">{{#if this.storeRow}}{{t "storefront.pallet.a-new-store-product-from-this" store=this.storeRow.name}}{{/if}}</span></div><button type="button" class="pk-btn pk-p" disabled={{or (not this.product) (not this.storeRow) this.state.product}} title={{if this.state.product (t "storefront.pallet.unlink-it-first")}} {{on "click" this.makeNew}}>{{t "storefront.pallet.create-in-storefront"}}</button></div>
+            {{/if}}
+        {{else if (eq this.step 1)}}
+            <p class="pk-para">{{#if this.isNew}}{{t "storefront.pallet.each-variant-becomes-a-choice-on"}}{{else}}{{t "storefront.pallet.each-pallet-variant-maps-to-one"}} <b>{{this.target.name}}</b>. {{t "storefront.pallet.unmapped-variants-arent-sold-there"}}{{/if}}</p>
+            <@kit.Extension @component={{this.mapComponent}} @with={{hash guesses=this.guesses map=this.map onMap=this.setMap isNew=this.isNew}} />
+        {{else if (eq this.step 2)}}
+            {{#if this.isNew}}
+                <div class="pk-fields">
+                    <label class="pk-fld"><span>{{t "storefront.pallet.name"}} <i class="pk-t-crit">*</i></span><input class="pk-in" value={{this.draft.name}} placeholder={{t "storefront.pallet.name"}} {{on "input" (this.bind "draft" "name")}} /></label>
+                    <label class="pk-fld"><span>{{t "storefront.pallet.sku"}} <i class="pk-t-crit">*</i></span><input class="pk-in pk-mono" value={{this.draft.sku}} placeholder={{t "storefront.pallet.sku"}} {{on "input" (this.bind "draft" "sku")}} /><small class="pk-hint">{{t "storefront.pallet.keeps-the-link-matchable"}}</small></label>
+                    <label class="pk-fld"><span>{{t "storefront.pallet.price"}} <i class="pk-t-crit">*</i></span><span class="pk-in"><span class="pk-muted">{{this.f.symbol this.currency}}</span><input type="number" min="0" step="0.01" data-autofocus value={{this.draft.price}} placeholder="0.00" {{on "input" (this.bind "draft" "price")}} /></span>{{#if (not this.hasPrice)}}<small class="pk-hint pk-t-warn">{{t "storefront.pallet.pallet-has-no-unit-price-enter"}}</small>{{else if this.isOddCurrency}}<small class="pk-hint pk-t-warn">{{t "storefront.pallet.this-product-is-priced-in-currency" currency=this.currency other=this.storeRow.currency}}</small>{{/if}}</label>
+                    <label class="pk-fld"><span>{{t "storefront.pallet.category"}}</span><select class="pk-in" {{on "change" (this.bind "draft" "category_uuid")}}><option value="">{{if this.choices.categories.length (t "storefront.pallet.none") (t "storefront.pallet.this-store-has-no-categories")}}</option>{{#each this.choices.categories key="uuid" as |category|}}<option value={{category.uuid}} selected={{eq category.uuid this.draft.category_uuid}}>{{category.name}}</option>{{/each}}</select></label>
+                    <label class="pk-fld pk-wide"><span>{{t "storefront.pallet.description"}}</span><textarea class="pk-in" rows="2" placeholder={{t "storefront.pallet.optional"}} value={{this.draft.description}} {{on "input" (this.bind "draft" "description")}}></textarea></label>
+                    <fieldset class="pk-fld pk-wide"><span>{{t "storefront.pallet.list-in-catalogs"}}</span><div class="pk-row pk-wrap pk-g16">
+                        {{#each this.catalogs key="uuid" as |catalog|}}{{#each catalog.categories key="uuid" as |category|}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{category.isOn}} {{on "change" (fn this.toggleCatalog category.uuid)}} />{{catalog.name}} · {{category.name}}</label>{{/each}}{{else}}<span class="pk-hint">{{if this.choices (t "storefront.pallet.this-store-has-no-catalog-yet") (t "storefront.pallet.reading")}}</span>{{/each}}
+                    </div></fieldset>
+                    <div class="pk-wide pk-row pk-wrap pk-g16"><label class="pk-row"><input type="checkbox" class="pk-cb" checked={{this.draft.publish}} {{on "change" (this.bind "draft" "publish")}} />{{t "storefront.pallet.publish-it-now"}}</label>{{#if this.product.photo_uuid}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{this.draft.images}} {{on "change" (this.bind "draft" "images")}} />{{t "storefront.pallet.use-the-primary-image"}}</label>{{/if}}</div>
+                </div>
+            {{else}}
+                <div class="pk-callout pk-info"><@kit.Icon @name="link" /><span>{{t "storefront.pallet.links-name-to" name=this.current.name}} <b>{{this.target.name}}</b>{{#if this.isMove}} {{t "storefront.pallet.and-takes-the-link-from-name" name=this.target.linked_to.name}}{{/if}}.</span></div>
+            {{/if}}
+            <@kit.Extension @component={{this.rulesComponent}} @with={{hash rules=this.rules available=this.state.available onToggle=this.toggleRule}} />
+            <p class="pk-hint">{{t "storefront.pallet.which-warehouses-count-and-how-many"}}</p>
+        {{else}}
+            <div class="pk-callout pk-ok"><@kit.Icon @name="check" /><span><b>{{t "storefront.pallet.name-is-linked-to-storefront" name=this.current.name}}</b> {{t "storefront.pallet.from-now-on-the-rules-below"}}</span></div>
+            <section class="pk-card"><div class="pk-pad pk-kv">{{#each this.outcome as |row|}}<div><span>{{row.label}}</span><span class="pk-ell">{{row.value}} {{#if row.mono}}<span class="pk-mono pk-muted">{{row.mono}}</span>{{/if}}</span></div>{{/each}}</div></section>
+        {{/if}}
+    </div>
+    <footer class="pk-foot">
+        {{#if (or (eq this.step 1) (eq this.step 2))}}<button type="button" class="pk-btn" disabled={{this.busy}} {{on "click" this.back}}>{{t "storefront.pallet.back"}}</button>{{else if (eq this.step 0)}}<button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "storefront.pallet.cancel"}}</button>{{/if}}
+        <span class="pk-sp"></span>
+        {{#if (eq this.step 0)}}
+            {{#if this.hasNext}}<button type="button" class="pk-btn" {{on "click" this.skip}}>{{t "storefront.pallet.skip-this-one"}}</button>{{/if}}
+        {{else if (eq this.step 1)}}
+            {{#if this.unmapped}}<span class="pk-meta">{{t "storefront.pallet.count-variants-unmapped" count=this.unmapped}}</span>{{/if}}
+            <button type="button" class="pk-btn pk-p" {{on "click" (fn this.go 2)}}>{{t "storefront.pallet.next"}}<@kit.Icon @name="chevron-right" /></button>
+        {{else if (eq this.step 2)}}
+            <button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.canSave)}}><@kit.Icon @name="link" />{{#if (eq this.busy "save")}}{{t "storefront.pallet.linking"}}{{else if this.isNew}}{{t "storefront.pallet.create-and-link"}}{{else}}{{t "storefront.pallet.link"}}{{/if}}</button>
+        {{else if this.hasNext}}
+            <button type="button" class="pk-btn" {{on "click" this.finish}}>{{t "storefront.pallet.stop-here"}}</button><button type="button" class="pk-btn pk-p" {{on "click" this.nextProduct}}>{{t "storefront.pallet.next-product"}}<@kit.Icon @name="chevron-right" /></button>
+        {{else}}
+            <button type="button" class="pk-btn pk-p" {{on "click" this.finish}}>{{t "storefront.pallet.done"}}</button>
+        {{/if}}
+    </footer>
+</form>

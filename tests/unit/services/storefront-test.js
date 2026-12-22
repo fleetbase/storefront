@@ -287,4 +287,62 @@ module('Unit | Service | storefront', function (hooks) {
         assert.strictEqual(service.activeStoreId, 'new_store_uuid');
         assert.strictEqual(hostRouter.refreshCount, 1, 'the engine loaded with no store reloads for the new one');
     });
+
+    module('loadAttention', function (hooks) {
+        hooks.beforeEach(function () {
+            const calls = (this.calls = []);
+            this.owner.register(
+                'service:fetch',
+                class {
+                    static create(props = {}) {
+                        return Object.assign(new this(), props);
+                    }
+
+                    async get(path, query) {
+                        calls.push(query.storefront);
+                        return { orders_to_confirm: calls.length };
+                    }
+                }
+            );
+            this.service = this.owner.lookup('service:storefront');
+            this.service.setActiveStorefront({ id: 'store_uuid' });
+        });
+
+        test('a load with maxAge takes a recent load of the same store', async function (assert) {
+            const first = this.service.loadAttention();
+            const second = this.service.loadAttention({ maxAge: 10000 });
+
+            assert.strictEqual(second, first);
+            assert.deepEqual(await second, { orders_to_confirm: 1 });
+            assert.deepEqual(this.calls, ['store_uuid']);
+        });
+
+        test('a load without maxAge always asks again', async function (assert) {
+            await this.service.loadAttention();
+            await this.service.loadAttention();
+
+            assert.deepEqual(this.calls, ['store_uuid', 'store_uuid']);
+            assert.deepEqual(this.service.attention, { orders_to_confirm: 2 });
+        });
+
+        test('a load of another store, or an old load, is not reused', async function (assert) {
+            await this.service.loadAttention();
+            this.service.attentionLoad.startedAt -= 20000;
+            await this.service.loadAttention({ maxAge: 10000 });
+
+            this.service.setActiveStorefront({ id: 'next_store_uuid' });
+            await this.service.loadAttention({ maxAge: 10000 });
+
+            assert.deepEqual(this.calls, ['store_uuid', 'store_uuid', 'next_store_uuid']);
+        });
+
+        test('no active store answers null without a request', async function (assert) {
+            this.owner.lookup('service:current-user').setOption('activeStorefront', null);
+            this.service.activeStoreId = null;
+
+            assert.strictEqual(await this.service.loadAttention({ maxAge: 10000 }), null);
+            assert.strictEqual(this.service.attention, null);
+            assert.deepEqual(this.calls, []);
+        });
+    });
 });

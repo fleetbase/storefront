@@ -1,0 +1,119 @@
+<aside class="storefront-products-sidebar" aria-label={{t "storefront.products.sidebar.categories"}} data-test-products-sidebar ...attributes>
+    <div class="storefront-products-sidebar__head">
+        <strong class="storefront-products-sidebar__title">{{t "storefront.products.sidebar.categories"}}</strong>
+        <span class="storefront-products-sidebar__count">{{this.categories.length}}</span>
+        <span class="storefront-products-sidebar__spacer"></span>
+        {{#if (can "storefront create product-category")}}
+            <button
+                type="button"
+                class="storefront-products-sidebar__icon-button"
+                aria-label={{t "storefront.products.sidebar.new-category"}}
+                title={{t "storefront.products.sidebar.new-category"}}
+                {{on "click" (fn @onCreate this.newCategoryParent)}}
+                data-test-products-sidebar-new-category
+            ><FaIcon @icon="plus" @size="sm" /></button>
+        {{/if}}
+    </div>
+
+    {{#if this.categories.length}}
+        <label class="storefront-products-sidebar__filter">
+            <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+            <input
+                type="text"
+                value={{this.filter}}
+                placeholder={{t "storefront.products.canvas.filter-categories"}}
+                aria-label={{t "storefront.products.canvas.filter-categories"}}
+                {{on "input" this.setFilter}}
+            />
+        </label>
+    {{/if}}
+
+    <nav class="storefront-products-sidebar__scroll" aria-label={{t "storefront.products.sidebar.categories"}}>
+        <button
+            type="button"
+            class="storefront-products-sidebar__row is-all {{if this.isAll 'is-active'}}"
+            aria-current={{if this.isAll "page"}}
+            {{on "click" @onViewAll}}
+            data-test-products-sidebar-all
+        >
+            <span class="storefront-products-sidebar__caret" aria-hidden="true"><FaIcon @icon="layer-group" @size="xs" /></span>
+            <span class="storefront-products-sidebar__name">{{t "storefront.products.sidebar.all-products"}}</span>
+            {{#if this.total}}<span class="storefront-products-sidebar__row-count">{{this.total}}</span>{{/if}}
+        </button>
+
+        {{#each this.rows key="id" as |row|}}
+            <div
+                class="storefront-products-sidebar__item depth-{{row.depth}}
+                    {{if row.isActive 'is-active'}}
+                    {{if row.isDragging 'is-dragging'}}
+                    {{if row.dropZone (concat 'is-drop-' row.dropZone)}}"
+                draggable={{if this.canReorder "true" "false"}}
+                {{on "dragstart" (fn this.startDrag row)}}
+                {{on "dragover" (fn this.dragOver row)}}
+                {{on "drop" (fn this.drop row)}}
+                {{on "dragend" this.endDrag}}
+                data-test-products-sidebar-category={{row.id}}
+            >
+                <button
+                    type="button"
+                    class="storefront-products-sidebar__row"
+                    aria-current={{if row.isActive "page"}}
+                    title={{if this.canReorder (t "storefront.products.canvas.category-reorder-hint")}}
+                    {{on "click" (fn @onSelect row.category)}}
+                    {{on "keydown" (fn this.moveByKey row)}}
+                >
+                    <span class="storefront-products-sidebar__caret" aria-hidden="true">
+                        {{#if row.hasChildren}}
+                            <span class="storefront-products-sidebar__fold" role="presentation" {{on "click" (fn this.toggleCollapse row.category)}}><FaIcon
+                                    @icon={{if row.isCollapsed "chevron-right" "chevron-down"}}
+                                    @size="xs"
+                                /></span>
+                        {{/if}}
+                    </span>
+                    <span class="storefront-products-sidebar__name" title={{row.name}}>{{row.name}}</span>
+                    <span class="storefront-products-sidebar__row-count">{{row.count}}</span>
+                </button>
+                <Layout::ChromeMenu
+                    class="storefront-products-sidebar__menu"
+                    @ariaLabel={{t "storefront.products.canvas.category-actions" name=row.name}}
+                    @align="right"
+                    @detached={{true}}
+                    @items={{row.menu}}
+                    @triggerClass="storefront-products-sidebar__menu-trigger"
+                    data-test-products-sidebar-menu={{row.id}}
+                >
+                    <:trigger><FaIcon @icon="ellipsis-h" @size="xs" aria-hidden="true" /></:trigger>
+                </Layout::ChromeMenu>
+            </div>
+        {{else}}
+            <p class="storefront-products-sidebar__empty">{{if this.filter (t "storefront.products.canvas.no-matching-categories") (t "storefront.products.sidebar.no-categories")}}</p>
+        {{/each}}
+
+        <span class="storefront-products-sidebar__caption">{{t "storefront.products.sidebar.smart-groups"}}</span>
+        {{#each this.groups as |group|}}
+            <button
+                type="button"
+                class="storefront-products-sidebar__row is-group {{if group.isActive 'is-active'}}"
+                aria-current={{if group.isActive "page"}}
+                {{on "click" (fn this.selectGroup group.id)}}
+                data-test-products-sidebar-group={{group.id}}
+            >
+                <span class="storefront-products-sidebar__dot is-{{group.tone}}" aria-hidden="true"></span>
+                <span class="storefront-products-sidebar__name">{{group.label}}</span>
+                <span class="storefront-products-sidebar__row-count">{{group.count}}</span>
+            </button>
+        {{/each}}
+    </nav>
+
+    <button
+        type="button"
+        class="storefront-products-sidebar__uncategorized {{if this.uncategorized.isActive 'is-active'}}"
+        aria-current={{if this.uncategorized.isActive "page"}}
+        {{on "click" (fn this.selectGroup "uncategorized")}}
+        data-test-products-sidebar-group="uncategorized"
+    >
+        <span class="storefront-products-sidebar__dot is-muted" aria-hidden="true"></span>
+        <span class="storefront-products-sidebar__name">{{t "storefront.products.groups.uncategorized"}}</span>
+        <span class="storefront-products-sidebar__row-count">{{this.uncategorized.count}}</span>
+    </button>
+</aside>

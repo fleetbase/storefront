@@ -20,7 +20,12 @@ export default class CatalogsIndexRoute extends StorefrontListRoute {
         }
     }
 
-    model(params) {
-        return this.store.query('catalog', { ...params, store_uuid: this.storefront.getActiveStore('id') });
+    model({ query }) {
+        return this.store.query('catalog', { query, store_uuid: this.storefront.getActiveStore('id') });
+    }
+
+    setupController(controller, model, transition) {
+        super.setupController(...arguments);
+        controller.restoreView(transition?.to?.queryParams?.view);
     }
 }

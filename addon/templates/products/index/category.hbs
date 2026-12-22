@@ -8,6 +8,11 @@
     @onDeleteProduct={{this.deleteProduct}}
     @selectedIds={{this.productsIndexController.selectedIds}}
     @onToggleSelect={{this.productsIndexController.toggleSelect}}
+    @query={{this.query}}
+    @filtered={{or this.status this.stock this.on_sale this.recommended this.uncategorized}}
+    @onNewProduct={{this.productsIndexController.createNewProduct}}
+    @onSearchAll={{this.productsIndexController.searchAllProducts}}
+    @onClearSearch={{this.productsIndexController.clearSearch}}
 />
 
 {{outlet}}

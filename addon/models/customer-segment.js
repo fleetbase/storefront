@@ -1,4 +1,5 @@
 import Model, { attr } from '@ember-data/model';
+import { format, isValid } from 'date-fns';
 
 export default class CustomerSegmentModel extends Model {
     /** @ids */
@@ -19,5 +20,11 @@ export default class CustomerSegmentModel extends Model {
     /** @computed */
     get ruleCount() {
         return Object.values(this.rules ?? {}).filter((value) => value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)).length;
+    }
+
+    get updatedAt() {
+        const date = this.updated_at ?? this.created_at;
+
+        return date && isValid(date) ? format(date, 'PP') : null;
     }
 }

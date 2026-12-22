@@ -1,0 +1,11 @@
+{{#if (eq @with.at "edit")}}
+    <section class="pk-pedit-part">
+        <div class="pk-sec">{{t "storefront.pallet.storefront"}}</div>
+        {{#if this.product.storefront_product_uuid}}<span class="pk-b pk-sky pk-dot">{{t "storefront.pallet.linked"}}</span><span class="pk-hint">{{t "storefront.pallet.managed-on-the-storefront-tab"}}</span>{{else}}<span class="pk-b pk-neu">{{t "storefront.pallet.unlinked-short"}}</span><span class="pk-hint">{{t "storefront.pallet.link-after-saving"}}</span>{{/if}}
+    </section>
+{{else}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "storefront.pallet.storefront"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.doc.goTab "storefront")}}>{{t "storefront.pallet.storefront-tab"}}</button></div>
+        <p class="pk-hint pk-pad">{{t "storefront.pallet.when-linked-each-variant-maps-to"}}</p>
+    </section>
+{{/if}}

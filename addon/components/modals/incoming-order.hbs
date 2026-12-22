@@ -16,7 +16,7 @@
                 <div class="storefront-incoming-order__total" data-test-incoming-order-total>{{format-currency this.total this.currency}}</div>
                 <div class="storefront-incoming-order__muted">
                     {{#if this.isCash}}
-                        <FaIcon @icon="money-bill-wave" @size="xs" class="text-green-500" />
+                        <FaIcon @icon="money-bill-wave" @size="xs" class="storefront-tone-ok" />
                         {{t "storefront.common.cash"}}
                     {{else}}
                         <FaIcon @icon="credit-card" @size="xs" />

@@ -1,0 +1,25 @@
+<@kit.Head @icon="store" @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}} />
+<form class="pk-contents" {{on "submit" this.save}}>
+    <div class="pk-flow-body">
+        {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><@kit.Icon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+        {{#if this.choices}}
+            <div class="pk-fields">
+                {{#unless this.isChange}}
+                    <label class="pk-fld"><span>{{t "storefront.pallet.store"}}</span><select class="pk-in" data-autofocus {{on "change" this.setWhat}}><option value="" selected={{not this.what}}>{{t "storefront.pallet.choose"}}</option>{{#each this.choices.stores key="uuid" as |store|}}{{#let (concat "store:" store.uuid) as |value|}}<option value={{value}} selected={{eq value this.what}}>{{store.name}}</option>{{/let}}{{/each}}{{#if this.choices.networks.length}}<optgroup label={{t "storefront.pallet.every-store-of-a-network"}}>{{#each this.choices.networks key="uuid" as |network|}}{{#let (concat "network:" network.uuid) as |value|}}<option value={{value}} selected={{eq value this.what}}>{{network.name}}</option>{{/let}}{{/each}}</optgroup>{{/if}}</select></label>
+                {{/unless}}
+                <label class="pk-fld"><span>{{t "storefront.pallet.ships-from"}}</span><select class="pk-in" {{on "change" this.setWarehouse}}><option value="" selected={{not this.warehouse}}>{{t "storefront.pallet.choose"}}</option>{{#each this.choices.warehouses key="uuid" as |place|}}<option value={{place.uuid}} selected={{eq place.uuid this.warehouse}}>{{place.name}}</option>{{/each}}</select></label>
+                {{#if (and this.networks.length (not this.isChange))}}
+                    <label class="pk-fld"><span>{{t "storefront.pallet.sold-through"}}</span><select class="pk-in" {{on "change" this.setNetwork}}><option value="" selected={{not this.network}}>{{t "storefront.pallet.everywhere-it-sells"}}</option>{{#each this.networks key="uuid" as |network|}}<option value={{network.uuid}} selected={{eq network.uuid this.network}}>{{network.name}}</option>{{/each}}</select><small class="pk-hint">{{t "storefront.pallet.one-network-may-ship-from-another"}}</small></label>
+                {{/if}}
+            </div>
+            {{#if this.isChange}}
+                <div class="pk-callout pk-info"><@kit.Icon @name="info" /><span>{{t "storefront.pallet.orders-that-are-in-pallet-already"}}</span></div>
+            {{else}}
+                {{#if this.unlinked}}<div class="pk-callout pk-warn"><@kit.Icon @name="warning" /><span>{{t "storefront.pallet.count-of-its-all-products-have" count=this.unlinked all=this.store.products}}</span></div>{{/if}}
+                <section class="pk-card"><div class="pk-ch"><b>{{t "storefront.pallet.rules"}}</b><span class="pk-meta">{{t "storefront.pallet.you-can-change-them-any-time"}}</span></div><@kit.Extension @component={{this.rulesComponent}} @with={{hash rules=this.rules onChange=this.setRule disabled=this.busy}} /></section>
+                <p class="pk-hint">{{t "storefront.pallet.orders-placed-before-now-stay-in"}}</p>
+            {{/if}}
+        {{else if (not this.loadError)}}{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+    </div>
+    <footer class="pk-foot"><span class="pk-sp"></span><button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "storefront.pallet.cancel"}}</button><button type="submit" class="pk-btn pk-p" disabled={{or this.busy (not this.canSave)}}>{{if this.busy (t "storefront.pallet.saving") (if this.isChange (t "storefront.pallet.save") (t "storefront.pallet.map-the-store"))}}</button></footer>
+</form>

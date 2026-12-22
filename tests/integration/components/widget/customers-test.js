@@ -11,6 +11,7 @@ class StorefrontStubService extends Service {
 
     activeStore = { public_id: 'store_1' };
     on() {}
+    off() {}
 }
 
 class FetchStubService extends Service {

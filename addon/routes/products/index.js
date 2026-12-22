@@ -9,20 +9,19 @@ export default class ProductsIndexRoute extends Route {
     @service abilities;
     @service hostRouter;
     @service notifications;
-    @service fetch;
 
-    async setupController(controller, model) {
-        super.setupController(controller, model);
-
-        try {
-            controller.summary = await this.fetch.get('products/summary', { store_uuid: this.currentUser.getOption('activeStorefront') }, { namespace: 'storefront/int/v1' });
-        } catch {
-            controller.summary = null;
-        }
+    setupController(controller, model, transition) {
+        super.setupController(controller, model, transition);
+        // The view (Table or Grid) is remembered per user; a link that names one keeps it.
+        controller.restoreViewMode(transition?.to?.queryParams?.view);
+        controller.loadSummary.perform();
     }
 
-    @action willTransition() {
-        this.controller.category = null;
+    /** Leaving the category (for All products or a smart group) clears it; switching to another keeps the header on the new one while it loads. */
+    @action willTransition(transition) {
+        if (!String(transition?.targetName ?? '').includes('products.index.category')) {
+            this.controller.category = null;
+        }
     }
 
     beforeModel() {

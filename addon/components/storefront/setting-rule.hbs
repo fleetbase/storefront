@@ -1,19 +1,9 @@
-<div class="storefront-rule {{if @value 'is-on'}}" ...attributes>
-    <div class="storefront-rule__icon">
-        <FaIcon @icon={{@icon}} />
+{{! A rule as a settings row: its switch, and the rule's value below while it is on (Settings::Row, .fb-settings-row-extra). }}
+<Settings::Row @label={{@label}} @sub={{@description}} class="storefront-rule {{if @value 'is-on'}}" ...attributes>
+    <Toggle @isToggled={{@value}} @onToggle={{@onToggle}} @disabled={{@disabled}} aria-label={{@label}} />
+</Settings::Row>
+{{#if (and @value (has-block))}}
+    <div class="fb-settings-row-extra">
+        {{yield}}
     </div>
-    <div class="storefront-rule__body">
-        <div class="storefront-rule__label">{{@label}}</div>
-        {{#if @description}}
-            <div class="storefront-rule__description">{{@description}}</div>
-        {{/if}}
-        {{#if (and @value (has-block))}}
-            <div class="storefront-rule__detail">
-                {{yield}}
-            </div>
-        {{/if}}
-    </div>
-    <div class="storefront-rule__control">
-        <Toggle @isToggled={{@value}} @onToggle={{@onToggle}} @disabled={{@disabled}} />
-    </div>
-</div>
+{{/if}}

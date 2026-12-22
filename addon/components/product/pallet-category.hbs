@@ -1,0 +1,10 @@
+{{#if this.categories}}
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "storefront.pallet.storefront-category"}}</b></div>
+        {{#if this.storeNames.length}}
+            <div class="pk-row pk-g8 pk-pad"><select class="pk-in pk-pedit-store" aria-label={{t "storefront.pallet.store"}} {{on "change" this.setStore}}>{{#each this.storeNames as |store|}}<option value={{store}} selected={{eq store this.store}}>{{store}}</option>{{/each}}</select><@kit.Icon @name="chevron-right" @size={{11}} /><select class="pk-in pk-pedit-store" aria-label={{t "storefront.pallet.storefront-category"}} {{on "change" this.setCategory}}><option value="" selected={{not this.value}}>{{t "storefront.pallet.choose-a-category"}}</option>{{#each this.choices key="uuid" as |category|}}<option value={{category.uuid}} selected={{eq category.uuid this.value}}>{{category.name}}</option>{{/each}}</select></div>
+        {{else}}
+            <div class="pk-pad pk-meta">{{t "storefront.pallet.no-store-categories"}}</div>
+        {{/if}}
+    </section>
+{{/if}}

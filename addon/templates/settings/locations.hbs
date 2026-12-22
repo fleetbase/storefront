@@ -1,33 +1,47 @@
-<div class="storefront-settings-page" data-test-settings-locations>
-    <section class="storefront-settings-section">
-        <ContentPanel @title={{t "storefront.settings.sections.locations"}} @open={{true}} @pad={{false}} @wrapperClass="bordered-classic">
-            <div class="storefront-settings-section__toolbar">
-                <p class="storefront-settings-section__lede">{{t "storefront.settings.locations.manage-store"}}</p>
-                <Button @size="sm" @type="primary" @icon="plus" @text={{t "storefront.settings.locations.text-location"}} @onClick={{this.createNewLocation}} @permission="storefront create store-location" data-test-create-location />
-            </div>
-            {{#if @model.length}}
-                <div class="space-y-4" data-test-locations-list>
-                    {{#each @model as |storeLocation|}}
-                        <ContentPanel @title={{storeLocation.name}} @open={{true}} @pad={{false}} @wrapperClass="bordered-top" data-test-location={{storeLocation.id}}>
-                            <div class="storefront-settings-section__toolbar">
-                                <div>
-                                    <div class="storefront-settings-location__address">{{n-a (or storeLocation.address storeLocation.place.address)}}</div>
-                                    <Storefront::HoursStrip @hours={{storeLocation.hours}} @showCount={{true}} class="storefront-settings-location__strip" />
-                                </div>
-                                <div class="flex items-center space-x-2">
-                                    <Button @size="xs" @icon="pencil" @text={{t "storefront.common.edit"}} @onClick={{fn this.editStoreLocation storeLocation}} @permission="storefront update store-location" />
-                                    <Button @size="xs" @icon="trash" @type="danger" @text={{t "storefront.common.delete"}} @onClick={{fn this.removeStoreLocation storeLocation}} @permission="storefront delete store-location" />
-                                </div>
-                            </div>
-                            <h4 class="storefront-settings-location__hours-title">{{t "storefront.settings.locations.store-hour"}}</h4>
-                            <ScheduleManager @subject={{storeLocation}} @subjectKey="store_location_uuid" @hourModelType="store-hour" />
-                        </ContentPanel>
-                    {{/each}}
-                </div>
+{{! The store's locations, then each location's opening hours (saved as they change). }}
+<Settings::Page @title={{t "storefront.settings.sections.locations-hours"}} data-test-settings-locations>
+    <Settings::Section @title={{t "storefront.settings.sections.locations"}} @tip={{t "storefront.settings.locations.manage-store"}} @count={{@model.length}} data-settings-ignore>
+        <:actions>
+            <Button
+                @size="xs"
+                @icon="plus"
+                @text={{t "storefront.settings.locations.text-location"}}
+                @onClick={{this.createNewLocation}}
+                @permission="storefront create store-location"
+                data-test-create-location
+            />
+        </:actions>
+        <:default>
+            {{#each @model as |storeLocation|}}
+                <Settings::Row @label={{storeLocation.name}} @sub={{n-a (or storeLocation.address storeLocation.place.address)}} data-test-location={{storeLocation.id}}>
+                    <Storefront::HoursStrip @hours={{storeLocation.hours}} @showCount={{true}} />
+                    <Button
+                        @size="xs"
+                        @type="link"
+                        @icon="pencil"
+                        @helpText={{t "storefront.common.edit"}}
+                        @onClick={{fn this.editStoreLocation storeLocation}}
+                        @permission="storefront update store-location"
+                    />
+                    <Button
+                        @size="xs"
+                        @type="link"
+                        @icon="trash"
+                        @helpText={{t "storefront.common.delete"}}
+                        @onClick={{fn this.removeStoreLocation storeLocation}}
+                        @permission="storefront delete store-location"
+                    />
+                </Settings::Row>
             {{else}}
-                <p class="storefront-settings-section__note mt-0">{{t "storefront.settings.locations.empty"}}</p>
-            {{/if}}
-        </ContentPanel>
-    </section>
-    <Spacer @height="120px" />
-</div>
+                <div class="fb-settings-empty">{{t "storefront.settings.locations.empty"}}</div>
+            {{/each}}
+        </:default>
+    </Settings::Section>
+
+    {{#each @model as |storeLocation|}}
+        {{! The hours table is a card of its own. }}
+        <Settings::Section @title={{t "storefront.settings.locations.hours-of" name=storeLocation.name}} @bare={{true}} data-settings-ignore>
+            <ScheduleManager @subject={{storeLocation}} @subjectKey="store_location_uuid" @hourModelType="store-hour" />
+        </Settings::Section>
+    {{/each}}
+</Settings::Page>

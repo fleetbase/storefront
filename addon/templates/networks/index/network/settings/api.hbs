@@ -1,0 +1,22 @@
+{{! The network's key for the Storefront API and the app, and rotating it. }}
+<Settings::Page @title={{t "storefront.settings.sections.api-keys"}} data-test-network-settings-api>
+    <Settings::Section @title={{t "storefront.settings.sections.network-key"}} @tip={{t "storefront.networks.index.network.index.api-panel.panel-description"}} data-settings-ignore>
+        <Settings::Row
+            @label={{t "storefront.networks.index.network.index.api-panel.network-key-label"}}
+            @sub={{t "storefront.networks.index.network.index.api-panel.network-key-help-text"}}
+        >
+            <ClickToReveal @value={{@model.key}} @clickToCopy={{true}} class="form-input fb-settings-copy" />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.rotate-key.button"}} @sub={{t "storefront.settings.rotate-key.help"}}>
+            <Button
+                @type="danger"
+                @size="xs"
+                @icon="rotate"
+                @text={{t "storefront.settings.rotate-key.button"}}
+                @onClick={{this.rotateKey}}
+                @permission="storefront rotate-key network"
+                data-test-rotate-network-key
+            />
+        </Settings::Row>
+    </Settings::Section>
+</Settings::Page>

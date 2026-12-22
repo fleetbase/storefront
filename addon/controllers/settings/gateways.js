@@ -11,6 +11,7 @@ export default class SettingsGatewaysController extends Controller {
     @service intl;
     @service hostRouter;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service store;
     @service crud;
     @service storefront;
@@ -43,7 +44,9 @@ export default class SettingsGatewaysController extends Controller {
         });
     }
 
-    @action editGateway(gateway, options = {}) {
+    @action editGateway(gateway, options) {
+        // A row passes null, so the click event is not read as the dialog's options.
+        options = options ?? {};
         const schemas = getGatewaySchemas();
         const schemaOptions = Object.keys(schemas);
 
@@ -52,7 +55,7 @@ export default class SettingsGatewaysController extends Controller {
             schema = schemas[gateway.code];
         }
 
-        this.modalsManager.show('modals/create-gateway', {
+        this.storefrontFormSheet.show('modals/create-gateway', {
             title: this.intl.t('storefront.settings.gateways.edit-payment-gateway'),
             acceptButtonText: this.intl.t('storefront.settings.gateways.save-changes'),
             schema,
@@ -60,7 +63,7 @@ export default class SettingsGatewaysController extends Controller {
             schemaOptions,
             gateway,
             selectSchema: (schema) => {
-                this.modalsManager.setOption('schema', schemas[schema]);
+                this.storefrontFormSheet.setOption('schema', schemas[schema]);
 
                 gateway.setProperties({
                     name: `${capitalize(schema)} Gateway`,

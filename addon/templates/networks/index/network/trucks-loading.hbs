@@ -1,5 +1,38 @@
-{{! Network trucks: status tabs, then truck cards led by the vehicle and its photo. }}
-<Skeleton::Page @hideAvatar={{true}} @actions={{2}} @label={{t "storefront.common.loading"}} class="storefront-loading" data-test-storefront-loading="network-trucks">
-    <Skeleton::Tabs @count={{4}} @counts={{true}} />
-    <Skeleton::CardsGrid @count={{8}} @columns={{4}} @avatar={{true}} @status={{false}} @mediaHeight={{160}} @lines={{0}} @footerActions={{2}} @footerBadge={{true}} @footerLines={{3}} />
-</Skeleton::Page>
+{{! Trucks in the view the page is in: the table (the window's full-bleed table on the canvas), else status tabs over truck cards. }}
+<Storefront::ViewLoading @controller="networks/index/network/trucks" @property="view" @value="table" as |isTable|>
+    {{#if isTable}}
+        <Storefront::TableLoading @name="network-trucks" @columns={{7}} @rows={{12}}>
+            <Skeleton::Page
+                @hideAvatar={{true}}
+                @actions={{2}}
+                @columns={{7}}
+                @label={{t "storefront.common.loading"}}
+                class="storefront-loading"
+                data-test-storefront-loading="network-trucks"
+                data-test-loading-view="table"
+            />
+        </Storefront::TableLoading>
+    {{else}}
+        <Skeleton::Page
+            @hideAvatar={{true}}
+            @actions={{2}}
+            @label={{t "storefront.common.loading"}}
+            class="storefront-loading"
+            data-test-storefront-loading="network-trucks"
+            data-test-loading-view="cards"
+        >
+            <Skeleton::Tabs @count={{4}} @counts={{true}} />
+            <Skeleton::CardsGrid
+                @count={{8}}
+                @columns={{4}}
+                @avatar={{true}}
+                @status={{false}}
+                @mediaHeight={{96}}
+                @lines={{0}}
+                @footerActions={{2}}
+                @footerBadge={{true}}
+                @footerLines={{3}}
+            />
+        </Skeleton::Page>
+    {{/if}}
+</Storefront::ViewLoading>

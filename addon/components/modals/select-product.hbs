@@ -38,7 +38,7 @@
             {{/if}}
 
             {{#if this.selectedProducts}}
-                <div class="py-2 flex items-center dark:text-white text-gray-900">
+                <div class="py-2 flex items-center storefront-tone-text">
                     Selected
                     {{pluralize this.selectedProducts.length "Product"}}
                 </div>
@@ -53,8 +53,8 @@
                         {{#each this.products as |product|}}
                             {{#let (in-array product this.selectedProducts) as |isSelected|}}
                                 <div
-                                    class="border bg-white dark:bg-gray-900 dark:text-gray-100 text-center rounded-md px-2 py-3
-                                        {{if isSelected 'border-blue-500 dark:border-blue-500 outline-offset-2 outline-blue-400 outline-dashed' 'border-gray-200 dark:border-gray-700'}}"
+                                    class="border storefront-tone-surface storefront-tone-text text-center rounded-md px-2 py-3
+                                        {{if isSelected 'border-blue-500 outline-offset-2 outline-blue-400 outline-dashed' 'storefront-tone-border'}}"
                                 >
                                     <div class="flex flex-col items-center justify-center overflow-hidden">
                                         <div class="mb-3 flex items-center justify-center">
@@ -62,7 +62,7 @@
                                         </div>
                                         <h4 class="font-semibold mb-1">{{product.name}}</h4>
                                         <p class="text-sm truncate">{{product.description}}</p>
-                                        <p class="mb-2 text-sm text-green-400">{{format-currency product.price product.currency}}</p>
+                                        <p class="mb-2 text-sm storefront-tone-ok">{{format-currency product.price product.currency}}</p>
                                         <div class="flex items-center justify-evenly space-x-4">
                                             <Button
                                                 @type={{if isSelected "danger" "default"}}
@@ -76,7 +76,7 @@
                             {{/let}}
                         {{else}}
                             <div>
-                                <h3 class="dark:text-gray-100 text-opacity-75 text-sm">{{t "storefront.orders.create.no-products"}}</h3>
+                                <h3 class="storefront-tone-text text-opacity-75 text-sm">{{t "storefront.orders.create.no-products"}}</h3>
                             </div>
                         {{/each}}
                     </div>

@@ -1,0 +1,79 @@
+<@kit.Head @icon="warning" @tone={{if (eq this.record.kind "oversold") "pk-crit pk-toned" "pk-warn pk-toned"}} @title={{this.title}} @sub={{this.sub}} @onClose={{@cancel}}>
+    {{#if this.record}}
+        {{#if this.isOpen}}<span class="pk-b {{this.kind.tone}} pk-dot">{{t "storefront.pallet.open"}}</span>{{else}}<span class="pk-b pk-ok pk-dot">{{t "storefront.pallet.resolved"}}</span>{{/if}}
+        {{#if (and this.stage (eq this.record.kind "edited"))}}<span class="pk-b pk-neu">{{this.stage}}</span>{{/if}}
+        {{#if this.record.order.store}}<span class="pk-b pk-neu">{{this.record.order.store}}</span>{{/if}}
+    {{/if}}
+</@kit.Head>
+<div class="pk-flow-body sf-sync">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit" role="alert"><@kit.Icon @name="warning" /><span>{{or this.error this.loadError}}</span></div>{{/if}}
+    {{#if (and this.record (not this.isOpen))}}
+        <div class="pk-callout pk-ok"><@kit.Icon @name="check" /><span><b>{{this.ending}}</b> · {{this.f.when this.record.resolved_at}}{{#if this.record.resolved_by}} · {{this.record.resolved_by}}{{/if}}</span></div>
+        {{#if this.record.sales_order}}<div><button type="button" class="pk-btn" {{on "click" this.openSales}}>{{t "storefront.pallet.open-number" number=this.record.sales_order.number}}</button></div>{{/if}}
+    {{else if (eq this.record.kind "oversold")}}
+        {{#if this.record.lines.length}}
+            <div class="pk-callout pk-crit"><@kit.Icon @name="warning" /><span>{{this.said}}</span></div>
+            {{#if this.events.length}}
+                <section class="pk-card"><div class="pk-ch"><b>{{t "storefront.pallet.what-happened"}}</b></div><div class="sf-sync-events">{{#each this.events as |event|}}<div class="pk-tl"><span class="pk-tli {{event.tone}}"><@kit.Icon @name={{event.icon}} @size={{12}} /></span><div class="pk-col pk-grow"><b>{{event.text}}</b><span class="pk-meta">{{event.at}}{{#if event.note}} · {{event.note}}{{/if}}</span></div></div>{{/each}}</div></section>
+            {{/if}}
+            {{#each this.places key="item_uuid" as |line|}}
+                <section class="pk-card"><div class="pk-ch"><b class="pk-ell" title={{line.title}}>{{line.title}}</b></div><table class="pk-t pk-c"><thead><tr><th scope="col">{{t "storefront.pallet.where"}}</th><th scope="col" class="pk-r">{{t "storefront.pallet.free"}}</th><th scope="col">{{t "storefront.pallet.when"}}</th></tr></thead><tbody>{{#each line.rows as |row|}}<tr><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class="pk-r">{{row.free}}</td><td class={{if (eq row.when "—") "pk-muted"}}>{{row.when}}</td></tr>{{/each}}</tbody></table></section>
+            {{/each}}
+        {{else}}<div class="pk-callout pk-ok"><@kit.Icon @name="check" /><span>{{t "storefront.pallet.nothing-is-short-any-more-this"}}</span></div>{{/if}}
+    {{else if (eq this.record.kind "edited")}}
+        {{#if this.record.asked}}<div class="pk-callout pk-info"><@kit.Icon @name="clock" /><span><b>{{t "storefront.pallet.the-customer-was-asked-when" when=(this.f.when this.record.asked.at)}}</b> {{this.record.asked.text}}</span></div>{{/if}}
+        {{#if this.record.is_canceled}}<div class="pk-callout pk-warn"><@kit.Icon @name="warning" /><span>{{t "storefront.pallet.the-order-was-canceled-on-storefront"}}</span></div>{{/if}}
+        {{#if this.record.lines}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "storefront.pallet.storefront-and-pallet-disagree"}}</b></div>
+                <table class="pk-t pk-c"><thead><tr><th scope="col">{{t "storefront.pallet.field"}}</th><th scope="col">{{t "storefront.pallet.storefront"}}</th><th scope="col"><button type="button" class="pk-lk" {{on "click" this.openSales}}>{{t "storefront.pallet.pallet-number" number=this.record.sales_order.number}}</button></th><th scope="col"><span class="sr-only">{{t "storefront.pallet.same"}}</span></th></tr></thead>
+                    <tbody>{{#each this.fields as |row|}}<tr class={{if row.isOther "sf-sync-other"}}><td class="pk-fill" title={{row.name}}>{{row.name}}</td><td class={{if row.isOther "pk-strong"}}><span class="pk-ell sf-sync-wide" title={{row.there}}>{{row.there}}</span></td><td class={{if (eq row.here "—") "pk-muted"}}><span class="pk-ell sf-sync-wide" title={{row.here}}>{{row.here}}</span></td><td>{{#if row.isOther}}<span class="pk-b pk-warn">{{t "storefront.pallet.differs"}}</span>{{else if row.isSame}}<span class="pk-b pk-ok">{{t "storefront.pallet.same"}}</span>{{/if}}</td></tr>{{/each}}</tbody></table>
+            </section>
+        {{/if}}
+    {{else if (eq this.record.kind "unlinked")}}
+        {{#each this.record.missing as |row|}}
+            <section class="pk-card">
+                <div class="pk-ch"><b class="pk-ell" title={{this.missingName row}}>{{this.missingName row}}</b><span class="pk-meta">{{t "storefront.pallet.count-ordered" count=row.quantity}}</span></div>
+                <div class="pk-pad pk-col pk-g8">
+                    {{#if (eq row.why "variant")}}
+                        <span>{{t "storefront.pallet.the-product-is-linked-but-the"}}</span>
+                        <div><button type="button" class="pk-btn pk-sm" {{on "click" (fn this.openProduct row)}}><@kit.Icon @name="link" />{{t "storefront.pallet.map-its-variants"}}</button></div>
+                    {{else if this.record.refusals.link}}
+                        <span>{{t "storefront.pallet.this-storefront-product-has-no-pallet"}} {{this.record.refusals.link}}</span>
+                    {{else}}
+                        <div class="pk-fld"><span>{{t "storefront.pallet.this-storefront-product-has-no-pallet-2"}}</span><@kit.Pick @endpoint="products" @icon="search" @label={{this.productName}} @meta={{this.productMeta}} @onPick={{fn this.link row}} @placeholder={{t "storefront.pallet.find-the-pallet-product"}} @name={{t "storefront.pallet.pallet-product"}} /></div>
+                    {{/if}}
+                </div>
+            </section>
+        {{else}}<div class="pk-callout pk-ok"><@kit.Icon @name="check" /><span>{{t "storefront.pallet.every-product-is-linked-now"}}</span></div>{{/each}}
+        <p class="pk-hint">{{t "storefront.pallet.the-sales-order-is-created-as"}}</p>
+    {{else if (not this.loadError)}}{{#each (array 1 2 3 4)}}<span class="pk-sk"></span>{{/each}}{{/if}}
+    {{#if this.choices.length}}
+        <div class="pk-col pk-g8 sf-sync-ways" role="radiogroup" aria-label={{t "storefront.pallet.resolve"}}>
+            <b>{{if (eq this.record.kind "edited") this.question (t "storefront.pallet.resolve")}}</b>
+            {{#each this.choices key="id" as |one|}}
+                <label class="sf-sync-way {{if one.refusal 'pk-dim'}}"><input type="radio" class="pk-rd" name="way" checked={{eq one.id this.choice}} disabled={{one.refusal}} {{on "change" (fn this.pick one.id)}} /><span class={{if (eq one.id this.choice) "pk-strong"}}>{{one.name}}</span><span class="pk-meta">{{or one.refusal one.note}}</span></label>
+                {{#if (eq one.id this.choice)}}
+                    {{#if (eq one.id "backorder")}}
+                        {{#if this.record.order.customer}}<div class="sf-sync-more"><label class="pk-row pk-g8"><input type="checkbox" class="pk-cb" checked={{this.isTelling}} {{on "change" this.toggleTelling}} />{{t "storefront.pallet.tell-the-customer"}}</label>{{#if this.isTelling}}<textarea class="pk-in" rows="2" maxlength="500" placeholder={{t "storefront.pallet.add-something-to-the-message-if"}} aria-label={{t "storefront.pallet.message-to-the-customer"}} {{on "input" this.type}}>{{this.message}}</textarea>{{/if}}</div>{{/if}}
+                    {{else if (eq one.id "ask")}}
+                        <div class="sf-sync-more"><textarea class="pk-in" rows="3" maxlength="1000" placeholder={{t "storefront.pallet.what-to-ask-the-customer"}} aria-label={{t "storefront.pallet.what-to-ask-the-customer"}} {{on "input" this.type}}>{{this.message}}</textarea></div>
+                    {{else if this.methods.length}}
+                        <div class="sf-sync-more"><select class="pk-in" aria-label={{t "storefront.pallet.how"}} {{on "change" this.setMethod}}>{{#each this.methods key="value" as |method|}}<option value={{method.value}} selected={{method.isOn}}>{{method.label}}</option>{{/each}}</select></div>
+                    {{/if}}
+                {{/if}}
+            {{/each}}
+        </div>
+        {{#if (eq this.choice "apply")}}
+            <section class="pk-card"><div class="pk-ch"><b>{{t "storefront.pallet.what-applying-writes"}}</b></div><div class="pk-pad sf-sync-writes">{{#each this.writes as |one|}}<div><span class="pk-b {{one.tone}}">{{one.badge}}</span><span>{{one.text}}</span></div>{{/each}}</div></section>
+        {{/if}}
+        {{#if this.wasExpired}}<div class="pk-callout pk-info"><@kit.Icon @name="info" /><span class="pk-grow">{{t "storefront.pallet.the-checkout-hold-ran-out-before"}}</span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.lengthen}}>{{t "storefront.pallet.hold-for-count-min" count=this.longer}}</button></div>{{/if}}
+    {{/if}}
+</div>
+<footer class="pk-foot"><span class="pk-sp"></span>
+    {{#if this.choices.length}}
+        <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "storefront.pallet.later"}}</button><button type="button" class="pk-btn {{if this.chosen.isDanger 'pk-danger' 'pk-p'}}" disabled={{or this.busy (not this.chosen) (and (eq this.choice "ask") (not this.message))}} {{on "click" this.save}}>{{if this.busy (t "storefront.pallet.working") this.label}}</button>
+    {{else if (and this.isOpen (eq this.record.kind "unlinked"))}}
+        <button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "storefront.pallet.later"}}</button><button type="button" class="pk-btn pk-p" disabled={{or this.busy this.record.missing.length}} {{on "click" this.retry}}>{{t "storefront.pallet.create-the-sales-order"}}</button>
+    {{else}}<button type="button" class="pk-btn" {{on "click" @cancel}}>{{t "storefront.pallet.close"}}</button>{{/if}}
+</footer>

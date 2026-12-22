@@ -1,88 +1,85 @@
+{{! C's two-column product form (E3/E4/E5): product, variants, add-ons, stock and translations on the left,
+    status, organization and hours in the side column, the save bar across the bottom. }}
 <div class="storefront-product-editor" data-test-storefront-product-form>
     {{#let (cannot @permission) as |unauthorized|}}
         <div class="storefront-product-editor__main">
-            <section class="storefront-create-order__sec" id="product-section-product" data-test-product-section="product">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.products.form.sections.product"}}</h3>
+            <section class="storefront-product-editor__sec" id="product-section-product" data-test-product-section="product">
+                <h3 class="storefront-product-editor__title">{{t "storefront.products.form.sections.product"}}</h3>
                 {{#each (this.issuesFor "product") as |message|}}
                     <div class="storefront-product-editor__issue" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" />{{message}}</div>
                 {{/each}}
-                <div class="storefront-create-order__field">
-                    <label class="storefront-create-order__label" for="product-name">{{t "storefront.products.form.fields.name"}} <span class="text-red-500">*</span></label>
-                    <Input id="product-name" class="form-input w-full" @value={{@product.name}} placeholder={{t "storefront.products.form.fields.name-placeholder"}} disabled={{unauthorized}} data-test-product-name-input />
+                <div class="storefront-product-editor__name-price">
+                    <div class="storefront-create-order__field">
+                        <label class="storefront-create-order__label" for="product-name">{{t "storefront.products.form.fields.name"}} <span class="text-red-500">*</span></label>
+                        <Input id="product-name" class="form-input w-full" @value={{@product.name}} placeholder={{t "storefront.products.form.fields.name-placeholder"}} disabled={{unauthorized}} data-test-product-name-input />
+                    </div>
+                    <div class="storefront-create-order__field" data-test-product-section="pricing">
+                        <span class="storefront-create-order__label">{{t "storefront.products.form.fields.price"}} <span class="text-red-500">*</span> · {{t "storefront.products.form.fields.sale-price"}}</span>
+                        <div class="storefront-product-editor__prices">
+                            <MoneyInput
+                                class="w-full"
+                                aria-label={{t "storefront.products.form.fields.price"}}
+                                title={{t "storefront.products.form.fields.price-help"}}
+                                @currency={{or @product.currency @activeStore.currency}}
+                                @value={{@product.price}} @onChange={{fn (mut @product.price)}}
+                                @canSelectCurrency={{false}}
+                                @onCurrencyChange={{fn (mut @product.currency)}}
+                                @disabled={{unauthorized}}
+                            />
+                            <MoneyInput
+                                class="w-full {{if @product.is_on_sale 'is-on-sale'}}"
+                                aria-label={{t "storefront.products.form.fields.sale-price"}}
+                                title={{t "storefront.products.form.fields.sale-price-help"}}
+                                @currency={{or @product.currency @activeStore.currency}}
+                                @value={{@product.sale_price}} @onChange={{fn (mut @product.sale_price)}}
+                                @canSelectCurrency={{false}}
+                                @onCurrencyChange={{fn (mut @product.currency)}}
+                                @disabled={{unauthorized}}
+                            />
+                        </div>
+                    </div>
                 </div>
                 <div class="storefront-create-order__field">
                     <label class="storefront-create-order__label" for="product-description">{{t "storefront.products.form.fields.description"}}</label>
-                    <Textarea id="product-description" class="form-input w-full" rows="4" @value={{@product.description}} placeholder={{t "storefront.products.form.fields.description-placeholder"}} disabled={{unauthorized}} />
+                    <Textarea id="product-description" class="form-input w-full" rows="3" @value={{@product.description}} placeholder={{t "storefront.products.form.fields.description-placeholder"}} disabled={{unauthorized}} />
                 </div>
-            </section>
-
-            <section class="storefront-create-order__sec" id="product-section-media" data-test-product-section="media">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.products.form.sections.media"}}{{#if this.mediaCount}}<span class="storefront-status-tab__count">{{this.mediaCount}}</span>{{/if}}</h3>
-                {{#each (this.issuesFor "media") as |message|}}
-                    <div class="storefront-product-editor__issue" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" />{{message}}</div>
-                {{/each}}
-                <Storefront::Product::Form::Media
-                    @product={{@product}}
-                    @acceptedFileTypes={{@acceptedFileTypes}}
-                    @uploadQueue={{@uploadQueue}}
-                    @queueFile={{@queueFile}}
-                    @removeFile={{@removeFile}}
-                    @makePrimaryFile={{@makePrimaryFile}}
-                    @disabled={{unauthorized}}
-                />
+                <div id="product-section-media" data-test-product-section="media">
+                    <Storefront::Product::Form::Media
+                        @product={{@product}}
+                        @files={{this.mediaFiles}}
+                        @acceptedFileTypes={{@acceptedFileTypes}}
+                        @uploadQueue={{@uploadQueue}}
+                        @queueFile={{@queueFile}}
+                        @onDeleteFile={{this.deleteFile}}
+                        @makePrimaryFile={{@makePrimaryFile}}
+                        @disabled={{unauthorized}}
+                    />
+                </div>
                 <Storefront::Product::Form::Videos @rows={{this.videoRows}} @onAdd={{this.addVideo}} @onChange={{this.setVideo}} @onRemove={{this.removeVideo}} @disabled={{unauthorized}} />
             </section>
 
-            <section class="storefront-create-order__sec" id="product-section-pricing" data-test-product-section="pricing">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.products.form.sections.pricing"}}</h3>
-                {{#each (this.issuesFor "pricing") as |message|}}
-                    <div class="storefront-product-editor__issue" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" />{{message}}</div>
-                {{/each}}
-                <div class="storefront-product-editor__grid-3">
-                    <div class="storefront-create-order__field">
-                        <span class="storefront-create-order__label">{{t "storefront.products.form.fields.price"}} <span class="text-red-500">*</span></span>
-                        <MoneyInput class="w-full" @currency={{or @product.currency @activeStore.currency}} @value={{@product.price}} @canSelectCurrency={{false}} @onCurrencyChange={{fn (mut @product.currency)}} @disabled={{unauthorized}} />
-                        <p class="storefront-create-order__help">{{t "storefront.products.form.fields.price-help"}}</p>
-                    </div>
-                    <div class="storefront-create-order__field">
-                        <span class="storefront-create-order__label">{{t "storefront.products.form.fields.sale-price"}}</span>
-                        <MoneyInput class="w-full" @currency={{or @product.currency @activeStore.currency}} @value={{@product.sale_price}} @canSelectCurrency={{false}} @onCurrencyChange={{fn (mut @product.currency)}} @disabled={{unauthorized}} />
-                        <p class="storefront-create-order__help">{{t "storefront.products.form.fields.sale-price-help"}}</p>
-                    </div>
-                    <div class="storefront-create-order__field">
-                        <label class="storefront-create-order__label" for="product-sku">{{t "storefront.products.form.fields.sku"}}</label>
-                        <Input id="product-sku" class="form-input w-full" @value={{@product.sku}} placeholder={{t "storefront.products.form.fields.sku-placeholder"}} disabled={{unauthorized}} />
-                        <p class="storefront-create-order__help">{{t "storefront.products.form.fields.sku-help"}}</p>
-                    </div>
-                </div>
-            </section>
-
             {{#if (and @product.is_service @product.is_bookable)}}
-                <section class="storefront-create-order__sec" id="product-section-booking" data-test-product-section="booking">
-                    <h3 class="storefront-create-order__sec-title">{{t "storefront.products.booking.title"}}<span class="storefront-create-order__sec-hint">{{t "storefront.products.booking.hint"}}</span></h3>
+                <section class="storefront-product-editor__sec" id="product-section-booking" data-test-product-section="booking">
+                    <h3 class="storefront-product-editor__title">{{t "storefront.products.booking.title"}}<span class="storefront-product-editor__hint">{{t "storefront.products.booking.hint"}}</span></h3>
                     <div class="storefront-create-order__grid">
                         <div class="storefront-create-order__field">
                             <label class="storefront-create-order__label" for="product-booking-duration">{{t "storefront.products.booking.duration"}}</label>
-                            <input id="product-booking-duration" type="number" min="5" step="5" class="form-input w-full" value={{this.service.duration_minutes}} disabled={{unauthorized}} {{on "input" (fn this.setService "duration_minutes")}} data-test-product-booking-duration />
+                            <input id="product-booking-duration" type="number" min="5" step="5" class="form-input w-full" value={{this.service.duration_minutes}} placeholder="30" disabled={{unauthorized}} {{on "input" (fn this.setService "duration_minutes")}} data-test-product-booking-duration />
                             <p class="storefront-create-order__help">{{t "storefront.products.booking.duration-help"}}</p>
                         </div>
                         <div class="storefront-create-order__field">
                             <label class="storefront-create-order__label" for="product-booking-capacity">{{t "storefront.products.booking.capacity"}}</label>
-                            <input id="product-booking-capacity" type="number" min="1" class="form-input w-full" value={{this.service.capacity}} disabled={{unauthorized}} {{on "input" (fn this.setService "capacity")}} data-test-product-booking-capacity />
+                            <input id="product-booking-capacity" type="number" min="1" class="form-input w-full" value={{this.service.capacity}} placeholder="1" disabled={{unauthorized}} {{on "input" (fn this.setService "capacity")}} data-test-product-booking-capacity />
                             <p class="storefront-create-order__help">{{t "storefront.products.booking.capacity-help"}}</p>
                         </div>
                     </div>
                 </section>
             {{/if}}
 
-            <section class="storefront-create-order__sec" id="product-section-inventory" data-test-product-section="inventory">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.products.inventory.title"}}</h3>
-                <Storefront::Product::Inventory @product={{@product}} />
-            </section>
-
-            <section class="storefront-create-order__sec" id="product-section-variants" data-test-product-section="variants">
-                <h3 class="storefront-create-order__sec-title">
-                    {{t "storefront.products.form.sections.variants"}}{{#if this.variantsCount}}<span class="storefront-status-tab__count">{{this.variantsCount}}</span>{{/if}}<span class="storefront-create-order__sec-hint">{{t "storefront.products.form.variants.hint"}}</span>
+            <section class="storefront-product-editor__sec" id="product-section-variants" data-test-product-section="variants">
+                <h3 class="storefront-product-editor__title">
+                    {{t "storefront.products.form.sections.variants"}}{{#if this.variantsCount}}<span class="storefront-status-tab__count">{{this.variantsCount}}</span>{{/if}}
+                    <span class="storefront-product-editor__hint">{{t "storefront.products.form.variants.hint"}}</span>
                     <Button @text={{t "storefront.products.form.actions.new-variant"}} @icon="plus" @size="xs" @onClick={{@createProductVariant}} @permission="storefront create product-variant" @wrapperClass="ml-auto" data-test-new-variant />
                 </h3>
                 <Storefront::Product::Form::Variants
@@ -97,21 +94,22 @@
                 />
             </section>
 
-            <section class="storefront-create-order__sec" id="product-section-addons" data-test-product-section="addons">
-                <h3 class="storefront-create-order__sec-title">
-                    {{t "storefront.products.form.sections.addons"}}{{#if this.addonCategoriesCount}}<span class="storefront-status-tab__count">{{this.addonCategoriesCount}}</span>{{/if}}<span class="storefront-create-order__sec-hint">{{t "storefront.products.form.addons.hint"}}</span>
+            <section class="storefront-product-editor__sec" id="product-section-addons" data-test-product-section="addons">
+                <h3 class="storefront-product-editor__title">
+                    {{t "storefront.products.form.sections.addons"}}{{#if this.addonCategoriesCount}}<span class="storefront-status-tab__count">{{this.addonCategoriesCount}}</span>{{/if}}
+                    <span class="storefront-product-editor__hint">{{t "storefront.products.form.addons.hint"}}</span>
                     <Button @text={{t "storefront.products.form.actions.select-addon-categories"}} @icon="plus" @size="xs" @onClick={{perform @promptSelectAddonCategories}} @permission="storefront list product-addon" @wrapperClass="ml-auto" />
                 </h3>
                 <Storefront::Product::Form::Addons @groups={{this.addonGroups}} @currency={{or @product.currency @activeStore.currency}} @promptSelectAddonCategories={{@promptSelectAddonCategories}} @removeAddonCategory={{@removeAddonCategory}} @excludeAddon={{@excludeAddon}} />
             </section>
 
-            <section class="storefront-create-order__sec" id="product-section-hours" data-test-product-section="hours">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.products.form.tabs.availability"}}<span class="storefront-create-order__sec-hint">{{t "storefront.products.form.hours-hint"}}</span></h3>
-                <ScheduleManager @subject={{@product}} @subjectKey="product_uuid" @hourModelType="product-hour" @disabled={{unauthorized}} @emptyText={{t "storefront.products.form.hours-empty"}} />
+            <section class="storefront-product-editor__sec" id="product-section-inventory" data-test-product-section="inventory">
+                <h3 class="storefront-product-editor__title">{{t "storefront.products.inventory.title"}}</h3>
+                <Storefront::Product::Inventory @product={{@product}} />
             </section>
 
-            <section class="storefront-create-order__sec" id="product-section-translations" data-test-product-section="translations">
-                <h3 class="storefront-create-order__sec-title">
+            <section class="storefront-product-editor__sec" id="product-section-translations" data-test-product-section="translations">
+                <h3 class="storefront-product-editor__title">
                     {{t "storefront.products.form.sections.translations"}}{{#if this.translationLanguages.length}}<span class="storefront-status-tab__count">{{this.translationLanguages.length}}</span>{{/if}}
                 </h3>
                 {{! The hint is long, so it sits under the title rather than squeezing the count beside it. }}
@@ -132,11 +130,11 @@
                 />
             </section>
 
-            <section class="storefront-create-order__sec storefront-create-order__sec--last" id="product-section-more" data-test-product-section="more">
+            <section class="storefront-product-editor__sec storefront-product-editor__sec--last" id="product-section-more" data-test-product-section="more">
                 <button type="button" class="storefront-product-editor__more" aria-expanded={{if this.moreOpen "true" "false"}} {{on "click" this.toggleMore}} data-test-product-more>
                     <FaIcon @icon={{if this.moreOpen "chevron-down" "chevron-right"}} @size="xs" />
-                    <span class="storefront-create-order__sec-title">{{t "storefront.products.form.metadata"}}</span>
-                    <span class="storefront-create-order__sec-hint">{{t "storefront.products.form.metadata-subtitle" count=this.metadataCount}}</span>
+                    <span class="storefront-product-editor__title">{{t "storefront.products.form.metadata"}}</span>
+                    <span class="storefront-product-editor__hint">{{t "storefront.products.form.metadata-subtitle" count=this.metadataCount}}</span>
                 </button>
                 {{#if this.moreOpen}}
                     <Storefront::Product::Form::Metadata @product={{@product}} />
@@ -144,19 +142,63 @@
             </section>
         </div>
 
-        <aside class="storefront-create-order__summary storefront-product-editor__rail">
-            <section class="storefront-create-order__sec">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.common.status"}}</h3>
-                <Select class="form-select w-full" @value={{@product.status}} @placeholder={{t "storefront.common.status"}} @options={{@statusOptions}} @onSelect={{fn (mut @product.status)}} @humanize={{true}} @disabled={{unauthorized}} data-test-product-status />
-                <p class="storefront-create-order__help mt-0">{{t "storefront.products.form.status-help"}}</p>
+        <aside class="storefront-product-editor__rail" aria-label={{t "storefront.products.form.settings"}}>
+            {{#if this.showsPublishChecklist}}
+                <section class="storefront-product-editor__sec" aria-live="polite" data-test-product-publish-checklist>
+                    <h3 class="storefront-product-editor__title">{{t "storefront.products.form.checklist.title"}}</h3>
+                    <ul class="storefront-product-checklist">
+                        {{#each this.publishChecks as |check|}}
+                            <li class="storefront-product-checklist__item {{if check.isDone 'is-done'}}" data-test-publish-check={{check.id}}>
+                                <span class="storefront-product-checklist__mark" aria-hidden="true"><FaIcon @icon={{if check.isDone "check" "circle"}} @size="xs" /></span>
+                                <span class="sr-only">{{if check.isDone (t "storefront.products.form.checklist.met") (t "storefront.products.form.checklist.open")}}</span>
+                                <span class="storefront-product-checklist__text">
+                                    <span>{{check.label}}</span>
+                                    {{#if check.hint}}<span class="storefront-product-checklist__hint">{{check.hint}}</span>{{/if}}
+                                </span>
+                            </li>
+                        {{/each}}
+                    </ul>
+                    {{#if this.publishReady}}<p class="storefront-create-order__help mt-0" data-test-publish-ready>{{t "storefront.products.form.checklist.done"}}</p>{{/if}}
+                </section>
+            {{/if}}
+            <section class="storefront-product-editor__sec">
+                <h3 class="storefront-product-editor__title">{{t "storefront.products.form.sections.status-visibility"}}</h3>
+                <div class="storefront-product-editor__status" role="radiogroup" aria-label={{t "storefront.common.status"}} data-test-product-status>
+                    {{#each @statusOptions as |status|}}
+                        <button
+                            type="button"
+                            role="radio"
+                            aria-checked={{if (eq @product.status status) "true" "false"}}
+                            class="storefront-product-editor__status-option is-{{status}} {{if (eq @product.status status) 'is-active'}}"
+                            disabled={{or unauthorized (and (eq status "published") this.publishLocked)}}
+                            title={{if (and (eq status "published") this.publishLocked) (t "storefront.products.form.checklist.locked")}}
+                            {{on "click" (fn this.setStatus status)}}
+                            data-test-product-status-option={{status}}
+                        >{{t (concat "storefront.products.statuses." status)}}</button>
+                    {{/each}}
+                </div>
+                <p class="storefront-create-order__help mt-0">{{if
+                        this.publishLocked
+                        (t "storefront.products.form.checklist.locked")
+                        (t "storefront.products.form.status-help")
+                    }}</p>
+                <div class="storefront-product-editor__toggles">
+                    <Toggle @isToggled={{@product.is_available}} @onToggle={{fn (mut @product.is_available)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.available"}} />
+                    <Toggle @isToggled={{@product.is_on_sale}} @onToggle={{fn (mut @product.is_on_sale)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.on-sale"}} />
+                    <Toggle @isToggled={{@product.is_recommended}} @onToggle={{fn (mut @product.is_recommended)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.recommended"}} />
+                    <Toggle @isToggled={{@product.is_service}} @onToggle={{fn (mut @product.is_service)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.service"}} />
+                    {{#if @product.is_service}}
+                        <Toggle @isToggled={{@product.is_bookable}} @onToggle={{fn (mut @product.is_bookable)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.bookable"}} />
+                    {{/if}}
+                </div>
             </section>
 
-            <section class="storefront-create-order__sec" id="product-section-organization">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.products.form.sections.organization"}}</h3>
+            <section class="storefront-product-editor__sec" id="product-section-organization">
+                <h3 class="storefront-product-editor__title">{{t "storefront.products.form.sections.organization"}}</h3>
                 {{#each (this.issuesFor "organization") as |message|}}
                     <div class="storefront-product-editor__issue" role="alert"><FaIcon @icon="triangle-exclamation" @size="xs" />{{message}}</div>
                 {{/each}}
-                <div class="storefront-create-order__field">
+                <div class="storefront-product-editor__org">
                     <span class="storefront-create-order__label">{{t "storefront.products.form.fields.category"}}</span>
                     <ModelSelect
                         @modelName="category"
@@ -174,26 +216,34 @@
                     >
                         {{this.categoryLabel model}}
                     </ModelSelect>
-                </div>
-                <div class="storefront-create-order__field">
+                    <label class="storefront-create-order__label" for="product-sku">{{t "storefront.products.form.fields.sku"}}</label>
+                    <Input
+                        id="product-sku"
+                        class="form-input w-full"
+                        @value={{@product.sku}}
+                        placeholder={{t "storefront.products.form.fields.sku-placeholder"}}
+                        title={{t "storefront.products.form.fields.sku-help"}}
+                        disabled={{unauthorized}}
+                    />
                     <span class="storefront-create-order__label">{{t "storefront.products.form.fields.tags"}}</span>
                     <TagInput class="form-input" @placeholder={{t "storefront.products.form.fields.tags-placeholder"}} @allowSpacesInTags={{true}} @tags={{@product.tags}} @addTag={{@addTag}} @removeTagAtIndex={{@removeTag}} @disabled={{unauthorized}} as |tag|>
                         {{tag}}
                     </TagInput>
+                    {{#unless @product.isNew}}
+                        <span class="storefront-create-order__label">{{t "storefront.products.form.fields.catalogs"}}</span>
+                        <span class="storefront-product-editor__value">{{if
+                                @product.catalogs_count
+                                (t "storefront.products.card.in-catalogs" count=@product.catalogs_count)
+                                (t "storefront.products.form.fields.no-catalogs")
+                            }}</span>
+                    {{/unless}}
                 </div>
             </section>
 
-            <section class="storefront-create-order__sec storefront-create-order__sec--grow">
-                <h3 class="storefront-create-order__sec-title">{{t "storefront.products.form.sections.flags"}}</h3>
-                <div class="storefront-product-editor__toggles">
-                    <Toggle @isToggled={{@product.is_available}} @onToggle={{fn (mut @product.is_available)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.available"}} />
-                    <Toggle @isToggled={{@product.is_on_sale}} @onToggle={{fn (mut @product.is_on_sale)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.on-sale"}} />
-                    <Toggle @isToggled={{@product.is_recommended}} @onToggle={{fn (mut @product.is_recommended)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.recommended"}} />
-                    <Toggle @isToggled={{@product.is_service}} @onToggle={{fn (mut @product.is_service)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.service"}} />
-                    {{#if @product.is_service}}
-                        <Toggle @isToggled={{@product.is_bookable}} @onToggle={{fn (mut @product.is_bookable)}} @disabled={{unauthorized}} @label={{t "storefront.products.form.flags.bookable"}} />
-                    {{/if}}
-                </div>
+            <section class="storefront-product-editor__sec storefront-product-editor__sec--grow" id="product-section-hours" data-test-product-section="hours">
+                <h3 class="storefront-product-editor__title">{{t "storefront.products.form.tabs.availability"}}</h3>
+                <p class="storefront-create-order__help mt-0">{{t "storefront.products.form.hours-hint"}}</p>
+                <ScheduleManager @subject={{@product}} @subjectKey="product_uuid" @hourModelType="product-hour" @disabled={{unauthorized}} @emptyText={{t "storefront.products.form.hours-empty"}} />
             </section>
         </aside>
 
@@ -201,10 +251,10 @@
             <div class="storefront-save-bar storefront-product-editor__save-bar {{if this.isDirty 'is-dirty'}}" data-test-product-save-bar>
                 <div class="storefront-save-bar__status">
                     {{#if this.isDirty}}
-                        <FaIcon @icon="circle" @size="xs" class="text-amber-500 mr-2" />
+                        <FaIcon @icon="circle" @size="xs" class="storefront-save-bar__dot is-dirty" />
                         {{t "storefront.settings.save-bar.unsaved" count=this.dirtyCount}}
                     {{else}}
-                        <FaIcon @icon="check" @size="xs" class="text-green-500 mr-2" />
+                        <FaIcon @icon="check" @size="xs" class="storefront-save-bar__dot is-saved" />
                         {{t "storefront.settings.save-bar.saved"}}
                     {{/if}}
                     {{#if this.issues.length}}

@@ -55,7 +55,17 @@ export default buildRoutes(function () {
                     this.route('segments');
                     this.route('redemptions');
                 });
-                this.route('settings');
+                this.route('settings', function () {
+                    this.route('index', { path: '/' });
+                    this.route('general');
+                    this.route('branding');
+                    this.route('checkout');
+                    this.route('gateways');
+                    this.route('notifications');
+                    this.route('alerts');
+                    this.route('api');
+                    this.route('app-review');
+                });
             });
         });
     });
@@ -71,10 +81,15 @@ export default buildRoutes(function () {
     });
     this.route('settings', function () {
         this.route('index', { path: '/' });
-        this.route('api');
-        this.route('app-review');
+        this.route('general');
+        this.route('branding');
         this.route('locations');
+        this.route('checkout');
         this.route('gateways');
         this.route('notifications');
+        this.route('alerts');
+        this.route('messages');
+        this.route('api');
+        this.route('app-review');
     });
 });

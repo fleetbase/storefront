@@ -1,0 +1,4 @@
+{{! A catalog's status as the card shows it: Published or Draft. }}
+<Table::Cell::Base @column={{@column}}>
+    <Badge @status={{@row.status}} @size="xs" @hideStatusDot={{true}} data-test-catalog-status-cell />
+</Table::Cell::Base>

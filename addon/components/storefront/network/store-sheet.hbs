@@ -1,0 +1,46 @@
+{{! A member store opened from the network's stores page (A): a sheet over the list on the canvas, the right-hand overlay in the classic layout. }}
+<Layout::OverlaySheet
+    @title={{this.storeRecord.name}}
+    @width="760px"
+    @resizable={{true}}
+    @minWidth={{560}}
+    @onClose={{@onClose}}
+    @backdrop={{true}}
+    @headerClass="storefront-truck-panel__header"
+    @bodyClass="storefront-overlay-body"
+>
+    <:header>
+        <div class="storefront-truck-panel__identity" data-test-network-store-sheet-identity>
+            <Storefront::Network::StoreAvatar @store={{this.storeRecord}} @size="lg" />
+            <div class="min-w-0">
+                <div class="storefront-truck-panel__title-row">
+                    <span class="storefront-truck-panel__title">{{this.storeRecord.name}}</span>
+                    <Badge @status={{this.badge.status}} @text={{this.badge.label}} @disableHumanize={{true}} @size="xs" />
+                </div>
+                <div class="storefront-truck-panel__meta">{{this.subtitle}}</div>
+            </div>
+        </div>
+    </:header>
+    <:actions>
+        {{#if this.ownStore}}
+            <Button
+                @type="primary"
+                @size="xs"
+                @icon="arrow-up-right-from-square"
+                @text={{t "storefront.networks.store-details.manage"}}
+                @onClick={{this.manageStore}}
+                data-test-network-store-manage
+            />
+        {{/if}}
+    </:actions>
+    <:body>
+        <Storefront::Network::StoreDetails
+            @store={{this.storeRecord}}
+            @network={{@network}}
+            @onLoad={{this.setMember}}
+            @onOpenOrders={{@onOpenOrders}}
+            class="storefront-network-store-sheet"
+            data-test-network-store-sheet
+        />
+    </:body>
+</Layout::OverlaySheet>

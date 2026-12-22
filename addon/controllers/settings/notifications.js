@@ -9,6 +9,7 @@ import getNotificationSchemas from '../../utils/get-notification-schemas';
 export default class SettingsNotificationsController extends Controller {
     @service notifications;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service store;
     @service intl;
     @service crud;
@@ -36,7 +37,9 @@ export default class SettingsNotificationsController extends Controller {
         });
     }
 
-    @action editChannel(channel, options = {}) {
+    @action editChannel(channel, options) {
+        // A row passes null, so the click event is not read as the dialog's options.
+        options = options ?? {};
         const schemas = getNotificationSchemas();
         const schemaOptions = [
             { name: 'Apple Push Notification Service (APN)', value: 'apn' },
@@ -44,14 +47,14 @@ export default class SettingsNotificationsController extends Controller {
             { name: 'Sign in with Apple (account deletion)', value: 'apple_sign_in' },
         ];
 
-        this.modalsManager.show('modals/create-notification-channel', {
+        this.storefrontFormSheet.show('modals/create-notification-channel', {
             title: this.intl.t('storefront.settings.notification.edit-notification-channel'),
             acceptButtonText: this.intl.t('storefront.settings.notification.save-changes'),
             schema: channel.id ? channel.config : null,
             schemas,
             schemaOptions,
             selectSchema: (schema) => {
-                this.modalsManager.setOption('schema', schemas[schema]);
+                this.storefrontFormSheet.setOption('schema', schemas[schema]);
 
                 channel.setProperties({
                     name: schema === 'apple_sign_in' ? 'Sign in with Apple' : `${capitalize(schema)} Notification Channel`,

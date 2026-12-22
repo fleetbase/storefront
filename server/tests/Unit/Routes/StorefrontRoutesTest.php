@@ -109,3 +109,19 @@ test('storefront route file registers public consumable and internal API contrac
         ['POST', '{id}/rotate-key', 'networks:rotateKey'],
     )->and($router->routes)->not->toContain(['DELETE', '{id}', 'ReviewController@find'])->and(count($router->routes))->toBeGreaterThan(50);
 });
+
+test('without Pallet, Storefront registers none of its Pallet routes and plugs nothing into Pallet', function () {
+    // Storefront and Pallet each work without the other: this suite runs where Pallet is not installed
+    expect(class_exists(Fleetbase\Pallet\Support\Extensions::class))->toBeFalse()
+        ->and(Fleetbase\Storefront\Support\Pallet\Extension::installed())->toBeFalse();
+    Fleetbase\Storefront\Support\Pallet\Extension::register();
+
+    $router = new StorefrontRouteRecorder();
+    app()->instance('router', $router);
+    Route::clearResolvedInstance('router');
+
+    require dirname(__DIR__, 3) . '/src/routes.php';
+
+    $pallet = array_filter($router->routes, fn ($route) => is_string($route[2]) && str_contains($route[2], 'Pallet\\') || str_contains((string) $route[1], 'pallet') || str_contains((string) $route[1], 'inventory/'));
+    expect($pallet)->toBe([])->and($router->routes)->toContain(['GET', 'about', 'StoreController@about'])->and(count($router->routes))->toBeGreaterThan(50);
+});

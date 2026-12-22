@@ -22,10 +22,9 @@ export default class NetworksIndexNetworkStoreRoute extends Route {
         return this.store.findRecord('store', store_id);
     }
 
-    setupController(controller, model) {
+    setupController(controller) {
         super.setupController(...arguments);
-        // Another store opens on its orders, not on the tab the last one was left on.
-        controller.tab = 'orders';
-        controller.load.perform(model);
+        // The details load in `Storefront::Network::StoreDetails`; the header waits for this store's membership.
+        controller.member = null;
     }
 }

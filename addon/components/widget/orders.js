@@ -4,6 +4,7 @@ import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
 import { debug } from '@ember/debug';
 import { task } from 'ember-concurrency';
+import listenWhileAlive from '../../utils/listen-while-alive';
 
 export default class WidgetOrdersComponent extends Component {
     @service store;
@@ -27,12 +28,8 @@ export default class WidgetOrdersComponent extends Component {
         this.currency = get(this.storefront, 'activeStore.currency');
         // this.orders = this.getCachedOrders();
         this.loadOrders.perform();
-        this.storefront.on('order.broadcasted', () => {
-            this.loadOrders.perform();
-        });
-        this.storefront.on('storefront.changed', () => {
-            this.loadOrders.perform();
-        });
+        listenWhileAlive(this, this.storefront, 'order.broadcasted', () => this.loadOrders.perform());
+        listenWhileAlive(this, this.storefront, 'storefront.changed', () => this.loadOrders.perform());
     }
 
     /**

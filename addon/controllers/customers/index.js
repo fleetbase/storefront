@@ -289,6 +289,23 @@ export default class CustomersIndexController extends BaseController {
         return this.registeredTableActions('customer');
     }
 
+    /** The table or the card grid: the page's view switch (Layout::Resource::LayoutSwitch). */
+    get actionButtons() {
+        return [
+            {
+                id: 'layout',
+                layoutSwitch: true,
+                selected: this.viewMode,
+                icon: 'display',
+                helpText: this.intl.t('storefront.common.view'),
+                items: [
+                    { id: 'table', label: this.intl.t('storefront.customers.index.view-table'), viewLabel: 'Table', icon: 'list', onClick: () => this.setViewMode('table') },
+                    { id: 'cards', label: this.intl.t('storefront.customers.index.view-cards'), viewLabel: 'Cards', icon: 'th-large', onClick: () => this.setViewMode('cards') },
+                ],
+            },
+        ];
+    }
+
     @action handleSort(sortString) {
         this.sort = sortString;
         this.page = 1;

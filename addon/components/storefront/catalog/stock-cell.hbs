@@ -1,0 +1,7 @@
+{{! How many of the catalog's products are out of stock: in the warning tone when any are, muted at none. }}
+<Table::Cell::Base @column={{@column}}>
+    <span class="storefront-promo-cell storefront-promo-table__number {{if @row.outOfStockCount 'storefront-tone-warn' 'is-muted'}}" data-test-catalog-stock-cell>{{or
+            @row.outOfStockCount
+            0
+        }}</span>
+</Table::Cell::Base>

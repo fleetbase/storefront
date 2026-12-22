@@ -1,0 +1,86 @@
+<div class="pk-col pk-g14">
+    {{#if (or this.error this.loadError)}}<div class="pk-callout pk-crit"><@kit.Icon @name="warning" />{{or this.error this.loadError}}</div>{{/if}}
+    {{#if this.isLinked}}
+        <div class="pk-ptab-wide">
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "storefront.pallet.storefront-link"}}</b><span class="pk-sp"></span><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.sync}}><@kit.Icon @name="refresh" />{{if (eq this.busy "sync") (t "storefront.pallet.syncing") (t "storefront.pallet.sync-now")}}</button><button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.unlink}}>{{t "storefront.pallet.unlink"}}</button></div>
+                <div class="pk-pad pk-kv">
+                    <div><span>{{t "storefront.pallet.linked-to"}}</span><span class="pk-row pk-wrap pk-ptab-linked"><b class="pk-ell" title={{this.state.product.name}}>{{this.state.product.name}}</b><span class="pk-mono">{{this.state.product.sku}}</span><button type="button" class="pk-lk" {{on "click" this.openStorefront}}>{{t "storefront.pallet.open-in-storefront"}}</button></span></div>
+                    <div><span>{{t "storefront.pallet.store"}}</span><span>{{this.state.store.name}} · {{this.state.store.currency}}</span></div>
+                    <div><span>{{t "storefront.pallet.direction"}}</span><span class="pk-ell" title={{t "storefront.pallet.pallet-storefront-availability-storefront-orders-pallet"}}>{{t "storefront.pallet.pallet-storefront-availability-storefront-orders-pallet"}}</span></div>
+                    <div><span>{{t "storefront.pallet.last-sync"}}</span><span class="pk-row">{{if this.state.synced_at (this.f.ago this.state.synced_at) (t "storefront.pallet.never")}}{{#if this.state.in_sync}}<span class="pk-b pk-ok pk-dot">{{t "storefront.pallet.in-sync"}}</span>{{else}}<span class="pk-b pk-warn pk-dot">{{t "storefront.pallet.changes-to-push"}}</span>{{/if}}</span></div>
+                    <div><span>{{t "storefront.pallet.linked"}}</span><span>{{#if this.state.linked_at}}{{this.f.fullDate this.state.linked_at}}{{#if this.state.linked_by}} {{t "storefront.pallet.by-name" name=this.state.linked_by}}{{/if}}{{else}}{{t "storefront.pallet.not-recorded"}}{{/if}}</span></div>
+                </div>
+            </section>
+            <@kit.Extension @component={{this.rulesComponent}} @with={{hash rules=this.state.rules onToggle=this.toggleRule disabled=this.busy}} />
+        </div>
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "storefront.pallet.availability-per-catalog"}}</b><span class="pk-meta">{{t "storefront.pallet.what-shoppers-see"}}</span></div>
+            <table class="pk-t pk-tight">
+                <thead><tr><th>{{t "storefront.pallet.store"}}</th><th>{{t "storefront.pallet.catalog"}}</th><th class="pk-r">{{t "storefront.pallet.in-pallet"}}</th><th class="pk-r">{{t "storefront.pallet.shown"}}</th><th class="pk-fill">{{t "storefront.pallet.counts-from"}}</th><th>{{t "storefront.pallet.backorders"}}</th><th>{{t "storefront.pallet.status"}}</th></tr></thead>
+                <tbody>
+                    {{#each this.listings as |row|}}
+                        <tr><td class="pk-ptab-cut" title={{row.store}}>{{row.store}}</td><td class="pk-ptab-cut" title={{row.catalog}}>{{row.catalog}}</td><td class="pk-r">{{this.f.num this.product.available_stock}}</td><td class="pk-r">{{row.shown}}</td><td class="pk-fill" title={{this.countedNames}}>{{this.countedNames}}</td><td>{{t "storefront.pallet.off"}}</td><td><span class="pk-b {{row.status.tone}}">{{row.status.text}}</span></td></tr>
+                    {{/each}}
+                    {{#each this.otherStores.shown key="uuid" as |store|}}
+                        <tr class="pk-dim"><td class="pk-ptab-cut" title={{store.name}}>{{store.name}}</td><td>—</td><td class="pk-r">{{this.f.num this.product.available_stock}}</td><td class="pk-r">—</td><td class="pk-fill">—</td><td>—</td><td><span class="pk-b pk-neu">{{t "storefront.pallet.not-listed"}}</span></td></tr>
+                    {{/each}}
+                    {{#if this.otherStores.more}}<tr class="pk-dim"><td colspan="7">{{t "storefront.pallet.count-more-stores-do-not-list" count=this.otherStores.more}}</td></tr>{{/if}}
+                </tbody>
+            </table>
+        </section>
+        {{#if (and this.product.variant_count this.guesses)}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "storefront.pallet.variants-on-storefront"}}</b><span class="pk-meta">{{t "storefront.pallet.each-one-is-sold-as-one"}}</span><span class="pk-sp"></span>
+                    {{#if this.hasGuesses}}<button type="button" class="pk-btn pk-sm" {{on "click" this.useGuesses}}>{{t "storefront.pallet.use-the-matches-found"}}</button>{{/if}}
+                    {{#if this.map}}<button type="button" class="pk-btn pk-sm" {{on "click" this.resetMap}}>{{t "storefront.pallet.cancel"}}</button><button type="button" class="pk-btn pk-p pk-sm" disabled={{this.busy}} {{on "click" this.saveMap}}>{{if (eq this.busy "map") (t "storefront.pallet.saving") (t "storefront.pallet.save-mapping")}}</button>{{/if}}
+                </div>
+                <@kit.Extension @component={{this.mapComponent}} @with={{hash guesses=this.guesses map=this.mapping onMap=this.setMap disabled=this.busy}} />
+            </section>
+        {{/if}}
+        <div class="pk-ptab-wide">
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "storefront.pallet.sync-log"}}</b><span class="pk-sp"></span>{{#if this.hasMoreLog}}<button type="button" class="pk-btn pk-sm" {{on "click" this.toggleLog}}>{{if this.isWholeLog (t "storefront.pallet.latest") (t "storefront.pallet.all")}}</button>{{/if}}</div>
+                <table class="pk-t pk-tight">
+                    <thead><tr><th>{{t "storefront.pallet.when"}}</th><th>{{t "storefront.pallet.event"}}</th><th class="pk-fill">{{t "storefront.pallet.detail"}}</th><th>{{t "storefront.pallet.result"}}</th></tr></thead>
+                    <tbody>{{#each this.log as |row|}}<tr><td title={{this.f.when row.at}}>{{this.f.when row.at}}</td><td>{{row.name}}</td><td class="pk-fill" title={{row.message}}>{{row.message}}</td><td><span class="pk-b pk-ok">{{t "storefront.pallet.ok"}}</span></td></tr>{{else}}<tr><td colspan="4" class="pk-muted">{{t "storefront.pallet.nothing-has-been-sent-yet"}}</td></tr>{{/each}}</tbody>
+                </table>
+            </section>
+            <div class="pk-col pk-g14">
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "storefront.pallet.warehouses-counted"}}</b></div>
+                    <div class="pk-pad pk-col pk-ptab-kinds">
+                        {{#each this.state.warehouses key="uuid" as |row|}}<label class="pk-row"><input type="checkbox" class="pk-cb" checked={{row.is_counted}} disabled={{this.busy}} {{on "change" (fn this.toggleWarehouse row)}} /><span class="pk-grow pk-ell" title={{row.name}}>{{row.name}}</span><span class="pk-muted">{{this.f.num row.available}}</span></label>{{/each}}
+                    </div>
+                    <label class="pk-cardnote pk-row"><span class="pk-grow">{{t "storefront.pallet.keep-back-from-shoppers"}}</span><input type="number" min="0" class="pk-in pk-num-in pk-ptab-per" value={{this.state.rules.buffer}} placeholder="0" disabled={{this.busy}} {{on "change" this.setBuffer}} /></label>
+                </section>
+                <section class="pk-card">
+                    <div class="pk-ch"><b>{{t "storefront.pallet.storefront-holds"}}</b>{{#if this.state.holds.length}}<span class="pk-meta">{{this.state.holds.length}}</span>{{/if}}</div>
+                    {{#each this.state.holds key="id" as |hold|}}
+                        <div class="pk-keyrow"><span class="pk-grow pk-ptab-left">{{t "storefront.pallet.count-units-since-at" count=hold.quantity at=(this.f.when hold.at)}}</span><span class="pk-meta">{{#if hold.expires_at}}{{t "storefront.pallet.until-at" at=(this.f.time hold.expires_at)}}{{/if}}</span><button type="button" class="pk-lk" disabled={{this.busy}} {{on "click" (fn this.release hold)}}>{{t "storefront.pallet.release"}}</button></div>
+                    {{else}}
+                        <p class="pk-hint pk-pad">{{t "storefront.pallet.no-open-storefront-reservations-cart-holds"}}</p>
+                    {{/each}}
+                </section>
+            </div>
+        </div>
+    {{else if this.state}}
+        <section class="pk-card">
+            <div class="pk-ch"><b>{{t "storefront.pallet.storefront"}}</b><span class="pk-meta">{{if this.state.missing (t "storefront.pallet.the-linked-product-is-gone") (t "storefront.pallet.not-linked")}}</span><span class="pk-sp"></span>{{#if this.state.missing}}<button type="button" class="pk-btn pk-sm" disabled={{this.busy}} {{on "click" this.unlink}}>{{t "storefront.pallet.unlink"}}</button>{{/if}}{{#if this.state.installed}}<button type="button" class="pk-btn pk-p pk-sm" disabled={{or @doc.isArchived (not this.state.stores.length)}} {{on "click" this.link}}><@kit.Icon @name="link" />{{t "storefront.pallet.link-to-storefront"}}</button>{{/if}}</div>
+            <p class="pk-pad pk-para">
+                {{#if (not this.state.installed)}}{{t "storefront.pallet.storefront-is-not-installed-with-it"}}
+                {{else if this.state.missing}}{{t "storefront.pallet.the-storefront-product-this-was-linked"}}
+                {{else if (not this.state.stores.length)}}{{t "storefront.pallet.there-is-no-store-yet-create"}}
+                {{else}}{{t "storefront.pallet.link-this-product-to-sell-it"}}{{/if}}
+            </p>
+        </section>
+        {{#if this.log.length}}
+            <section class="pk-card">
+                <div class="pk-ch"><b>{{t "storefront.pallet.earlier"}}</b></div>
+                <table class="pk-t pk-tight"><thead><tr><th>{{t "storefront.pallet.when"}}</th><th>{{t "storefront.pallet.event"}}</th><th class="pk-fill">{{t "storefront.pallet.detail"}}</th></tr></thead><tbody>{{#each this.log as |row|}}<tr><td title={{this.f.when row.at}}>{{this.f.when row.at}}</td><td>{{row.name}}</td><td class="pk-fill" title={{row.message}}>{{row.message}}</td></tr>{{/each}}</tbody></table>
+            </section>
+        {{/if}}
+    {{else if (not this.loadError)}}
+        <section class="pk-card"><div class="pk-ch"><b>{{t "storefront.pallet.storefront"}}</b></div><p class="pk-pad pk-muted pk-para">{{t "storefront.pallet.reading"}}</p></section>
+    {{/if}}
+</div>

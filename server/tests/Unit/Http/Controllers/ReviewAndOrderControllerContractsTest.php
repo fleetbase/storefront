@@ -920,6 +920,8 @@ test('internal order actions return explicit errors for unknown orders', functio
         $table->increments('id');
         $table->string('uuid')->nullable();
         $table->string('public_id')->nullable();
+        // core-api 2.1 finds a record inside the session's organization
+        $table->string('company_uuid')->nullable();
         $table->timestamp('deleted_at')->nullable();
     });
     $controller = new InternalOrderController();

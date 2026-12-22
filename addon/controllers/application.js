@@ -1,6 +1,7 @@
 import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
+import { launchAppUrl, STOREFRONT_PAGES_REGISTRY, buildStorefrontPagePanels, buildSettingsPages, STOREFRONT_SETTINGS_PAGES, NETWORK_SETTINGS_PAGES } from '../extension';
 
 /**
  * A list the engine loaded, with the records created since added in front (newest first, as
@@ -14,24 +15,35 @@ export function withCreatedRecords(loaded, created = []) {
     return [...added, ...records].filter((record) => record && !record.isDeleted);
 }
 
-const CLOUD_API_HOST = 'api.fleetbase.io';
-const LAUNCH_TAGS = 'utm_campaign=launch&utm_source=console';
+export { launchAppUrl };
 
-/**
- * Where "Launch App" goes. Fleetbase Cloud accounts sign in to the publishing service with the
- * account they're already using; a self-hosted install has no account there yet, so it starts at
- * the page that explains the service.
- */
-export function launchAppUrl(apiHost) {
-    const isCloud =
-        String(apiHost ?? '')
-            .replace(/^https?:\/\//, '')
-            .replace(/\/.*$/, '') === CLOUD_API_HOST;
-    if (!isCloud) {
-        return `https://apphelm.fleetbase.io/storefront?${LAUNCH_TAGS}&utm_medium=sidebar_selfhosted`;
-    }
-    const next = encodeURIComponent(`/projects/new?app=storefront&resume=1&${LAUNCH_TAGS}&utm_medium=sidebar`);
-    return `https://apphelm.fleetbase.io/api/v1/auth/fleetbase/start?intent=signin&next=${next}&${LAUNCH_TAGS}&utm_medium=sidebar`;
+/** A Layout::Sidebar::Navigator item (a network's page) as a dock flyout page. */
+function toFlyoutPage(item) {
+    return {
+        id: item.id,
+        title: item.label,
+        icon: item.icon,
+        ...(item.permission ? { permission: item.permission } : {}),
+        ...(item.visible !== undefined ? { visible: item.visible } : {}),
+        ...(item.badge ? { count: item.badge } : {}),
+        // The route lets the flyout open the page in a tab or the split; a click still runs the item's own action.
+        ...(item.route ? { route: item.route, models: item.models } : {}),
+        activeWhen: item.activeWhen,
+        action: item.onClick,
+        _isPanelItem: true,
+    };
+}
+
+/** A settings page as a classic sidebar item. */
+function toNavigatorItem(page) {
+    return {
+        id: page.id,
+        label: page.title,
+        icon: page.icon,
+        route: page.route,
+        ...(page.models ? { models: page.models } : {}),
+        permission: page.permission,
+    };
 }
 
 export default class ApplicationController extends Controller {
@@ -42,6 +54,121 @@ export default class ApplicationController extends Controller {
     @service intl;
     @service abilities;
     @service store;
+    @service contextBar;
+    @service universe;
+    @service shell;
+
+    #removeScope = null;
+
+    constructor() {
+        super(...arguments);
+        // The active store (or network) is the crumb after "Storefront" on every page, and it switches them.
+        if (typeof this.contextBar?.registerScope === 'function') {
+            this.#removeScope = this.contextBar.registerScope('console.storefront', () => this.scopeCrumb);
+        }
+        this.registerFlyoutPages();
+    }
+
+    /**
+     * The dock flyout's pages, live: the store's sections (registered at boot in extension.js) while no network is
+     * open, with Orders counting the orders to confirm; the open network's pages while one is; and the networks the
+     * store belongs to. Panels read their items and visibility on each render, so they follow the context.
+     */
+    registerFlyoutPages() {
+        const registry = this.universe?.getService?.('registry');
+        if (!registry || typeof registry.register !== 'function') {
+            return;
+        }
+        const t = (key) => this.intl.t(key);
+        const controller = this;
+        const panels = [
+            ...buildStorefrontPagePanels(t, {
+                apiHost: this.fetch.host,
+                visible: () => !controller.isNetworkContext,
+                counts: { orders: () => controller.ordersToConfirm || null },
+            }),
+            {
+                slug: 'storefront-network',
+                open: true,
+                _isMenuPanel: true,
+                title: null,
+                visible: () => controller.isNetworkContext,
+                get items() {
+                    // The network's settings pages are a section of their own below.
+                    return controller.isNetworkContext ? controller.networkNavigationItems.filter((item) => !item.children).map(toFlyoutPage) : [];
+                },
+            },
+            {
+                slug: 'storefront-network-settings',
+                open: true,
+                _isMenuPanel: true,
+                visible: () => controller.isNetworkContext,
+                get title() {
+                    return controller.intl.t('storefront.sidebar.settings');
+                },
+                get items() {
+                    return controller.isNetworkContext ? controller.networkSettingsPages : [];
+                },
+            },
+            {
+                slug: 'storefront-member-of',
+                open: true,
+                _isMenuPanel: true,
+                visible: () => controller.memberOfItems.length > 0,
+                get title() {
+                    return controller.intl.t('storefront.sidebar.member-of');
+                },
+                get items() {
+                    return controller.memberOfItems.map((item) => ({
+                        id: `storefront:member-of:${item.id}`,
+                        title: item.name,
+                        icon: item.icon,
+                        action: () => controller.selectMemberNetwork(item),
+                        _isPanelItem: true,
+                    }));
+                },
+            },
+        ];
+        for (const panel of panels) {
+            registry.register(STOREFRONT_PAGES_REGISTRY, 'menu-panel', panel.slug, panel);
+        }
+    }
+
+    willDestroy() {
+        super.willDestroy(...arguments);
+        this.#removeScope?.();
+    }
+
+    /** Every page but the dashboard is a window on the canvas, and a page showing its map on the backdrop (the trucks' map view). */
+    get claimsWindow() {
+        return this.hostRouter.currentRouteName !== 'console.storefront.home' && !this.storefront.showsBackdropMap;
+    }
+
+    /** `{ label, menu }` naming the store or network the pages show, with the others to switch to. */
+    get scopeCrumb() {
+        const active = this.storefront.activeContext;
+        if (!active?.name) {
+            return null;
+        }
+        const networkContext = Boolean(this.storefront.activeNetwork);
+        const stores = Array.from(this.switcherStores ?? []).map((store) => ({
+            label: store.name,
+            checked: !networkContext && store.id === active.id,
+            action: () => this.switchActiveStore(store),
+        }));
+        const networks = Array.from(this.switcherNetworks ?? []).map((network) => ({
+            label: network.name,
+            checked: networkContext && network.id === active.id,
+            action: () => this.switchActiveNetwork(network),
+        }));
+        const t = (key) => this.intl.t(`storefront.component.store-selector.${key}`);
+        const create = [
+            { label: t('new-store'), action: () => this.createNewStorefront() },
+            { label: t('new-network'), action: () => this.createNewNetwork() },
+        ];
+        const menu = [...stores, ...(networks.length ? [{ separator: true }, ...networks] : []), { separator: true }, ...create];
+        return { label: active.name, menu };
+    }
     /**
      * Native getters so the sidebar re-renders when the service's tracked ids change;
      * a computed alias onto a native getter never invalidates.
@@ -84,6 +211,8 @@ export default class ApplicationController extends Controller {
                 id: `network:${publicId}:${key}`,
                 ...item,
                 // These routes share one dynamic segment, so route-name matching alone cannot tell networks apart.
+                route,
+                models: [publicId],
                 activeWhen: () => [route, ...alsoActiveOn.map((name) => `console.storefront.networks.index.network.${name}`)].some((name) => this.hostRouter.isActive(name, publicId)),
                 onClick: () => this.hostRouter.transitionTo(route, publicId),
             };
@@ -152,8 +281,26 @@ export default class ApplicationController extends Controller {
                 icon: 'cog',
                 permission: 'storefront update network',
                 keywords: ['settings', 'general', 'gateways', 'notifications'],
+                children: this.networkSettingsPages.map(toNavigatorItem),
             }),
         ];
+    }
+
+    /** The open network's settings pages (the settings rail and the flyout's Settings section). */
+    get networkSettingsPages() {
+        const publicId = this.activeNetwork?.public_id;
+
+        return buildSettingsPages((key) => this.intl.t(key), NETWORK_SETTINGS_PAGES, {
+            idPrefix: `network:${publicId}:settings`,
+            routePrefix: 'console.storefront.networks.index.network.',
+            models: [publicId],
+            permission: 'storefront update network',
+        });
+    }
+
+    /** The store's settings pages, for the classic sidebar (the canvas registers them in extension.js). */
+    get storeSettingsPages() {
+        return buildSettingsPages((key) => this.intl.t(key), STOREFRONT_SETTINGS_PAGES);
     }
 
     get storeNavigationItems() {
@@ -239,6 +386,7 @@ export default class ApplicationController extends Controller {
                 visible: this.can('storefront see settings'),
                 disabled: !hasActiveStore,
                 keywords: ['settings', 'general', 'locations', 'gateways', 'payments', 'notifications', 'api', 'hours', 'checkout'],
+                children: this.storeSettingsPages.map(toNavigatorItem),
             },
             {
                 label: this.intl.t('storefront.sidebar.launch-app'),

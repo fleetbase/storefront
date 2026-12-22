@@ -1,64 +1,79 @@
-<Storefront::PageHeader @title={{t "storefront.promotions.hub.title"}} @subtitle={{t "storefront.promotions.hub.subtitle"}} @icon="tags" data-test-promotions-header>
-    <Button
-        @type="primary"
-        @size="sm"
-        @icon={{if this.isLoading "spinner" "paper-plane"}}
-        @iconPrefix={{if this.isLoading "fas fa-spin" "fas"}}
-        @text={{t "storefront.promotions.push-notifications.send-button"}}
-        @isLoading={{this.isLoading}}
-        @disabled={{this.isLoading}}
-        @onClick={{this.sendPushNotification}}
-        @permission="storefront create push-notification"
-    />
-</Storefront::PageHeader>
+{{! A one-off push to the store's customers: the hub's header and tabs, then the message as a settings card in the window. }}
+<Storefront::PageHeader
+    @title={{t "storefront.promotions.hub.title"}}
+    @subtitle={{t "storefront.promotions.hub.subtitle"}}
+    @icon="tags"
+    @wrapperClass="storefront-page-header--bar"
+    data-test-promotions-header
+/>
 
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
+<Layout::Section::Body class="overflow-y-scroll-i h-full storefront-promotions-page">
     <Storefront::Promotions::HubTabs />
-    <div class="storefront-page storefront-push-page">
-        <form class="storefront-push-page__form" {{on "submit" this.sendPushNotification}} data-test-push-notification-form>
-            <Storefront::SectionCard @id="push-notification" @title={{t "storefront.promotions.push-notifications.header"}} @subtitle={{t "storefront.promotions.push-notifications.description"}} @pad={{true}}>
-                <div class="space-y-4">
-                    <InputGroup
-                        @name={{t "storefront.promotions.push-notifications.title-label"}}
+    <form class="storefront-push-page" {{on "submit" this.sendPushNotification}} data-test-push-notification-form>
+        <Settings::Page>
+            <Settings::Section @title={{t "storefront.promotions.push-notifications.header"}} @tip={{t "storefront.promotions.push-notifications.description"}}>
+                <Settings::Row @label={{t "storefront.promotions.push-notifications.title-label"}} @sub={{t "storefront.promotions.push-notifications.title-help-text"}}>
+                    <Input
                         @value={{this.title}}
-                        @placeholder={{t "storefront.promotions.push-notifications.title-placeholder"}}
-                        @helpText={{t "storefront.promotions.push-notifications.title-help-text"}}
+                        placeholder={{t "storefront.promotions.push-notifications.title-placeholder"}}
+                        class="form-input"
+                        aria-label={{t "storefront.promotions.push-notifications.title-label"}}
+                        data-test-push-title
                     />
-
-                    <InputGroup @name={{t "storefront.promotions.push-notifications.body-label"}} @helpText={{t "storefront.promotions.push-notifications.body-help-text"}}>
-                        <Textarea @value={{this.body}} placeholder={{t "storefront.promotions.push-notifications.body-placeholder"}} rows="4" class="form-input w-full" />
-                    </InputGroup>
-
-                    <div class="mb-4">
-                        <Toggle
-                            @isToggled={{this.selectAllCustomers}}
-                            @onToggle={{fn (mut this.selectAllCustomers)}}
-                            @wrapperClass="justify-start"
-                            @label={{t "storefront.promotions.push-notifications.select-all-customers"}}
-                            @helpText={{t "storefront.promotions.push-notifications.select-all-customers-help-text"}}
-                        />
-                    </div>
-
-                    {{#unless this.selectAllCustomers}}
-                        <InputGroup @name={{t "storefront.promotions.push-notifications.customers-label"}}>
-                            <ModelSelectMultiple
-                                @modelName="contact"
-                                @selectedItemComponent={{component "select-option/contact" compact=true}}
-                                @query={{hash type="customer"}}
-                                @selectedModel={{this.selectedCustomers}}
-                                @placeholder={{t "storefront.promotions.push-notifications.customers-placeholder"}}
-                                @infiniteScroll={{true}}
-                                @renderInPlace={{true}}
-                                @onChange={{fn (mut this.selectedCustomers)}}
-                                @triggerClass="form-select form-input w-full"
-                                as |model|
-                            >
-                                <SelectOption::Contact @option={{model}} />
-                            </ModelSelectMultiple>
-                        </InputGroup>
-                    {{/unless}}
-                </div>
-            </Storefront::SectionCard>
-        </form>
-    </div>
+                </Settings::Row>
+                <Settings::Row @label={{t "storefront.promotions.push-notifications.body-label"}} @sub={{t "storefront.promotions.push-notifications.body-help-text"}} @stacked={{true}}>
+                    <Textarea
+                        @value={{this.body}}
+                        rows="4"
+                        placeholder={{t "storefront.promotions.push-notifications.body-placeholder"}}
+                        class="form-input"
+                        aria-label={{t "storefront.promotions.push-notifications.body-label"}}
+                        data-test-push-body
+                    />
+                </Settings::Row>
+                <Settings::Row
+                    @label={{t "storefront.promotions.push-notifications.select-all-customers"}}
+                    @sub={{t "storefront.promotions.push-notifications.select-all-customers-help-text"}}
+                >
+                    <Toggle
+                        @isToggled={{this.selectAllCustomers}}
+                        @onToggle={{fn (mut this.selectAllCustomers)}}
+                        aria-label={{t "storefront.promotions.push-notifications.select-all-customers"}}
+                        data-test-push-all
+                    />
+                </Settings::Row>
+                {{#unless this.selectAllCustomers}}
+                    <Settings::Row @label={{t "storefront.promotions.push-notifications.customers-label"}} @stacked={{true}}>
+                        <ModelSelectMultiple
+                            @modelName="contact"
+                            @selectedItemComponent={{component "select-option/contact" compact=true}}
+                            @query={{hash type="customer"}}
+                            @selectedModel={{this.selectedCustomers}}
+                            @placeholder={{t "storefront.promotions.push-notifications.customers-placeholder"}}
+                            @infiniteScroll={{true}}
+                            @renderInPlace={{true}}
+                            @onChange={{fn (mut this.selectedCustomers)}}
+                            @triggerClass="form-select form-input w-full"
+                            as |model|
+                        >
+                            <SelectOption::Contact @option={{model}} />
+                        </ModelSelectMultiple>
+                    </Settings::Row>
+                {{/unless}}
+            </Settings::Section>
+            <div class="storefront-push-page__actions">
+                <Button
+                    @type="primary"
+                    @size="sm"
+                    @icon="paper-plane"
+                    @text={{t "storefront.promotions.push-notifications.send-button"}}
+                    @isLoading={{this.isLoading}}
+                    @disabled={{this.isLoading}}
+                    @onClick={{this.sendPushNotification}}
+                    @permission="storefront create push-notification"
+                    data-test-push-send
+                />
+            </div>
+        </Settings::Page>
+    </form>
 </Layout::Section::Body>

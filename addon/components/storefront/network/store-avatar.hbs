@@ -1,0 +1,8 @@
+{{! A store's logo, else its initials on a colour picked from its name. }}
+<span class="storefront-store-avatar is-{{or @size 'md'}}" style={{this.style}} aria-hidden="true" ...attributes>
+    {{#if this.logoUrl}}
+        <img src={{this.logoUrl}} alt="" />
+    {{else}}
+        {{this.initials}}
+    {{/if}}
+</span>

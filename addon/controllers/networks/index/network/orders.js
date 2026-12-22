@@ -345,6 +345,31 @@ export default class NetworksIndexNetworkOrdersController extends BaseController
         return this.registeredTableActions('network-order');
     }
 
+    /** Grouped by checkout or one row per order (the page's view switch), and a new order. */
+    get actionButtons() {
+        return [
+            {
+                id: 'view',
+                layoutSwitch: true,
+                selected: this.isGrouped ? 'grouped' : 'flat',
+                icon: 'layer-group',
+                helpText: this.intl.t('storefront.common.view'),
+                items: [
+                    { id: 'grouped', label: this.intl.t('storefront.networks.orders.group-by-checkout'), viewLabel: 'Grouped', icon: 'layer-group', onClick: () => this.setView('grouped') },
+                    { id: 'flat', label: this.intl.t('storefront.networks.orders.flat'), viewLabel: 'Flat', icon: 'list', onClick: () => this.setView('flat') },
+                ],
+            },
+            {
+                id: 'new-order',
+                type: 'primary',
+                icon: 'plus',
+                text: this.intl.t('storefront.orders.create.title'),
+                permission: 'storefront create order',
+                onClick: this.createOrder,
+            },
+        ];
+    }
+
     @action createOrder() {
         return this.hostRouter.transitionTo('console.storefront.networks.index.network.orders.new', this.network.public_id);
     }

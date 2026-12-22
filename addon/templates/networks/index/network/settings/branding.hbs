@@ -1,0 +1,31 @@
+{{! The network's logo, backdrop and map marker. }}
+<Settings::Page @title={{t "storefront.settings.sections.branding"}} data-test-network-settings-branding>
+    <Settings::Section @title={{t "storefront.settings.sections.brand"}}>
+        <Settings::Row
+            @label={{t "storefront.networks.index.network.index.general-network-settings-form.logo-backdrop-panel.logo-label"}}
+            @sub={{t "storefront.networks.index.network.index.general-network-settings-form.logo-backdrop-panel.logo-help-text"}}
+        >
+            <Storefront::SettingsMedia
+                @src={{@model.logo_url}}
+                @alt={{concat @model.name " logo"}}
+                @label={{t "storefront.networks.index.network.index.general-network-settings-form.logo-backdrop-panel.upload-logo-button-text"}}
+                @onFileAdded={{fn this.uploadFile "storefront_logo"}}
+            />
+        </Settings::Row>
+        <Settings::Row
+            @label={{t "storefront.networks.index.network.index.general-network-settings-form.logo-backdrop-panel.backdrop-label"}}
+            @sub={{t "storefront.networks.index.network.index.general-network-settings-form.logo-backdrop-panel.backdrop-help-text"}}
+        >
+            <Storefront::SettingsMedia
+                @src={{@model.backdrop_url}}
+                @alt={{concat @model.name " backdrop"}}
+                @wide={{true}}
+                @label={{t "storefront.networks.index.network.index.general-network-settings-form.logo-backdrop-panel.upload-backdrop-button-text"}}
+                @onFileAdded={{fn this.uploadFile "storefront_backdrop"}}
+            />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.index.map-marker"}} @sub={{t "storefront.settings.index.map-marker-network-help-text"}}>
+            <Select @options={{this.mapMarkers}} @optionValue="value" @optionLabel="name" @value={{this.mapMarker.value}} @onSelect={{this.setMapMarker}} />
+        </Settings::Row>
+    </Settings::Section>
+</Settings::Page>

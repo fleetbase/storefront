@@ -1,0 +1,18 @@
+{{! A logo or backdrop in a settings row: the image, and the button that uploads a new one. }}
+<div class="storefront-settings-media" ...attributes>
+    <Image
+        src={{@src}}
+        @fallbackSrc={{config "defaultValues.placeholderImage"}}
+        alt={{@alt}}
+        class="storefront-settings-media__preview {{if @wide 'storefront-settings-media__preview--wide'}}"
+    />
+    <FileUpload @name={{@label}} @accept="image/*" @onFileAdded={{@onFileAdded}} as |queue|>
+        <a tabindex={{0}} class="btn btn-xs btn-default">
+            {{#if queue.files.length}}
+                <Spinner class="mr-1" /><span>{{t "storefront.common.uploading"}}</span>
+            {{else}}
+                <FaIcon @icon="image" class="mr-1" /><span>{{@label}}</span>
+            {{/if}}
+        </a>
+    </FileUpload>
+</div>

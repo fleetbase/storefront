@@ -1,7 +1,7 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { action } from '@ember/object';
+import { action, set } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { all } from 'rsvp';
 
@@ -128,6 +128,12 @@ export default class StorefrontProductAddonsPanelComponent extends Component {
     }
 
     @action changed() {
+        this.touch();
+    }
+
+    /** A `MoneyInput` amount, in minor units. */
+    @action setAmount(addon, field, amount) {
+        set(addon, field, amount);
         this.touch();
     }
 

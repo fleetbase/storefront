@@ -1,30 +1,49 @@
-<Storefront::PageHeader @title={{t "storefront.promotions.hub.title"}} @subtitle={{t "storefront.promotions.hub.subtitle"}} @icon="tags" @searchQuery={{this.query}} @searchPlaceholder={{t "storefront.promotions.campaigns.search-placeholder"}} @onSearch={{this.search}} data-test-promotions-header>
-    <Button @type="primary" @size="sm" @icon="plus" @text={{t "storefront.promotions.campaigns.new-campaign"}} @onClick={{this.createCampaign}} @permission="storefront create campaign" />
+<Storefront::PageHeader
+    @title={{t "storefront.promotions.hub.title"}}
+    @subtitle={{t "storefront.promotions.hub.subtitle"}}
+    @icon="tags"
+    @wrapperClass="storefront-page-header--bar"
+    data-test-promotions-header
+>
     <Layout::Resource::ActionButtons @buttons={{this.registeredActionButtons}} />
 </Storefront::PageHeader>
 
-<Layout::Section::Body class="overflow-y-scroll-i h-full">
+<Layout::Section::Body class="overflow-y-scroll-i h-full storefront-promotions-page">
     <Storefront::Promotions::HubTabs />
-    {{#if @model.length}}
-        <div class="storefront-table-card" data-test-promotions-table-card>
-            <Table @wrapperClass="storefront-table-card__table" @rows={{@model}} @columns={{this.registeredColumns}} @selectable={{false}} @tfoot={{false}} />
-            <div class="storefront-table-card__footer">
-                <span class="storefront-table-card__note"></span>
-                <Pagination @meta={{@model.meta}} @currentPage={{this.page}} @onPageChange={{fn (mut this.page)}} />
-            </div>
-        </div>
-    {{else}}
-        <div class="flex flex-col items-center justify-center px-4 py-12 text-center">
-            <div class="flex items-center justify-center w-12 h-12 mb-4 rounded-full bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                <FaIcon @icon="bullhorn" @size="lg" />
-            </div>
-            {{#if (or this.query this.status (gt this.page 1))}}
-                <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{t "storefront.promotions.common.no-results"}}</h3>
-                <p class="max-w-md mt-2 mb-4 text-sm text-gray-500 dark:text-gray-400">{{t "storefront.promotions.common.no-results-help"}}</p>
+
+    <Storefront::Promotions::Toolbar
+        @tabs={{this.tabs}}
+        @onSelectTab={{this.selectStatusTab}}
+        @query={{this.query}}
+        @onSearch={{this.search}}
+        @searchPlaceholder={{t "storefront.promotions.campaigns.search-placeholder"}}
+    >
+        <Button
+            @type="primary"
+            @size="sm"
+            @icon="plus"
+            @text={{t "storefront.promotions.campaigns.new-campaign"}}
+            @onClick={{this.createCampaign}}
+            @permission="storefront create campaign"
+            data-test-campaigns-new
+        />
+    </Storefront::Promotions::Toolbar>
+
+    <div class="storefront-promo-table" data-test-promotions-table-card>
+        {{#if @model.length}}
+            <Table @wrapperClass="storefront-promo-table__table" @rows={{@model}} @columns={{this.registeredColumns}} @selectable={{false}} @tfoot={{false}} />
+        {{else if this.hasFilters}}
+            <div class="storefront-promo-empty is-first" data-test-campaigns-filter-empty>
+                <span class="storefront-promo-empty__icon"><FaIcon @icon="bullhorn" /></span>
+                <h3 class="storefront-promo-empty__title">{{t "storefront.promotions.common.no-results"}}</h3>
+                <p class="storefront-promo-empty__help">{{t "storefront.promotions.common.no-results-help"}}</p>
                 <Button @size="sm" @icon="arrow-left" @text={{t "storefront.promotions.common.reset-filters"}} @onClick={{this.resetFilters}} />
-            {{else}}
-                <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{t "storefront.promotions.campaigns.empty-title"}}</h3>
-                <p class="max-w-md mt-2 mb-4 text-sm text-gray-500 dark:text-gray-400">{{t "storefront.promotions.campaigns.empty-help"}}</p>
+            </div>
+        {{else}}
+            <div class="storefront-promo-empty is-first" data-test-campaigns-empty>
+                <span class="storefront-promo-empty__icon"><FaIcon @icon="bullhorn" /></span>
+                <h3 class="storefront-promo-empty__title">{{t "storefront.promotions.campaigns.empty-title"}}</h3>
+                <p class="storefront-promo-empty__help">{{t "storefront.promotions.campaigns.empty-help"}}</p>
                 <Button
                     @type="primary"
                     @size="sm"
@@ -33,9 +52,12 @@
                     @onClick={{this.createCampaign}}
                     @permission="storefront create campaign"
                 />
-            {{/if}}
-        </div>
-    {{/if}}
+            </div>
+        {{/if}}
+    </div>
+    <div class="storefront-promo-footer">
+        <Pagination @meta={{@model.meta}} @currentPage={{this.page}} @onPageChange={{fn (mut this.page)}} />
+    </div>
 </Layout::Section::Body>
 
 {{#if this.panelCampaign}}

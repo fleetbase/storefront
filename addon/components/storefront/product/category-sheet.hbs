@@ -1,0 +1,198 @@
+{{! E6: C's category editor in the product sheet's place: the products on the left, the details beside them. }}
+<Layout::OverlaySheet
+    @title={{this.title}}
+    @width="min(1040px, calc(100vw - 15rem))"
+    @resizable={{true}}
+    @minWidth={{720}}
+    @maxWidth={{1280}}
+    @onClose={{this.close}}
+    @headerClass="storefront-category-sheet__header"
+    @bodyClass="storefront-overlay-body storefront-category-sheet"
+    data-test-category-sheet
+>
+    <:header>
+        <div class="storefront-category-sheet__identity">
+            <Image src={{@category.icon_url}} @fallbackSrc={{config "defaultValues.categoryImage"}} alt="" class="storefront-category-sheet__icon" />
+            <span class="storefront-category-sheet__heading">
+                <span class="storefront-panel-heading__title" data-test-category-sheet-title>{{this.title}}</span>
+                <span class="storefront-panel-heading__meta">{{this.meta}}</span>
+            </span>
+        </div>
+    </:header>
+    <:actions>
+        {{#unless @isNew}}
+            {{#if (can "storefront create product")}}
+                <button type="button" class="storefront-products-card__button storefront-products-card__button--sm" {{on "click" this.newProductHere}} data-test-category-sheet-new-product>
+                    <FaIcon @icon="plus" @size="xs" aria-hidden="true" />{{t "storefront.products.canvas.new-product-here"}}
+                </button>
+            {{/if}}
+            <Layout::ChromeMenu
+                @ariaLabel={{t "storefront.common.more"}}
+                @align="right"
+                @detached={{true}}
+                @items={{this.moreItems}}
+                @triggerClass="storefront-products-sidebar__menu-trigger is-visible"
+                data-test-category-sheet-more
+            >
+                <:trigger><FaIcon @icon="ellipsis-h" @size="sm" aria-hidden="true" /></:trigger>
+            </Layout::ChromeMenu>
+        {{/unless}}
+    </:actions>
+    <:body>
+        <div class="storefront-category-sheet__layout">
+            <section class="storefront-category-sheet__main" aria-label={{t "storefront.products.canvas.products-in-category"}}>
+                <div class="storefront-category-sheet__section-head">
+                    <h3 class="storefront-category-sheet__section-title">{{t "storefront.products.canvas.products-in-category"}}</h3>
+                    <span class="storefront-category-sheet__hint">{{if
+                            this.canReorder
+                            (t "storefront.products.canvas.app-order-drag-hint")
+                            (t "storefront.products.canvas.app-order-hint")
+                        }}{{#if this.saveProductOrder.isRunning}}<Spinner class="ml-1" />{{/if}}</span>
+                </div>
+                {{#if this.loadProducts.isRunning}}
+                    <div class="storefront-category-sheet__list" aria-busy="true">
+                        {{#each (array 1 2 3 4) as |row|}}
+                            <div class="storefront-category-sheet__row is-skeleton" data-row={{row}}>
+                                <span class="storefront-products-skeleton is-thumb"></span>
+                                <span class="storefront-products-skeleton is-line"></span>
+                            </div>
+                        {{/each}}
+                    </div>
+                {{else if this.productRows.length}}
+                    <div class="storefront-category-sheet__list" data-test-category-sheet-products>
+                        {{#each this.productRows key="id" as |row|}}
+                            <div
+                                class="storefront-category-sheet__row {{if row.isDragging 'is-dragging'}} {{if row.isDropTarget 'is-drop-target'}}"
+                                draggable={{if (and this.canReorder row.isOwn) "true" "false"}}
+                                {{on "dragstart" (fn this.startDrag row)}}
+                                {{on "dragover" (fn this.dragOver row)}}
+                                {{on "drop" (fn this.drop row)}}
+                                {{on "dragend" this.endDrag}}
+                                data-test-category-sheet-product={{row.product.id}}
+                            >
+                                {{#if this.canReorder}}
+                                    {{#if row.isOwn}}
+                                        <button
+                                            type="button"
+                                            class="storefront-category-sheet__grip"
+                                            aria-label={{t "storefront.products.canvas.reorder-product" name=row.product.name}}
+                                            title={{t "storefront.products.canvas.reorder-hint"}}
+                                            {{on "keydown" (fn this.moveByKey row)}}
+                                            data-test-category-sheet-grip
+                                        ><FaIcon @icon="grip-vertical" @size="xs" aria-hidden="true" /></button>
+                                    {{else}}
+                                        <span class="storefront-category-sheet__grip is-placeholder" title={{t "storefront.products.canvas.in-subcategory"}} aria-hidden="true"></span>
+                                    {{/if}}
+                                {{/if}}
+                                <Image src={{row.product.primary_image_url}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt="" class="storefront-category-sheet__thumb" />
+                                <span class="storefront-category-sheet__name">
+                                    <strong>{{n-a row.product.name (t "storefront.products.card.untitled")}}</strong>
+                                    {{#if row.sub}}<span>{{row.sub}}</span>{{/if}}
+                                </span>
+                                {{#if row.product.is_recommended}}
+                                    <span class="storefront-products-chip is-info">{{t "storefront.products.groups.recommended"}}</span>
+                                {{/if}}
+                                <span class="storefront-category-sheet__price">{{format-currency row.price row.product.currency}}</span>
+                                <span class="storefront-products-chip {{if row.isDraft 'is-muted' 'is-success'}}"><span class="storefront-products-chip__dot"></span>{{if
+                                        row.isDraft
+                                        (t "storefront.products.statuses.draft")
+                                        (t "storefront.products.statuses.published")
+                                    }}</span>
+                            </div>
+                        {{/each}}
+                    </div>
+                {{else}}
+                    <div class="storefront-category-sheet__empty">
+                        {{#if @isNew}}
+                            {{t "storefront.products.canvas.category-new-empty"}}
+                        {{else}}
+                            {{t "storefront.products.canvas.category-empty" name=@category.name}}
+                        {{/if}}
+                    </div>
+                {{/if}}
+            </section>
+
+            <aside class="storefront-category-sheet__details" aria-label={{t "storefront.products.canvas.category-details"}}>
+                <h3 class="storefront-category-sheet__section-title">{{t "storefront.products.canvas.category-details"}}</h3>
+                <label class="storefront-category-sheet__field">
+                    <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.name"}} <span class="text-red-500">*</span></span>
+                    <input type="text" class="form-input w-full" value={{@category.name}} placeholder={{t "storefront.common.name"}} disabled={{not this.canEdit}} {{on "input" this.setName}} data-test-category-sheet-name />
+                </label>
+                <label class="storefront-category-sheet__field">
+                    <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.parent"}}</span>
+                    <select class="form-select w-full" disabled={{not this.canEdit}} {{on "change" this.setParent}} data-test-category-sheet-parent>
+                        {{#each this.parentOptions as |choice|}}
+                            <option value={{choice.value}} selected={{eq choice.value (or @category.parent_uuid "")}}>{{choice.label}}</option>
+                        {{/each}}
+                    </select>
+                </label>
+                <label class="storefront-category-sheet__field">
+                    <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.description"}}</span>
+                    <textarea class="form-input w-full" rows="3" value={{@category.description}} placeholder={{t "storefront.common.description"}} disabled={{not this.canEdit}} {{on "input" this.setDescription}}></textarea>
+                </label>
+                <div class="storefront-category-sheet__field">
+                    <span class="storefront-create-order__label">{{t "storefront.component.modals.create-product-category.icon"}}</span>
+                    <div class="storefront-category-sheet__icon-row">
+                        <Image src={{@category.icon_url}} @fallbackSrc={{config "defaultValues.categoryImage"}} alt="" class="storefront-category-sheet__icon is-large" />
+                        {{#if this.canEdit}}
+                            <FileUpload @name="category-icon" @accept="image/*" @onFileAdded={{this.uploadIcon}}>
+                                <a tabindex={{0}} class="storefront-products-card__button storefront-products-card__button--sm">
+                                    {{#if this.iconUploading}}<Spinner />{{t "storefront.common.uploading"}}{{else}}{{t "storefront.products.canvas.replace-icon"}}{{/if}}
+                                </a>
+                            </FileUpload>
+                            {{#if @category.icon_file_uuid}}
+                                <button type="button" class="storefront-category-sheet__text-button" {{on "click" this.removeIcon}}>{{t "common.remove"}}</button>
+                            {{/if}}
+                        {{/if}}
+                    </div>
+                </div>
+                {{#unless @isNew}}
+                    <div class="storefront-category-sheet__danger">
+                        <button
+                            type="button"
+                            class="storefront-category-sheet__danger-button"
+                            disabled={{cannot "storefront delete product-category"}}
+                            {{on "click" (fn @onDelete @category)}}
+                            data-test-category-sheet-delete
+                        >
+                            {{t "storefront.products.canvas.delete-category"}}
+                        </button>
+                        <span>{{t "storefront.products.canvas.delete-category-help"}}</span>
+                    </div>
+                {{/unless}}
+            </aside>
+        </div>
+    </:body>
+    <:footer>
+        <div class="storefront-save-bar storefront-save-bar--sheet {{if this.isDirty 'is-dirty'}}" data-test-category-sheet-save-bar>
+            <div class="storefront-save-bar__status">
+                {{#if this.isDirty}}
+                    <FaIcon @icon="circle" @size="xs" class="storefront-save-bar__dot is-dirty" />
+                    {{if @isNew (t "storefront.products.canvas.category-not-saved") (t "storefront.products.canvas.unsaved-changes")}}
+                {{else if @isNew}}
+                    <FaIcon @icon="circle" @size="xs" class="storefront-save-bar__dot" />
+                    {{t "storefront.products.canvas.category-not-saved"}}
+                {{else}}
+                    <FaIcon @icon="check" @size="xs" class="storefront-save-bar__dot is-saved" />
+                    {{t "storefront.settings.save-bar.saved"}}
+                {{/if}}
+            </div>
+            <div class="storefront-save-bar__actions">
+                {{#if @isNew}}
+                    <Button @text={{t "common.cancel"}} @onClick={{this.close}} />
+                {{else}}
+                    <Button @text={{t "storefront.settings.save-bar.discard"}} @disabled={{not this.isDirty}} @onClick={{this.discard}} />
+                {{/if}}
+                <Button
+                    @type="primary"
+                    @icon={{if @isNew "check" "save"}}
+                    @text={{if @isNew (t "storefront.products.canvas.create-category") (t "storefront.products.form.save")}}
+                    @isLoading={{this.save.isRunning}}
+                    @disabled={{or (not this.canEdit) (and (not @isNew) (not this.isDirty))}}
+                    @onClick={{perform this.save}}
+                    data-test-category-sheet-save
+                />
+            </div>
+        </div>
+    </:footer>
+</Layout::OverlaySheet>

@@ -3,9 +3,9 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
 import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
+import listenWhileAlive from '../../utils/listen-while-alive';
 
 export default class WidgetStorefrontKpiTileComponent extends Component {
-    @service fetch;
     @service intl;
     @service storefront;
     @service storefrontDashboard;
@@ -16,15 +16,9 @@ export default class WidgetStorefrontKpiTileComponent extends Component {
     constructor() {
         super(...arguments);
         this.load.perform();
-        this.storefront.on('order.broadcasted', () => {
-            this.load.perform();
-        });
-        this.storefront.on('storefront.changed', () => {
-            this.load.perform();
-        });
-        this.storefrontDashboard.on('periodChanged', () => {
-            this.load.perform();
-        });
+        listenWhileAlive(this, this.storefront, 'order.broadcasted', () => this.load.perform());
+        listenWhileAlive(this, this.storefront, 'storefront.changed', () => this.load.perform());
+        listenWhileAlive(this, this.storefrontDashboard, 'periodChanged', () => this.load.perform());
     }
 
     get storeId() {
@@ -110,7 +104,7 @@ export default class WidgetStorefrontKpiTileComponent extends Component {
 
     @task *load() {
         try {
-            this.data = yield this.fetch.get('analytics/overview', this.storefrontDashboard.withStore(this.storeId), { namespace: 'storefront/int/v1' });
+            this.data = yield this.storefrontDashboard.loadOverview(this.storeId);
             this.error = null;
         } catch (error) {
             this.error = error?.message ?? this.intl.t('storefront.dashboard.kpi.load-error');

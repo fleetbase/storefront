@@ -17,22 +17,20 @@ export default class PromotionsSegmentsController extends BaseController {
     @tracked query;
     @tracked page = 1;
 
+    get hasFilters() {
+        return Boolean(this.query || this.page > 1);
+    }
+
     get columns() {
         return [
             {
                 id: 'name',
                 label: this.intl.t('storefront.promotions.common.name'),
                 valuePath: 'name',
-                width: '30%',
-                cellComponent: 'table/cell/anchor',
+                metaPath: 'description',
+                width: '50%',
+                cellComponent: 'storefront/promotion/title-cell',
                 action: this.editSegment,
-                resizable: true,
-            },
-            {
-                id: 'description',
-                label: this.intl.t('storefront.promotions.common.description'),
-                valuePath: 'description',
-                width: '40%',
                 resizable: true,
             },
             {
@@ -40,6 +38,17 @@ export default class PromotionsSegmentsController extends BaseController {
                 label: this.intl.t('storefront.promotions.segments.rules'),
                 valuePath: 'ruleCount',
                 width: '15%',
+                cellComponent: 'storefront/promotion/count-cell',
+                cellClassNames: 'storefront-promo-table__number',
+                resizable: true,
+            },
+            {
+                id: 'updated',
+                label: this.intl.t('storefront.promotions.common.updated'),
+                valuePath: 'updatedAt',
+                width: '20%',
+                cellComponent: 'storefront/promotion/text-cell',
+                muted: true,
                 resizable: true,
             },
             {
@@ -49,17 +58,19 @@ export default class PromotionsSegmentsController extends BaseController {
                 ddButtonText: false,
                 ddButtonIcon: 'ellipsis-h',
                 ddButtonIconPrefix: 'fas',
+                ddMenuLabel: this.intl.t('storefront.promotions.list.actions'),
                 cellClassNames: 'overflow-visible',
                 wrapperClass: 'flex items-center justify-end mx-2',
                 sticky: 'right',
                 width: 60,
                 actions: [
                     { id: 'edit-segment', label: this.intl.t('storefront.promotions.common.edit'), fn: this.editSegment, permission: 'storefront update customer-segment' },
+                    { separator: true },
                     {
                         id: 'delete-segment',
                         label: this.intl.t('storefront.promotions.common.delete'),
                         fn: this.deleteSegment,
-                        class: 'text-red-700 hover:text-red-800',
+                        class: 'storefront-menu-item--danger',
                         permission: 'storefront delete customer-segment',
                     },
                 ],

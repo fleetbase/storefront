@@ -1,0 +1,13 @@
+{{! A record's name, opening it (`@column.action`), and a muted line under it (`@column.metaPath`): the hub tables' Name column. }}
+<Table::Cell::Base @column={{@column}}>
+    <span class="storefront-promo-name">
+        {{#if @column.action}}
+            <a href="javascript:;" class="storefront-promo-name__title" {{on "click" this.open}} data-test-promotion-title-cell>{{n-a (get @row @column.valuePath)}}</a>
+        {{else}}
+            <span class="storefront-promo-name__title" data-test-promotion-title-cell>{{n-a (get @row @column.valuePath)}}</span>
+        {{/if}}
+        {{#if this.meta}}
+            <span class="storefront-promo-name__meta">{{this.meta}}</span>
+        {{/if}}
+    </span>
+</Table::Cell::Base>

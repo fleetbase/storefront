@@ -1,13 +1,13 @@
 import Component from '@glimmer/component';
 import { get } from '@ember/object';
-import { resolveResourceImage, getPlaceholderImage } from '@fleetbase/fleetops-data/utils/placeholder-images';
 import { catalogServingNow } from './panel';
+import truckPresence from '../../../utils/truck-presence';
 
 /**
- * A truck (the `food-truck` resource) on the shared card anatomy: the vehicle
- * pill as its identity, the vehicle photo as media, and what matters to a
- * store in the footer: whether it is active (taking orders), where it serves,
- * and which catalogs it carries. Whether its vehicle reports online has no say.
+ * A truck (the `food-truck` resource) on the shared card anatomy: a map tile of
+ * where its vehicle last reported, the vehicle and its driver, and what matters
+ * to a store: what it sells now (its presence), where it serves and today's
+ * orders. `@compact` (a network's board) leaves out the tile and the buttons.
  */
 export default class StorefrontTruckCardComponent extends Component {
     /** Opens the truck from its title, when the page gives a way to. */
@@ -31,14 +31,6 @@ export default class StorefrontTruckCardComponent extends Component {
         return this.status === 'active';
     }
 
-    get photoUrl() {
-        return resolveResourceImage(this.vehicle ? get(this.vehicle, 'photo_url') : null, 'vehicle');
-    }
-
-    get placeholder() {
-        return getPlaceholderImage('vehicle');
-    }
-
     /** The driver Fleet-Ops assigned to the vehicle, when it has one. */
     get driverName() {
         const vehicle = this.vehicle;
@@ -53,6 +45,24 @@ export default class StorefrontTruckCardComponent extends Component {
     /** Orders fulfilled from this truck today, as the API counts them. */
     get ordersToday() {
         return Number(get(this.truck, 'today.orders') ?? 0);
+    }
+
+    /** The vehicle's name, else its plate, else the truck's id. */
+    get name() {
+        return get(this.truck, 'vehicle.display_name') ?? get(this.truck, 'vehicle.plate_number') ?? get(this.truck, 'public_id');
+    }
+
+    get isOnline() {
+        return Boolean(get(this.truck, 'vehicle.online'));
+    }
+
+    /** Revenue from this truck's orders today, in the store's currency. */
+    get revenueToday() {
+        return Number(get(this.truck, 'today.revenue') ?? 0);
+    }
+
+    get currency() {
+        return get(this.truck, 'today.currency') ?? get(this.truck, 'store_summary.currency') ?? 'USD';
     }
 
     get serviceAreaName() {
@@ -80,20 +90,6 @@ export default class StorefrontTruckCardComponent extends Component {
 
     /** What the store needs to know at a glance: serving which catalog, active with nothing to sell, or inactive. */
     get presence() {
-        if (!this.isActive) {
-            return { status: 'inactive', labelKey: 'storefront.trucks.card.inactive' };
-        }
-
-        if (this.catalogs.length === 0) {
-            return { status: 'warning', labelKey: 'storefront.trucks.card.no-catalog' };
-        }
-
-        const serving = this.servingCatalogs;
-
-        if (serving.length === 0) {
-            return { status: 'warning', labelKey: 'storefront.trucks.card.no-catalog-in-hours' };
-        }
-
-        return { status: 'online', labelKey: 'storefront.trucks.card.serving', catalog: get(serving[0], 'name') };
+        return truckPresence(this.truck);
     }
 }

@@ -1,0 +1,6 @@
+{{! A status (the value at `@column.valuePath`) as the hub's pill with a dot. }}
+<Table::Cell::Base @column={{@column}}>
+    {{#if (get @row @column.valuePath)}}
+        <Storefront::Promotion::StatusChip @status={{get @row @column.valuePath}} />
+    {{/if}}
+</Table::Cell::Base>
