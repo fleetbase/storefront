@@ -15,8 +15,11 @@
         </testsuite>
     </testsuites>
     <source>
+        <!-- What runs only beside Pallet; the rest of server/src is measured by Storefront's own suite (phpunit.xml.dist) -->
         <include>
-            <directory suffix=".php">./server/src</directory>
+            <directory suffix=".php">./server/src/Support/Pallet</directory>
+            <directory suffix=".php">./server/src/Http/Controllers/Pallet</directory>
+            <file>./server/src/routes.php</file>
         </include>
     </source>
 </phpunit>

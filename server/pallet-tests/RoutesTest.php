@@ -96,3 +96,21 @@ test('beside Pallet, Storefront registers its product links, order sync and stor
         ->and($stock)->toHaveCount(14)
         ->and($stock->firstWhere('action', 'InventoryController@reserveBatch'))->toMatchArray(['method' => 'POST', 'uri' => 'pallet/int/v1/storefront/inventory/reserve-batch', 'namespace' => 'Fleetbase\Storefront\Http\Controllers\Pallet', 'middleware' => ['fleetbase.protected', Fleetbase\Pallet\Http\Middleware\RequirePermission::class]]);
 });
+
+/** Storefront as it is where Pallet is not installed: register() asks installed() late, so this one says no. */
+class PalletLaneWithoutPallet extends Extension
+{
+    public static function installed(): bool
+    {
+        return false;
+    }
+}
+
+test('where Pallet is not installed, Storefront plugs nothing into it', function () {
+    Fleetbase\Pallet\Support\Extensions::forget();
+    PalletLaneWithoutPallet::register();
+    expect(Fleetbase\Pallet\Support\Extensions::all(Fleetbase\Pallet\Support\Extensions::PRODUCT_META))->toBe([]);
+
+    Extension::register();
+    expect(Fleetbase\Pallet\Support\Extensions::all(Fleetbase\Pallet\Support\Extensions::PRODUCT_META))->toBe(['storefront' => Extension::META]);
+});

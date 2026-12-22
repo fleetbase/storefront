@@ -12,5 +12,10 @@
         <include>
             <directory suffix=".php">./server/src</directory>
         </include>
+        <!-- What Storefront adds to Pallet runs only beside Pallet: the Pallet lane measures it (phpunit.pallet.xml.dist) -->
+        <exclude>
+            <directory suffix=".php">./server/src/Support/Pallet</directory>
+            <directory suffix=".php">./server/src/Http/Controllers/Pallet</directory>
+        </exclude>
     </source>
 </phpunit>
