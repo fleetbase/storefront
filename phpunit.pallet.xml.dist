@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Storefront beside Pallet: the tests of server/src/Support/Pallet, its controllers and routes, on a Testbench
+    application. Run only where Pallet is installed next to Storefront (see .github/workflows/server.yml, which
+    installs it for tests alone into pallet_vendor); phpunit.xml.dist (server/tests) is Storefront without Pallet.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="./pallet_vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="./pallet_vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="pallet">
+            <directory suffix="Test.php">./server/pallet-tests</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory suffix=".php">./server/src</directory>
+        </include>
+    </source>
+</phpunit>

@@ -16,14 +16,18 @@ use Fleetbase\Pallet\Support\Picking;
 use Fleetbase\Pallet\Support\Selling;
 use Fleetbase\Pallet\Support\Warehouses;
 use Fleetbase\Pallet\Support\Waves;
+use Fleetbase\Storefront\Http\Controllers\Pallet\OrderSyncController;
 use Fleetbase\Storefront\Models\PalletOrderSync;
 use Fleetbase\Storefront\Models\PalletSyncConflict;
 use Fleetbase\Storefront\Models\PalletSyncLog;
 use Fleetbase\Storefront\Support\Pallet\Conflicts;
 use Fleetbase\Storefront\Support\Pallet\Extension;
 use Fleetbase\Storefront\Support\Pallet\OrderSync;
+use Fleetbase\Storefront\Support\Pallet\OrderView;
+use Fleetbase\Storefront\Support\Pallet\Rights;
 use Fleetbase\Storefront\Support\Pallet\StatusBack;
 use Fleetbase\Storefront\Support\Pallet\StoreMaps;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -31,24 +35,20 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /*
- * Orders of a store in Pallet. These run where Pallet is installed beside this package, on Pallet's test case; in
- * Storefront's own suite they are skipped. No gateway is called and nobody is told anything: both are faked.
+ * Orders of a store in Pallet, in the lane where Pallet is installed beside Storefront (server/pallet-tests/Pest.php).
+ * No gateway is called and nobody is told anything: both are faked.
  */
 
-/** Stands in for Stripe: keeps what would have been refunded. */
-class PalletSyncStripe
+/** Stands in for Stripe's API: keeps what would have been refunded, and calls nobody. */
+class PalletSyncStripe implements Stripe\HttpClient\ClientInterface
 {
     public static array $refunds = [];
 
-    public static function setApiKey($key): void
+    public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
     {
-    }
+        str_ends_with($absUrl, '/refunds') && static::$refunds[] = (int) $params['amount'];
 
-    public static function create(array $data): object
-    {
-        static::$refunds[] = $data['amount'];
-
-        return (object) ['id' => 're_fake'];
+        return [json_encode(['id' => 're_fake', 'object' => 'refund', 'status' => 'succeeded', 'amount' => (int) ($params['amount'] ?? 0)]), 200, []];
     }
 }
 
@@ -99,12 +99,8 @@ function palletSyncTables(): void
 }
 
 beforeEach(function () {
-    if (!class_exists(SalesOrder::class) || !function_exists('peopleTables')) {
-        $this->markTestSkipped('Pallet is not installed.');
-    }
     config(['storefront.connection.db' => 'mysql', 'queue.default' => 'sync', 'cache.default' => 'array']);
-    class_exists(Stripe\Refund::class) || class_alias(PalletSyncStripe::class, 'Stripe\Refund');
-    class_exists(Stripe\Stripe::class) || class_alias(PalletSyncStripe::class, 'Stripe\Stripe');
+    Stripe\ApiRequestor::setHttpClient(new PalletSyncStripe());
     PalletSyncStripe::$refunds = [];
     Mail::fake();
     Notification::fake();
@@ -187,7 +183,10 @@ beforeEach(function () {
 });
 
 // what the sync swallows is reported, and only the test that breaks it may do so
-afterEach(fn () => expect(array_map(fn ($e) => $e->getMessage(), $this->reported ?? []))->toBe([]));
+afterEach(function () {
+    Stripe\ApiRequestor::setHttpClient(new Stripe\HttpClient\CurlClient());
+    expect(array_map(fn ($e) => $e->getMessage(), $this->reported ?? []))->toBe([]);
+});
 
 test('an order of a mapped store becomes one sales order, however often it is told', function () {
     $product = ($this->product)(10);
@@ -561,4 +560,179 @@ test('the store keeps its fields, and resolving asks for the permission of what 
     allow('view sales-order', $user);
     session(['user' => $user]);
     expect(fn () => Conflicts::resolve(PalletSyncConflict::where('order_uuid', $order->uuid)->sole(), ['how' => 'backorder']))->toThrow(RuntimeException::class, 'permission');
+});
+
+/** What a controller answered: its status and its body. */
+function palletSyncAnswer($response): array
+{
+    return [$response->getStatusCode(), json_decode($response->getContent(), true)];
+}
+
+test('the sync screens: stores, choices, the log and its filters, conflicts and trying an order again', function () {
+    $controller = new OrderSyncController();
+    $product    = ($this->product)(1);
+    $network    = ($this->row)('networks', ['name' => 'Test network']);
+    ($this->row)('network_stores', ['network_uuid' => $network->uuid, 'store_uuid' => $this->store->uuid]);
+    $other = ($this->row)('stores', ['name' => 'Second store', 'currency' => 'SGD']);
+
+    // nobody mapped anything yet: every store is listed, unmapped
+    [$status, $body] = palletSyncAnswer($controller->stores());
+    expect($status)->toBe(200)->and(array_column(array_column($body['stores'], 'store'), 'name'))->toBe(['Second store', 'Test store'])->and($body['conflicts'])->toBe(0)->and($body['refusal'])->toBeNull();
+    [, $choices] = palletSyncAnswer($controller->choices());
+    expect(collect($choices['stores'])->firstWhere('uuid', $this->store->uuid))->toMatchArray(['linked' => 1, 'networks' => [$network->uuid]])
+        ->and(array_column($choices['networks'], 'uuid'))->toBe([$network->uuid])->and(array_column($choices['warehouses'], 'name'))->toBe(['Cold Store', 'Store DC'])->and($choices['defaults'])->toBe(StoreMaps::RULES);
+
+    // what a map is refused for
+    $map     = fn (array $data) => palletSyncAnswer($controller->map(Request::create('/', 'POST', $data)));
+    $refused = fn (array $data) => $map($data)[1]['errors'][0];
+    expect($refused([]))->toBe('Choose a store or a network.')
+        ->and($refused(['store_uuid' => (string) Str::uuid()]))->toBe('That store could not be found.')
+        ->and($refused(['network_uuid' => (string) Str::uuid()]))->toBe('That network could not be found.')
+        ->and($refused(['store_uuid' => $other->uuid]))->toBe('Choose the warehouse its orders ship from.')
+        ->and($refused(['store_uuid' => $other->uuid, 'warehouse_uuid' => $this->warehouse->uuid, 'rules' => ['hold_minutes' => 0]]))->toBe('A checkout holds stock between 1 minute and 24 hours.')
+        ->and($refused(['store_uuid' => $other->uuid, 'warehouse_uuid' => $this->warehouse->uuid, 'rules' => ['create_on' => 'shipped']]))->toBe('Choose when the sales order is created.')
+        ->and(StoreMaps::for(null, null))->toBeNull();
+
+    [$status, $made] = $map(['store_uuid' => $this->store->uuid, 'warehouse_uuid' => $this->warehouse->uuid, 'rules' => ['hold_minutes' => '45', 'reserve' => 'true']]);
+    expect($status)->toBe(200)->and($refused(['store_uuid' => $this->store->uuid, 'warehouse_uuid' => $this->warehouse->uuid]))->toBe('That is already mapped. Change its rules instead.');
+    [, $whole]          = $map(['network_uuid' => $network->uuid, 'warehouse_uuid' => $this->other->uuid]);
+    [$status, $changed] = palletSyncAnswer($controller->change(Request::create('/', 'PUT', ['warehouse_uuid' => $this->other->uuid, 'is_active' => 'false']), $whole['uuid']));
+    expect($status)->toBe(200)->and($changed['uuid'])->toBe($whole['uuid'])->and(StoreMaps::rules(StoreMaps::find($made['uuid']))['hold_minutes'])->toBe(45);
+
+    // orders come, one short of stock
+    $order = ($this->order)([[$product, 3]]);
+    OrderSync::order($order->uuid);
+    $fine = ($this->order)([[($this->product)(10), 1]]);
+    OrderSync::order($fine->uuid);
+    [, $body] = palletSyncAnswer($controller->stores());
+    $row      = collect($body['stores'])->firstWhere('uuid', $made['uuid']);
+    expect($body['conflicts'])->toBe(1)->and($row['conflicts'])->toBe(1)->and($row['network'])->toBeNull()->and($row['last']['id'])->toBe($fine->public_id)
+        ->and(collect($body['stores'])->firstWhere('uuid', $whole['uuid'])['network']['name'])->toBe('Test network')
+        ->and(collect($body['log'])->firstWhere('result', 'conflict')['is_open'])->toBeTrue();
+
+    $log = fn (array $query = []) => palletSyncAnswer($controller->log(Request::create('/', 'GET', $query)))[1];
+    $all = $log(['store' => $made['uuid']]);
+    expect($all['has_more'])->toBeFalse()->and(count($all['log']))->toBeGreaterThan(1)
+        ->and(array_unique(array_column($log(['result' => 'problems'])['log'], 'result')))->toBe(['conflict'])
+        ->and(array_unique(array_column($log(['result' => $event = collect($all['log'])->firstWhere('result', 'created')['event']])['log'], 'event')))->toBe([$event])
+        ->and(array_unique(array_column(array_column($log(['query' => Str::after($fine->public_id, '_')])['log'], 'order'), 'id')))->toBe([$fine->public_id])
+        ->and($log(['before' => $all['log'][count($all['log']) - 1]['id']])['log'])->toBe([])
+        ->and(collect($all['log'])->firstWhere('sales_order', '!=', null)['sales_order']['number'])->not->toBeNull();
+    foreach (range(1, 51) as $n) {
+        PalletSyncLog::create(['company_uuid' => $this->company, 'order_id' => "many_{$n}", 'event' => 'noted', 'result' => 'sent']);
+    }
+    expect($log()['has_more'])->toBeTrue()->and($log())->log->toHaveCount(50);
+
+    // conflicts, one of them, and resolving it
+    $conflict        = PalletSyncConflict::where('order_uuid', $order->uuid)->sole();
+    [$status, $rows] = palletSyncAnswer($controller->conflicts(Request::create('/', 'GET')));
+    expect($status)->toBe(200)->and(palletSyncAnswer($controller->conflict($conflict->uuid))[1]['lines'][0]['short'])->toBe(2);
+    [$status, $done] = palletSyncAnswer($controller->resolve(Request::create('/', 'POST', ['how' => 'backorder']), $conflict->uuid));
+    expect($status)->toBe(200)->and($done)->toBe(['uuid' => $conflict->uuid, 'status' => 'resolved', 'resolution' => 'backorder'])
+        ->and(palletSyncAnswer($controller->resolve(Request::create('/', 'POST', ['how' => 'backorder']), $conflict->uuid))[0])->toBe(409);
+
+    // an order that failed is tried again; one that is not there is not found
+    PalletOrderSync::where('order_uuid', $fine->uuid)->update(['state' => 'failed']);
+    expect(palletSyncAnswer($controller->sync($fine->uuid)))->toBe([200, ['state' => 'synced']])
+        ->and(fn () => $controller->sync((string) Str::uuid()))->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+    // taking a map away, and a map that is gone
+    expect(palletSyncAnswer($controller->unmap($whole['uuid'])))->toBe([200, ['uuid' => $whole['uuid']]])
+        ->and(palletSyncAnswer($controller->unmap($whole['uuid'])))->toBe([422, ['errors' => ['This store is not mapped any more.']]]);
+});
+
+test('the sync screens are closed where the sync is not set up', function () {
+    config(['storefront.connection.db' => 'not-a-connection']);
+    StoreMaps::flush();
+    expect(palletSyncAnswer((new OrderSyncController())->stores()))->toBe([422, ['errors' => ['Storefront’s order sync is not set up here.']]]);
+    config(['storefront.connection.db' => 'mysql']);
+    StoreMaps::flush();
+});
+
+test('the store screens ask for Storefront permissions once Storefront has any, and administrators always may', function () {
+    $controller = new OrderSyncController();
+    $person     = function (string $type = 'user') {
+        $user = (string) Str::uuid();
+        DB::table('users')->insert(['uuid' => $user, 'company_uuid' => $this->company, 'name' => 'Clerk', 'type' => $type]);
+        DB::table('company_users')->insert(['uuid' => (string) Str::uuid(), 'company_uuid' => $this->company, 'user_uuid' => $user]);
+
+        return $user;
+    };
+    $clerk = $person();
+    session(['user' => $clerk]);
+    // no Storefront permission exists yet: nobody is refused
+    expect(palletSyncAnswer($controller->choices())[0])->toBe(200);
+
+    allow('storefront update store', $person());
+    expect(palletSyncAnswer($controller->choices()))->toBe([403, ['errors' => ['You do not have permission to view stores in Storefront. An administrator can give it to you in IAM.']]])
+        ->and(Rights::refusalOf('storefront view store'))->toContain('permission')
+        ->and(fn () => Rights::require('storefront view store'))->toThrow(RuntimeException::class, 'permission');
+
+    allow('storefront view store', $clerk);
+    expect(palletSyncAnswer($controller->choices())[0])->toBe(200)->and(Rights::refusalOf('storefront view store', 'storefront update store'))->toContain('update stores')->and(Rights::refusalOf())->toBeNull();
+
+    session(['user' => $person('admin')]);
+    expect(Rights::refusal('storefront update store'))->toBeNull();
+    Rights::require('storefront update store');
+    session(['user' => null]);
+});
+
+test('a sales order from a store shows its order, payment, holds, sync and history in Pallet', function () {
+    $product = ($this->product)(1);
+    ($this->map)();
+    $order = ($this->order)([[$product, 3]], ['is_pickup' => true]);
+    OrderSync::order($order->uuid);
+    $so       = ($this->so)($order);
+    $conflict = PalletSyncConflict::where('order_uuid', $order->uuid)->sole();
+
+    $document = OrderView::document($so);
+    expect(OrderView::row($so))->toBe(['id' => $order->public_id])
+        ->and($document['order'])->toMatchArray(['uuid' => $order->uuid, 'id' => $order->public_id, 'status' => 'created'])
+        ->and($document)->toMatchArray(['store' => 'Test store', 'is_pickup' => true, 'state' => 'conflict', 'is_started' => false])
+        ->and($document['holds'])->toBe(['checkout' => 0, 'order' => 1])
+        ->and($document['conflicts'])->toBe([['uuid' => $conflict->uuid, 'kind' => 'oversold', 'is_canceled' => false]])
+        ->and(array_column($document['fields'], 'field'))->toBe(['lines', 'ship_to', 'status', 'tracking', 'payment'])
+        ->and($document['fields'][3]['state'])->toBe('on_ship')
+        ->and(Extensions::keyed(Extensions::SALES_DOCUMENT, $so)['storefront']['order']['uuid'])->toBe($order->uuid)
+        ->and(Extensions::keyed(Extensions::SALES_ROWS, $so)['storefront'])->toBe(['id' => $order->public_id]);
+
+    // every kind of entry reads as a sentence
+    $entries = [
+        ['created', 'created', []], ['noted', 'conflict', ['kind' => 'oversold']], ['noted', 'conflict', ['kind' => 'edited']], ['noted', 'conflict', ['kind' => 'unlinked']], ['noted', 'conflict', ['kind' => 'other']],
+        ['noted', 'applied', []], ['noted', 'canceled', []], ['shipped', 'sent', []], ['delivered', 'sent', []], ['undone', 'sent', []], ['other', 'sent', []],
+        ['resolved', 'second', []], ['resolved', 'backorder', []], ['resolved', 'cancel', []], ['resolved', 'keep', []], ['resolved', 'ask', []], ['resolved', 'other', []], ['noted', 'failed', ['why' => 'Broken']],
+    ];
+    PalletSyncLog::where('sales_order_uuid', $so->uuid)->delete();
+    foreach ($entries as [$event, $result, $data]) {
+        PalletSyncLog::create(['company_uuid' => $this->company, 'order_uuid' => $order->uuid, 'order_id' => $order->public_id, 'sales_order_uuid' => $so->uuid, 'event' => $event, 'result' => $result, 'data' => $data]);
+    }
+    $timeline = OrderView::timeline($so);
+    expect(array_column($timeline, 'action'))->toBe([
+        'Came from Storefront', 'Short of stock for Storefront', 'Changed on Storefront after picking started', 'Storefront added a product that is not linked', 'Differs from Storefront',
+        'Storefront change applied', 'Canceled on Storefront', 'Storefront told it shipped', 'Storefront told it was delivered', 'Storefront told the shipment was undone', 'Storefront told',
+        'Conflict resolved: ships from another warehouse', 'Conflict resolved: backordered', 'Conflict resolved: canceled and refunded on Storefront', 'Conflict resolved: Storefront changed back', 'Customer asked on Storefront', 'Conflict resolved', 'Storefront sync failed',
+    ])->and($timeline[17]['why'])->toBe('Broken')->and($timeline[0]['meta'])->toBe(['order' => $order->public_id]);
+
+    // the list filtered by its conflicts, and without
+    $fine = ($this->order)([[($this->product)(5), 1]]);
+    OrderSync::order($fine->uuid);
+    expect(OrderView::filter(SalesOrder::query(), 'conflict')->pluck('uuid')->all())->toBe([$so->uuid])
+        ->and(OrderView::filter(SalesOrder::query(), 'synced')->pluck('uuid')->all())->toBe([($this->so)($fine)->uuid]);
+
+    // a sales order made in Pallet has nothing of a store
+    $own = new SalesOrder(['channel' => 'manual', 'meta' => ['storefront' => ['order_id' => 'x']]]);
+    expect(OrderView::row($own))->toBeNull()->and(OrderView::document($own))->toBeNull()->and(OrderView::timeline($own))->toBe([]);
+
+    // nor does any where the sync is not set up
+    config(['storefront.connection.db' => 'not-a-connection']);
+    StoreMaps::flush();
+    expect(OrderView::timeline($so))->toBe([])->and(OrderView::filter($query = SalesOrder::query(), 'conflict'))->toBe($query);
+    config(['storefront.connection.db' => 'mysql']);
+    StoreMaps::flush();
+});
+
+test('a linked product tells its story on its Activity tab', function () {
+    $product = Product::create(['company_uuid' => $this->company, 'name' => 'Logged', 'sku' => 'L-' . Str::random(5), 'meta' => ['storefront' => ['log' => [['event' => 'linked', 'message' => 'Linked to Logged', 'at' => now()->toIso8601String()]]]]]);
+
+    expect(Extensions::collect(Extensions::PRODUCT_TIMELINE, $product)->all())->toBe([['kind' => 'storefront', 'group' => 'storefront', 'id' => 'storefront-0', 'event' => 'linked', 'message' => 'Linked to Logged', 'by' => null, 'at' => $product->meta['storefront']['log'][0]['at']]]);
 });
