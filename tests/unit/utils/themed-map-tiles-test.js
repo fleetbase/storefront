@@ -64,8 +64,9 @@ module('Unit | Utility | themed-map-tiles (company tiles)', function (hooks) {
         assert.true(layer._source.url.includes('openstreetmap'), 'keyless until they arrive');
 
         await arrive();
-        assert.true(layer._source.url.includes('stadiamaps.com'), 'Stadia Maps');
-        assert.true(layer._source.url.includes('api_key=k1'), 'with the company key');
+        const url = new URL(layer._source.url);
+        assert.strictEqual(url.hostname, 'tiles.stadiamaps.com', 'Stadia Maps');
+        assert.strictEqual(url.searchParams.get('api_key'), 'k1', 'with the company key');
 
         document.body.dataset.theme = 'dark';
         await nextMutation();
