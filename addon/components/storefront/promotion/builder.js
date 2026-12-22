@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
 
 const STEPS = ['what', 'when', 'targets', 'schedule', 'review'];
 
@@ -96,7 +97,7 @@ export default class StorefrontPromotionBuilderComponent extends Component {
                 return this.intl.t('storefront.promotions.builder.summary.percentage', { value: promotion.value ?? 0 });
             case 'fixed_amount':
                 return this.intl.t('storefront.promotions.builder.summary.fixed', {
-                    amount: this.intl.formatNumber((promotion.value ?? 0) / 100, { style: 'currency', currency: this.currency }),
+                    amount: formatCurrency(promotion.value ?? 0, this.currency),
                 });
             case 'free_delivery':
                 return this.intl.t('storefront.promotions.types.free_delivery');
@@ -133,7 +134,7 @@ export default class StorefrontPromotionBuilderComponent extends Component {
                 if (promotion?.min_subtotal)
                     parts.push(
                         this.intl.t('storefront.promotions.card.cart-total-above', {
-                            amount: this.intl.formatNumber(promotion.min_subtotal / 100, { style: 'currency', currency: this.currency }),
+                            amount: formatCurrency(promotion.min_subtotal, this.currency),
                         })
                     );
                 return parts.join(' · ');
