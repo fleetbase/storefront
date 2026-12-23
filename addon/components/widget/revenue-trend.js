@@ -5,6 +5,7 @@ import { task } from 'ember-concurrency';
 import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
 import getCurrency from '@fleetbase/ember-ui/utils/get-currency';
 import formatMoney from '@fleetbase/ember-accounting/utils/format-money';
+import listenWhileAlive from '../../utils/listen-while-alive';
 
 export default class WidgetRevenueTrendComponent extends Component {
     static widgetId = 'storefront-revenue-trend-widget';
@@ -19,15 +20,9 @@ export default class WidgetRevenueTrendComponent extends Component {
     constructor() {
         super(...arguments);
         this.load.perform();
-        this.storefront.on('order.broadcasted', () => {
-            this.load.perform();
-        });
-        this.storefront.on('storefront.changed', () => {
-            this.load.perform();
-        });
-        this.storefrontDashboard.on('periodChanged', () => {
-            this.load.perform();
-        });
+        listenWhileAlive(this, this.storefront, 'order.broadcasted', () => this.load.perform());
+        listenWhileAlive(this, this.storefront, 'storefront.changed', () => this.load.perform());
+        listenWhileAlive(this, this.storefrontDashboard, 'periodChanged', () => this.load.perform());
     }
 
     get storeId() {

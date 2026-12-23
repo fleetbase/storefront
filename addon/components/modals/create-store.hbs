@@ -1,17 +1,20 @@
-<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
-    <div class="modal-body-container">
-        <InputGroup @name={{t "storefront.component.modals.create-store.name"}} @value={{@options.store.name}} @helpText={{t "storefront.component.modals.create-store.name-text"}} />
-        <InputGroup
-            @name={{t "storefront.component.modals.create-store.description"}}
-            @value={{@options.store.description}}
-            @helpText={{t "storefront.component.modals.create-store.description-text"}}
-        />
-        <InputGroup
-            @name={{t "storefront.component.modals.create-store.currency"}}
-            @value={{@options.store.currency}}
-            @helpText={{t "storefront.component.modals.create-store.currency-text"}}
-        >
-            <CurrencySelect @currency={{@options.store.currency}} @onCurrencyChange={{fn (mut @options.store.currency)}} @triggerClass="w-full form-select" />
-        </InputGroup>
-    </div>
-</Modal::Default>
+{{! A sheet over the page from `storefrontFormSheet.show` (@inSheet), the modal elsewhere. }}
+{{#let (if @inSheet (component "storefront/sheet-form") (component "modal/default" modalIsOpened=@modalIsOpened options=@options confirm=@onConfirm decline=@onDecline)) as |Frame|}}
+    <Frame>
+        <div class="modal-body-container">
+            <InputGroup @name={{t "storefront.component.modals.create-store.name"}} @value={{@options.store.name}} @helpText={{t "storefront.component.modals.create-store.name-text"}} />
+            <InputGroup
+                @name={{t "storefront.component.modals.create-store.description"}}
+                @value={{@options.store.description}}
+                @helpText={{t "storefront.component.modals.create-store.description-text"}}
+            />
+            <InputGroup
+                @name={{t "storefront.component.modals.create-store.currency"}}
+                @value={{@options.store.currency}}
+                @helpText={{t "storefront.component.modals.create-store.currency-text"}}
+            >
+                <CurrencySelect @currency={{@options.store.currency}} @onCurrencyChange={{fn (mut @options.store.currency)}} @triggerClass="w-full form-select" />
+            </InputGroup>
+        </div>
+    </Frame>
+{{/let}}

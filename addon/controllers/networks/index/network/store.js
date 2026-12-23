@@ -2,37 +2,22 @@ import Controller from '@ember/controller';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { task } from 'ember-concurrency';
 import { getOwner } from '@ember/application';
 
 /**
  * A member store seen from its network: who it is, how it is doing in the network this week,
- * and its orders and customers through the network.
+ * and its orders and customers through the network (`Storefront::Network::StoreDetails`).
  */
 export default class NetworksIndexNetworkStoreController extends Controller {
-    @service fetch;
-    @service store;
     @service intl;
     @service hostRouter;
     @service storefront;
-    @service storefrontOrderActions;
-    @service notifications;
-    @service contextPanel;
 
-    @tracked tab = 'orders';
+    /** The store's membership (category, status, this week's numbers), once `StoreDetails` loads it. */
     @tracked member = null;
-    @tracked orders = [];
-    @tracked customers = [];
 
     get network() {
         return this.storefront.activeNetwork;
-    }
-
-    get tabs() {
-        return [
-            { id: 'orders', label: this.intl.t('storefront.common.orders'), count: this.orders.meta?.total ?? this.orders.length, isActive: this.tab === 'orders' },
-            { id: 'customers', label: this.intl.t('storefront.common.customers'), count: this.customers.meta?.total ?? this.customers.length, isActive: this.tab === 'customers' },
-        ];
     }
 
     /** Category in the network · currency · id. */
@@ -74,50 +59,12 @@ export default class NetworksIndexNetworkStoreController extends Controller {
         return list.find((record) => record.public_id === this.model?.public_id) ?? null;
     }
 
-    @task({ restartable: true }) *load(storeRecord) {
-        const network = this.network;
-        this.member = null;
-        this.orders = [];
-        this.customers = [];
-
-        if (!network || !storeRecord) {
-            return;
-        }
-
-        const scope = { storefront: storeRecord.public_id, network: network.public_id };
-
-        try {
-            const [overview, ordersResponse, customers] = yield Promise.all([
-                this.fetch.get(`networks/${network.id}/overview`, {}, { namespace: 'storefront/int/v1' }),
-                this.fetch.get('orders', { ...scope, limit: 25, sort: '-created_at' }, { namespace: 'storefront/int/v1' }),
-                this.fetch.get('customers', { ...scope, limit: 25, sort: '-created_at' }, { namespace: 'storefront/int/v1' }),
-            ]);
-
-            this.member = (overview?.members ?? []).find((member) => member.public_id === storeRecord.public_id) ?? null;
-
-            const orders = this.fetch.normalizeModel(ordersResponse, 'orders');
-            orders.meta = ordersResponse?.meta;
-            this.orders = orders;
-            // The customer model has no order count, so each row keeps the count beside its record.
-            const rows = (customers?.customers ?? []).map((customer) => ({ record: this.store.push(this.store.normalize('customer', customer)), orders: customer.orders ?? 0 }));
-            rows.meta = customers?.meta ?? {};
-            this.customers = rows;
-        } catch (error) {
-            this.notifications.serverError(error);
-        }
+    @action setMember(member) {
+        this.member = member;
     }
 
-    @action selectTab(id) {
-        this.tab = id;
-    }
-
-    @action viewOrder(order) {
-        return this.storefrontOrderActions.viewOrder(order, { onChange: () => this.load.perform(this.model) });
-    }
-
-    /** Opens the customer's panel here, as the network customers page does. */
-    @action viewCustomer(customer) {
-        this.contextPanel.focus(customer, 'viewing');
+    @action openOrders() {
+        return this.hostRouter.transitionTo('console.storefront.networks.index.network.orders', this.network.public_id);
     }
 
     @action backToStores() {

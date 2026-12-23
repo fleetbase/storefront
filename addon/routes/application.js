@@ -3,6 +3,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { getOwner } from '@ember/owner';
 import { hash } from 'rsvp';
+import { denyAccess } from '@fleetbase/ember-ui/utils/access';
 
 /**
  * Whether a transition only reloads what is on screen: the route whose data is loading is
@@ -113,7 +114,10 @@ export default class ApplicationRoute extends Route {
 
     beforeModel() {
         if (this.abilities.cannot('storefront see extension')) {
-            this.notifications.warning(this.intl.t('common.unauthorized-access'));
+            // In the canvas a card says which module and why (K10); the classic layout keeps its toast.
+            if (!denyAccess({ module: 'Storefront' })) {
+                this.notifications.warning(this.intl.t('common.unauthorized-access'));
+            }
             return this.hostRouter.transitionTo('console');
         }
 

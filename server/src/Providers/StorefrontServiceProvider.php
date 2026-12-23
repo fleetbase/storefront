@@ -134,6 +134,7 @@ class StorefrontServiceProvider extends CoreServiceProvider
         $this->registerStorefrontSocketChannels();
         $this->registerAppReviewTypes();
         OAuthScopes::register();
+        \Fleetbase\Storefront\Support\Pallet\Extension::register();
     }
 
     /**

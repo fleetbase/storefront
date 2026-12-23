@@ -375,6 +375,14 @@ class ProductController extends Controller
                 // A category's products and those of every category under it, unless asked for its own only.
                 if ($category) {
                     $query->whereIn('category_uuid', $request->boolean('category_direct') ? [$category->uuid] : CategoryTree::withDescendants($category));
+
+                    // Unless asked for another sort, the category's own products come in the order set in
+                    // the console (`meta.product_order`), then everything else as before.
+                    $order = array_values(array_filter((array) $category->getMeta('product_order', []), 'is_string'));
+                    if ($order && !$request->filled('sort')) {
+                        $marks = implode(',', array_fill(0, count($order), '?'));
+                        $query->orderByRaw("FIELD(products.uuid, {$marks}) = 0", $order)->orderByRaw("FIELD(products.uuid, {$marks})", $order);
+                    }
                 }
             }
         });

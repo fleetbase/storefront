@@ -36,3 +36,8 @@ composer.lock
 *.swp
 *.swo
 .DS_Store
+
+# the Pallet test lane (CI installs Pallet for tests alone)
+/composer.pallet.json
+/composer.pallet.lock
+/pallet_vendor

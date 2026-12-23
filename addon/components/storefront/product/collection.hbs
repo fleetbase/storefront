@@ -1,5 +1,11 @@
-<div class="storefront-product-workspace has-floating-pagination" data-test-storefront-product-collection>
-    <div class="storefront-product-collection {{unless this.hasProducts 'is-empty'}} {{if this.isListView "is-list"}}">
+<div class="storefront-product-workspace {{unless this.isCanvas 'has-floating-pagination'}}" data-test-storefront-product-collection>
+    <div
+        class="storefront-product-collection
+            {{unless this.hasProducts 'is-empty'}}
+            {{if this.isListView 'is-list'}}
+            {{if this.isCompact 'is-compact'}}
+            {{if this.isSelecting 'is-selecting'}}"
+    >
         {{#if this.hasProducts}}
             {{#if this.isListView}}
                 <table class="storefront-products-table {{unless @onToggleSelect 'has-no-check'}}" data-test-products-table>
@@ -11,11 +17,10 @@
                                 </th>
                             {{/if}}
                             <th class="storefront-products-table__col-product">{{t "storefront.orders.create.product"}}</th>
-                            <th class="storefront-products-table__col-sku">{{t "storefront.common.sku"}}</th>
-                            <th class="storefront-products-table__col-category">{{t "storefront.common.category"}}</th>
                             <th class="storefront-products-table__col-price">{{t "storefront.orders.create.price"}}</th>
-                            <th class="storefront-products-table__col-status">{{t "storefront.common.status"}}</th>
                             <th class="storefront-products-table__col-options">{{t "storefront.orders.create.options"}}</th>
+                            <th class="storefront-products-table__col-stock">{{t "storefront.products.canvas.stock"}}</th>
+                            <th class="storefront-products-table__col-status">{{t "storefront.common.status"}}</th>
                             <th class="storefront-products-table__actions"><span class="sr-only">{{t "storefront.common.actions"}}</span></th>
                         </tr>
                     </thead>
@@ -33,11 +38,19 @@
                     </tbody>
                 </table>
             {{else}}
+                {{#if (and this.isCompact this.isSelecting @onToggleSelect)}}
+                    {{! The grid's select-all, as the table's header checkbox: every product on this page. }}
+                    <div class="storefront-product-collection__select-all" data-test-products-grid-select-all>
+                        <Checkbox @value={{this.allSelected}} @onToggle={{this.toggleAll}} aria-label={{t "storefront.common.select-all"}} />
+                        <span>{{t "storefront.common.select-all"}}</span>
+                    </div>
+                {{/if}}
                 {{#each this.products as |product|}}
                     <Storefront::Product::Card
                         @product={{product}}
                         @editRoute={{@editRoute}}
                         @viewMode={{@viewMode}}
+                        @compact={{this.isCompact}}
                         @onDelete={{@onDeleteProduct}}
                         @isSelected={{this.isSelected product}}
                         @onToggleSelect={{@onToggleSelect}}
@@ -45,15 +58,48 @@
                 {{/each}}
             {{/if}}
         {{else}}
+            {{! E8: a search with no matches offers every category; an empty category offers a product in it. }}
             <div class="storefront-product-empty" data-test-storefront-product-empty>
-                <FaIcon @icon="box-open" />
-                <h3>{{t "storefront.orders.create.no-products"}}</h3>
-                <p>{{if @category (t "storefront.products.empty.category-help") (t "storefront.products.empty.help")}}</p>
+                <span class="storefront-product-empty__icon"><FaIcon @icon={{if @query "magnifying-glass" "box-open"}} /></span>
+                {{#if @query}}
+                    <h3>{{t "storefront.products.empty.no-match" query=@query}}</h3>
+                    <p>{{if @category (t "storefront.products.empty.no-match-category" name=@category.name) (t "storefront.products.empty.no-match-help")}}</p>
+                    <div class="storefront-product-empty__actions">
+                        {{#if (and @category @onSearchAll)}}
+                            <button type="button" class="storefront-products-card__primary" {{on "click" @onSearchAll}} data-test-products-search-all>{{t
+                                    "storefront.products.empty.search-all"
+                                }}</button>
+                        {{/if}}
+                        {{#if @onClearSearch}}
+                            <button type="button" class="storefront-products-card__button" {{on "click" @onClearSearch}} data-test-products-clear-search>{{t
+                                    "storefront.products.empty.clear-search"
+                                }}</button>
+                        {{/if}}
+                    </div>
+                {{else if @category}}
+                    <h3>{{t "storefront.products.empty.category-title" name=@category.name}}</h3>
+                    <p>{{t "storefront.products.empty.category-help"}}</p>
+                    {{#if (and @onNewProduct (can "storefront create product"))}}
+                        <div class="storefront-product-empty__actions">
+                            <button type="button" class="storefront-products-card__primary" {{on "click" @onNewProduct}} data-test-products-new-here>
+                                <FaIcon @icon="plus" @size="xs" aria-hidden="true" />{{t "storefront.products.canvas.new-product-here"}}
+                            </button>
+                        </div>
+                    {{/if}}
+                {{else}}
+                    <h3>{{t "storefront.orders.create.no-products"}}</h3>
+                    <p>{{if @filtered (t "storefront.products.empty.filtered-help") (t "storefront.products.empty.help")}}</p>
+                {{/if}}
             </div>
         {{/if}}
     </div>
 
-    <div class="floating-pagination">
-        <Pagination @meta={{@products.meta}} @currentPage={{@page}} @onPageChange={{@onPageChange}} />
-    </div>
+    {{#if this.isCanvas}}
+        {{! On the canvas the taskbar's pager pages the products. }}
+        <Taskbar::PagerSource @meta={{@products.meta}} @onPageChange={{@onPageChange}} />
+    {{else}}
+        <div class="floating-pagination">
+            <Pagination @meta={{@products.meta}} @currentPage={{@page}} @onPageChange={{@onPageChange}} />
+        </div>
+    {{/if}}
 </div>

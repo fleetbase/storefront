@@ -1,0 +1,151 @@
+{{! The promotions hub's calendar view: the promotions as bars across the weeks they run, the campaign sends, and what needs attention. }}
+<div class="storefront-promo-timeline" data-test-promotions-timeline ...attributes>
+    <div class="storefront-promo-timeline__bar">
+        <div class="storefront-promo-timeline__heading">
+            <span class="storefront-promo-timeline__title">{{t "storefront.promotions.timeline.on-the-calendar"}}</span>
+            <span class="storefront-promo-timeline__meta">{{t "storefront.promotions.timeline.summary" promotions=this.rows.length sends=this.sends.length}}</span>
+        </div>
+        <div class="storefront-promo-timeline__controls">
+            <span class="storefront-promo-timeline__period">{{this.periodLabel}}</span>
+            <Button @size="xs" @icon="chevron-left" @helpText={{t "storefront.promotions.timeline.earlier"}} @onClick={{fn this.move -1}} />
+            <Button @size="xs" @text={{t "storefront.promotions.timeline.today"}} @onClick={{this.goToday}} />
+            <Button @size="xs" @icon="chevron-right" @helpText={{t "storefront.promotions.timeline.later"}} @onClick={{fn this.move 1}} />
+            <div class="storefront-view-toggle" role="group" aria-label={{t "storefront.promotions.timeline.span"}}>
+                {{#each this.ranges as |range|}}
+                    <button
+                        type="button"
+                        class="storefront-view-toggle__option {{if range.isActive 'is-active'}}"
+                        aria-pressed={{if range.isActive "true" "false"}}
+                        {{on "click" (fn this.setRange range.id)}}
+                        data-test-timeline-range={{range.id}}
+                    >{{range.label}}</button>
+                {{/each}}
+            </div>
+        </div>
+    </div>
+
+    <div class="storefront-promo-timeline__grid">
+        <div class="storefront-promo-timeline__row is-head">
+            <div class="storefront-promo-timeline__name">{{t "storefront.promotions.timeline.promotion"}}</div>
+            <div class="storefront-promo-timeline__track">
+                {{#each this.ticks as |tick|}}
+                    <span class="storefront-promo-timeline__tick {{if tick.isCovered 'is-covered'}}" style={{tick.style}}>{{tick.label}}</span>
+                {{/each}}
+                {{#if this.showsToday}}
+                    <span class="storefront-promo-timeline__today-label" style={{this.todayStyle}}>{{t "storefront.promotions.timeline.today"}}</span>
+                {{/if}}
+            </div>
+        </div>
+        <div class="storefront-promo-timeline__body">
+            {{#if this.showsToday}}
+                <div class="storefront-promo-timeline__today-lane" aria-hidden="true"><span class="storefront-promo-timeline__today" style={{this.todayStyle}}></span></div>
+            {{/if}}
+            {{#each this.rows key="id" as |row|}}
+                <div class="storefront-promo-timeline__row" data-test-timeline-row={{row.id}}>
+                    <button type="button" class="storefront-promo-timeline__name is-link" {{on "click" (fn @onOpen row.promotion)}}>
+                        <span class="storefront-promo-timeline__dot is-{{row.tone}}" aria-hidden="true"></span>
+                        <span class="truncate">{{row.promotion.name}}</span>
+                    </button>
+                    <div class="storefront-promo-timeline__track">
+                        {{#each this.ticks as |tick|}}
+                            <span class="storefront-promo-timeline__gridline" style={{tick.style}}></span>
+                        {{/each}}
+                        <button
+                            type="button"
+                            class="storefront-promo-timeline__span is-{{row.tone}} {{if row.openStart 'is-open-start'}} {{if row.openEnd 'is-open-end'}} {{if row.isSelected 'is-selected'}}"
+                            style={{row.style}}
+                            title={{row.promotion.name}}
+                            {{on "click" (fn this.select row)}}
+                            data-test-timeline-bar
+                        ><span class="truncate">{{row.label}}</span></button>
+                        {{#if row.isSelected}}
+                            <div class="storefront-promo-timeline__popover fb-chrome-surface" style={{row.popoverStyle}} data-test-timeline-popover>
+                                <div class="storefront-promo-timeline__popover-head">
+                                    <strong class="truncate">{{row.promotion.name}}</strong>
+                                    <Badge @status={{row.status}} @size="xs" />
+                                    <button
+                                        type="button"
+                                        class="storefront-promo-timeline__close"
+                                        aria-label={{t "storefront.promotions.timeline.close"}}
+                                        {{on "click" this.closeSelected}}
+                                    ><FaIcon @icon="xmark" @size="xs" /></button>
+                                </div>
+                                <div class="storefront-promo-timeline__popover-meta">
+                                    {{t (concat "storefront.promotions.types." row.promotion.type)}}
+                                    ·
+                                    {{t (concat "storefront.promotions.triggers." row.promotion.trigger)}}
+                                    {{#if (or (get this.selectedFacts.runs 0) (get this.selectedFacts.runs 1))}}
+                                        ·
+                                        {{or (get this.selectedFacts.runs 0) "…"}}
+                                        –
+                                        {{or (get this.selectedFacts.runs 1) "…"}}
+                                    {{/if}}
+                                </div>
+                                <dl class="storefront-promo-timeline__facts">
+                                    <div><dt>{{t "storefront.promotions.list.redemptions"}}</dt><dd>{{this.selectedFacts.redemptions}}</dd></div>
+                                    <div><dt>{{t "storefront.promotions.list.discount-given"}}</dt><dd>{{format-currency this.selectedFacts.given this.selectedFacts.currency}}</dd></div>
+                                    {{#if this.selectedFacts.endsIn}}
+                                        <div><dt>{{t "storefront.promotions.timeline.ends"}}</dt><dd>{{this.selectedFacts.endsIn}}</dd></div>
+                                    {{/if}}
+                                </dl>
+                                <div class="storefront-promo-timeline__popover-actions">
+                                    <Button @size="xs" @type="primary" @text={{t "storefront.promotions.timeline.open"}} @onClick={{fn @onOpen row.promotion}} />
+                                    {{#if (and @onManageCodes (eq row.promotion.trigger "code"))}}
+                                        <Button @size="xs" @text={{t "storefront.promotions.timeline.manage-codes"}} @onClick={{fn @onManageCodes row.promotion}} />
+                                    {{/if}}
+                                    {{#if (and @onAnnounce (eq row.status "active"))}}
+                                        <Button @size="xs" @text={{t "storefront.promotions.timeline.announce"}} @onClick={{fn @onAnnounce row.promotion}} />
+                                    {{/if}}
+                                </div>
+                            </div>
+                        {{/if}}
+                    </div>
+                </div>
+            {{else}}
+                <div class="storefront-promo-timeline__empty">{{t "storefront.promotions.timeline.empty"}}</div>
+            {{/each}}
+            <div class="storefront-promo-timeline__row is-sends">
+                <div class="storefront-promo-timeline__name"><FaIcon @icon="bullhorn" @size="xs" class="mr-2" />{{t "storefront.promotions.timeline.sends"}}</div>
+                <div class="storefront-promo-timeline__track">
+                    {{#each this.sends key="id" as |send|}}
+                        <span class="storefront-promo-timeline__send {{if send.isSent 'is-sent'}}" style={{send.style}} title="{{send.name}} · {{send.when}}">
+                            <span class="storefront-promo-timeline__send-dot" aria-hidden="true"></span>
+                            <span class="storefront-promo-timeline__send-name">{{send.name}}</span>
+                        </span>
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{#if this.attention.length}}
+        <section class="storefront-promo-timeline__attention" aria-label={{t "storefront.promotions.timeline.needs-attention"}}>
+            <h3 class="storefront-promo-timeline__attention-title">{{t "storefront.promotions.timeline.needs-attention"}}</h3>
+            <div class="storefront-promo-timeline__cards">
+                {{#each this.attention key="id" as |item|}}
+                    <div class="storefront-promo-timeline__card" data-test-timeline-attention={{item.kind}}>
+                        <div class="storefront-promo-timeline__card-head">
+                            <Badge @status={{if (eq item.tone "warn") "warning" (if (eq item.tone "info") "info" "draft")}} @text={{item.status}} @disableHumanize={{true}} @size="xs" />
+                            <strong class="truncate">{{item.title}}</strong>
+                        </div>
+                        {{#if item.meta}}<div class="storefront-promo-timeline__card-meta">{{item.meta}}</div>{{/if}}
+                        <div>
+                            {{#if (eq item.kind "campaign")}}
+                                {{#if @onOpenCampaigns}}<Button @size="xs" @text={{t "storefront.promotions.timeline.edit-campaign"}} @onClick={{@onOpenCampaigns}} />{{/if}}
+                            {{else if (eq item.kind "paused")}}
+                                <Button
+                                    @size="xs"
+                                    @text={{t "storefront.promotions.list.activate"}}
+                                    @onClick={{fn @onSetStatus item.promotion "active"}}
+                                    @permission="storefront update promotion"
+                                />
+                            {{else}}
+                                <Button @size="xs" @text={{t "storefront.promotions.timeline.open-builder"}} @onClick={{fn @onOpen item.promotion}} />
+                            {{/if}}
+                        </div>
+                    </div>
+                {{/each}}
+            </div>
+        </section>
+    {{/if}}
+</div>

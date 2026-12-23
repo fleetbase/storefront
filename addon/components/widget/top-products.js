@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { task } from 'ember-concurrency';
+import listenWhileAlive from '../../utils/listen-while-alive';
 
 export default class WidgetTopProductsComponent extends Component {
     static widgetId = 'storefront-top-products-widget';
@@ -16,15 +17,9 @@ export default class WidgetTopProductsComponent extends Component {
     constructor() {
         super(...arguments);
         this.load.perform();
-        this.storefront.on('order.broadcasted', () => {
-            this.load.perform();
-        });
-        this.storefront.on('storefront.changed', () => {
-            this.load.perform();
-        });
-        this.storefrontDashboard.on('periodChanged', () => {
-            this.load.perform();
-        });
+        listenWhileAlive(this, this.storefront, 'order.broadcasted', () => this.load.perform());
+        listenWhileAlive(this, this.storefront, 'storefront.changed', () => this.load.perform());
+        listenWhileAlive(this, this.storefrontDashboard, 'periodChanged', () => this.load.perform());
     }
 
     get storeId() {

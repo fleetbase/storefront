@@ -1,6 +1,6 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{{t "storefront.promotions.announce.help"}}</p>
+        <p class="text-sm storefront-tone-muted mb-4">{{t "storefront.promotions.announce.help"}}</p>
         <InputGroup @name={{t "storefront.promotions.announce.segment"}} as |inputId|>
             <ModelSelect
                 @triggerId={{inputId}}

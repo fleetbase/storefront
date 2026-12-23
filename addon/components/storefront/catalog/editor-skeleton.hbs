@@ -1,0 +1,67 @@
+{{! The catalog editor while its catalog loads: the same sheet with its header (tile, name, facts), the nav of
+    categories then Hours, Served by and Details, the selected category's title row and product rows, and the save bar. }}
+<Layout::OverlaySheet
+    @title={{t "storefront.common.loading"}}
+    @width="min(880px, calc(100vw - 15rem))"
+    @onClose={{this.close}}
+    @headerClass="storefront-catalog-editor__header"
+    @bodyClass="storefront-overlay-body storefront-catalog-editor"
+    data-test-storefront-loading="catalog-editor"
+>
+    <:header>
+        <div class="storefront-catalog-editor__identity" role="status" aria-busy="true" aria-live="polite">
+            <span class="ui-skeleton-sr-only">{{t "storefront.common.loading"}}</span>
+            <Skeleton @variant="avatar" @width="44px" @height="44px" />
+            <div class="storefront-catalog-editor__heading" aria-hidden="true">
+                <div class="storefront-catalog-editor__title">
+                    <Skeleton @variant="title" @width="14rem" />
+                    <Skeleton @variant="badge" @width="4.5rem" />
+                </div>
+                <div class="storefront-catalog-editor__facts">
+                    {{#each (array "6.5rem" "5.5rem" "5rem" "5.5rem") as |width|}}
+                        <Skeleton @variant="text" @width={{width}} @height="0.625rem" />
+                    {{/each}}
+                </div>
+            </div>
+        </div>
+    </:header>
+    <:actions>
+        <Skeleton @variant="input" @width="118px" @height="28px" />
+        <Skeleton @variant="button" @width="28px" @height="28px" />
+        <Skeleton @variant="button" @width="28px" @height="28px" />
+    </:actions>
+    <:body>
+        <div class="storefront-catalog-nav" aria-hidden="true">
+            <div class="storefront-catalog-nav__heading"><Skeleton @variant="text" @width="4.5rem" @height="0.625rem" /></div>
+            {{#each (array "5.5rem" "4rem" "4.75rem" "6rem") as |width|}}
+                <div class="storefront-catalog-nav__item"><Skeleton @variant="text" @width={{width}} /><span class="storefront-catalog-nav__label"></span><Skeleton
+                        @variant="badge"
+                        @width="18px"
+                    /></div>
+            {{/each}}
+            <div class="storefront-catalog-nav__heading"><Skeleton @variant="text" @width="3.5rem" @height="0.625rem" /></div>
+            {{#each (array "3rem" "4.5rem" "3.5rem") as |width|}}
+                <div class="storefront-catalog-nav__item"><Skeleton @variant="text" @width={{width}} /></div>
+            {{/each}}
+        </div>
+        <div class="storefront-catalog-editor__main" aria-hidden="true">
+            <div class="storefront-catalog-editor__section-head">
+                <Skeleton @variant="title" @width="7rem" />
+                <Skeleton @variant="text" @width="8rem" @height="0.625rem" />
+                <span class="storefront-catalog-editor__spacer"></span>
+                <Skeleton @variant="button" @width="200px" @height="30px" />
+                <Skeleton @variant="button" @width="7.5rem" @height="30px" />
+            </div>
+            <Skeleton::Table @rows={{4}} @columns={{5}} @identityColumn={{0}} />
+        </div>
+    </:body>
+    <:footer>
+        <div class="storefront-save-bar storefront-save-bar--sheet" aria-hidden="true">
+            <div class="storefront-save-bar__status"><Skeleton @variant="text" @width="8rem" /></div>
+            <div class="storefront-save-bar__actions">
+                <Skeleton @variant="button" @width="5rem" @height="34px" />
+                <Skeleton @variant="button" @width="8rem" @height="34px" />
+            </div>
+        </div>
+    </:footer>
+</Layout::OverlaySheet>

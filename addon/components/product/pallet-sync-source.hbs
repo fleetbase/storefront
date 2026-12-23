@@ -1,0 +1,10 @@
+{{#if this.ext}}
+    <section class="pk-card pk-so-side">
+        <div class="pk-ch"><b>{{t "storefront.pallet.storefront"}}</b><span class="pk-sp"></span><button type="button" class="pk-lk" {{on "click" this.openOrder}}>{{t "storefront.pallet.open-in-storefront"}}</button></div>
+        {{#each this.facts key="label" as |fact|}}<div class="pk-keyrow"><span>{{fact.label}}</span><span class="pk-ell" title={{or fact.title fact.value}}>{{fact.value}}</span></div>{{/each}}
+    </section>
+    <section class="pk-card">
+        <div class="pk-ch"><b>{{t "storefront.pallet.locked-by-the-channel"}}</b></div>
+        <div class="pk-pad pk-col pk-g8 sf-sync-locked"><span>{{t "storefront.pallet.prices-customer-and-payment-come-from"}}</span><span>{{t "storefront.pallet.change-quantities-on-storefront-pallet-applies"}}</span></div>
+    </section>
+{{/if}}

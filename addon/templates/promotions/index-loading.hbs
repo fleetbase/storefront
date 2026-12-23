@@ -1,21 +1,67 @@
-{{! Promotions in the view the page is in: cards three to a row, or the selectable table; status tabs in both. }}
-<Storefront::ViewLoading @controller="promotions/index" @property="view" @value="table" as |isTable|>
-    <Skeleton::Page @actions={{3}} @label={{t "storefront.common.loading"}} class="storefront-loading storefront-loading--hub" data-test-storefront-loading="promotions" data-test-loading-view={{if isTable "table" "cards"}}>
-        <Skeleton::Tabs @count={{4}} @counts={{true}} />
-        {{#if isTable}}
-            <div class="ui-skeleton-table-card">
-                <div class="ui-skeleton-table-card-toolbar">
-                    <Skeleton::Tabs @count={{6}} @counts={{true}} class="storefront-skeleton-inline-tabs" />
+{{! Promotions in the view the page is in. On the canvas: the window's full-bleed table (Skeleton::WindowTable, as Fleet-Ops' and Pallet's tables load), or the header row, the hub tabs and promotion cards as the window draws them. The classic layout keeps the page skeleton: the header bar, the hub tabs, the figures, the toolbar, then the table or the cards. }}
+<Storefront::ViewLoading @controller="promotions/index" @property="view" @value="cards" as |isCards|>
+    <Storefront::WindowLoading as |isCanvas|>
+        {{#if (and isCanvas isCards)}}
+            <div class="storefront-window-loading" role="status" aria-busy="true" aria-live="polite" data-test-storefront-loading="promotions" data-test-loading-view="window-cards">
+                <span class="ui-skeleton-sr-only">{{t "storefront.common.loading"}}</span>
+                <div class="storefront-window-loading__head" aria-hidden="true">
+                    <Skeleton @variant="text" @width="5.5rem" @height="0.875rem" />
+                    <span class="storefront-window-loading__spacer"></span>
+                    <Skeleton @variant="button" @width="16rem" @height="30px" />
+                    <Skeleton @variant="button" @width="8rem" @height="30px" />
                 </div>
-                <Skeleton::Table @rows={{6}} @columns={{8}} @checkbox={{true}} @identityColumn={{false}} />
-                <div class="ui-skeleton-table-card-footer">
-                    <Skeleton @variant="text" @width="8rem" />
-                    <Skeleton @variant="button" @width="9rem" />
+                <Skeleton::Tabs @count={{5}} @counts={{true}} class="storefront-window-loading__tabs" />
+                <div class="storefront-window-loading__body">
+                    <Skeleton::CardsGrid @count={{8}} @columns={{4}} @hideMedia={{true}} @subtitle={{true}} @status="badge" @lines={{4}} @footerActions={{2}} />
                 </div>
             </div>
+        {{else if isCanvas}}
+            <Storefront::TableLoading @name="promotions" @columns={{8}} @rows={{16}} />
         {{else}}
-            <Skeleton::Tabs @count={{6}} @counts={{true}} class="storefront-skeleton-inline-tabs" />
-            <Skeleton::CardsGrid @count={{6}} @columns={{3}} @hideMedia={{true}} @subtitle={{true}} @status="badge" @lines={{4}} @footerActions={{2}} />
+            <div
+                class="storefront-promotions-page storefront-promo-skeleton"
+                role="status"
+                aria-busy="true"
+                aria-live="polite"
+                data-test-storefront-loading="promotions"
+                data-test-loading-view={{if isCards "cards" "table"}}
+            >
+                <span class="ui-skeleton-sr-only">{{t "storefront.common.loading"}}</span>
+                <div class="storefront-page-header storefront-page-header--bar" aria-hidden="true">
+                    <div class="storefront-page-header__left">
+                        <Skeleton @variant="rect" @width="30px" @height="30px" />
+                        <Skeleton @variant="text" @width="6rem" />
+                        <Skeleton @variant="text" @width="18rem" @height="0.625rem" />
+                    </div>
+                </div>
+                <Storefront::Promotions::HubTabs />
+                <div class="storefront-promotions-kpis" aria-hidden="true">
+                    {{#each (array 0 1 2 3)}}
+                        <div class="storefront-promotions-kpis__tile">
+                            <Skeleton @variant="text" @width="5rem" @height="0.625rem" />
+                            <Skeleton @variant="text" @width="2.5rem" @height="1.125rem" />
+                            <Skeleton @variant="text" @width="7rem" @height="0.625rem" />
+                        </div>
+                    {{/each}}
+                </div>
+                <div class="storefront-promo-toolbar" aria-hidden="true">
+                    {{#each (array "4rem" "4.5rem" "5.5rem" "4.5rem" "4.5rem" "3.5rem") as |width|}}
+                        <Skeleton @variant="button" @width={{width}} @height="28px" />
+                    {{/each}}
+                    <span class="storefront-promo-toolbar__spacer"></span>
+                    <Skeleton @variant="button" @width="220px" @height="30px" />
+                    <Skeleton @variant="button" @width="8rem" @height="30px" />
+                </div>
+                {{#if isCards}}
+                    <div class="storefront-promo-cards">
+                        <Skeleton::CardsGrid @count={{6}} @columns={{3}} @hideMedia={{true}} @subtitle={{true}} @status="badge" @lines={{4}} @footerActions={{2}} />
+                    </div>
+                {{else}}
+                    <div class="storefront-promo-table" aria-hidden="true">
+                        <Skeleton::Table @rows={{8}} @columns={{8}} @checkbox={{true}} @identityColumn={{false}} />
+                    </div>
+                {{/if}}
+            </div>
         {{/if}}
-    </Skeleton::Page>
+    </Storefront::WindowLoading>
 </Storefront::ViewLoading>

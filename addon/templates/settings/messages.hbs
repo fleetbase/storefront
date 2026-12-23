@@ -1,0 +1,28 @@
+{{! The quick replies staff send from an order's chat: one per line, for orders and for bookings. }}
+<Settings::Page @title={{t "storefront.settings.sections.messages"}} data-test-settings-messages>
+    <Settings::Section @title={{t "storefront.settings.messages.quick-replies-title"}} @tip={{t "storefront.settings.sections.messages-lede"}}>
+        <Settings::Row @label={{t "storefront.settings.messages.quick-replies"}} @sub={{t "storefront.settings.messages.quick-replies-help"}} @stacked={{true}}>
+            <textarea
+                class="form-input storefront-settings-replies"
+                rows="5"
+                aria-label={{t "storefront.settings.messages.quick-replies"}}
+                placeholder={{t "storefront.settings.messages.quick-replies-placeholder"}}
+                value={{this.quickRepliesText}}
+                {{on "input" (fn this.setReplies "quick_replies")}}
+                data-test-settings-quick-replies
+            ></textarea>
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.messages.booking-quick-replies"}} @sub={{t "storefront.settings.messages.booking-quick-replies-help"}} @stacked={{true}}>
+            <textarea
+                class="form-input storefront-settings-replies"
+                rows="5"
+                aria-label={{t "storefront.settings.messages.booking-quick-replies"}}
+                placeholder={{t "storefront.settings.messages.booking-quick-replies-placeholder"}}
+                value={{this.bookingQuickRepliesText}}
+                {{on "input" (fn this.setReplies "booking_quick_replies")}}
+                data-test-settings-booking-quick-replies
+            ></textarea>
+        </Settings::Row>
+    </Settings::Section>
+    <div class="fb-settings-notice"><FaIcon @icon="circle-info" /><span class="fb-settings-notice-text">{{t "storefront.settings.messages.note"}}</span></div>
+</Settings::Page>

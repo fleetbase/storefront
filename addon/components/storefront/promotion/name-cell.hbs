@@ -1,0 +1,9 @@
+{{! A promotion's name and, under it, what it gives and to whom (A's Name column). }}
+<Table::Cell::Base @column={{@column}}>
+    <span class="storefront-promo-name">
+        <a href="javascript:;" class="storefront-promo-name__title" {{on "click" this.open}} data-test-promotion-name-cell>{{n-a @row.name}}</a>
+        {{#if this.summary}}
+            <span class="storefront-promo-name__meta" data-test-promotion-summary>{{this.summary}}</span>
+        {{/if}}
+    </span>
+</Table::Cell::Base>

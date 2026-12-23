@@ -1,0 +1,13 @@
+{{! A table page loading: the window's full-bleed table skeleton on the canvas, else the page's own skeleton (the block). }}
+{{#if this.isCanvas}}
+    <Skeleton::WindowTable
+        @label={{t "storefront.common.loading"}}
+        @columns={{or @columns 6}}
+        @rows={{or @rows 16}}
+        class="storefront-window-skeleton"
+        data-test-storefront-loading={{@name}}
+        data-test-loading-view="window-table"
+    />
+{{else}}
+    {{yield}}
+{{/if}}

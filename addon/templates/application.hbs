@@ -1,23 +1,49 @@
-<EmberWormhole @to="sidebar-menu-items">
-    <StoreSelector
-        @stores={{this.switcherStores}}
-        @networks={{this.switcherNetworks}}
-        @activeStore={{this.activeStore}}
-        @activeNetwork={{this.activeNetwork}}
-        @buttonClass="mb-2"
-        @onCreateStore={{this.createNewStorefront}}
-        @onSwitchStore={{this.switchActiveStore}}
-        @onCreateNetwork={{this.createNewNetwork}}
-        @onSwitchNetwork={{this.switchActiveNetwork}}
-        @badge={{this.storefront.pendingInvitations.length}}
-    />
-    <Layout::Sidebar::Navigator @items={{this.navigationItems}} @searchPlaceholder="Search Storefront..." @searchProvider={{this.searchNavigation}} />
-    <Storefront::Network::SidebarGroup @id="member-of" @heading={{t "storefront.sidebar.member-of"}} @items={{this.memberOfItems}} @onSelect={{this.selectMemberNetwork}} />
-</EmberWormhole>
+{{! On the canvas the dock flyout lists Storefront's pages itself (extension.js, then registerFlyoutPages); the store and network switcher sits above them, and in the crumb. }}
+{{#if this.shell.isCanvas}}
+    <EmberWormhole @to="dock-flyout-context">
+        <div data-dock-context-for="console.storefront">
+            <StoreSelector
+                @stores={{this.switcherStores}}
+                @networks={{this.switcherNetworks}}
+                @activeStore={{this.activeStore}}
+                @activeNetwork={{this.activeNetwork}}
+                @onCreateStore={{this.createNewStorefront}}
+                @onSwitchStore={{this.switchActiveStore}}
+                @onCreateNetwork={{this.createNewNetwork}}
+                @onSwitchNetwork={{this.switchActiveNetwork}}
+                @badge={{this.storefront.pendingInvitations.length}}
+            />
+        </div>
+    </EmberWormhole>
+{{else}}
+    <EmberWormhole @to="sidebar-menu-items">
+        <StoreSelector
+            @stores={{this.switcherStores}}
+            @networks={{this.switcherNetworks}}
+            @activeStore={{this.activeStore}}
+            @activeNetwork={{this.activeNetwork}}
+            @buttonClass="mb-2"
+            @onCreateStore={{this.createNewStorefront}}
+            @onSwitchStore={{this.switchActiveStore}}
+            @onCreateNetwork={{this.createNewNetwork}}
+            @onSwitchNetwork={{this.switchActiveNetwork}}
+            @badge={{this.storefront.pendingInvitations.length}}
+        />
+        <Layout::Sidebar::Navigator @items={{this.navigationItems}} @searchPlaceholder="Search Storefront..." @searchProvider={{this.searchNavigation}} />
+        <Storefront::Network::SidebarGroup @id="member-of" @heading={{t "storefront.sidebar.member-of"}} @items={{this.memberOfItems}} @onSelect={{this.selectMemberNetwork}} />
+    </EmberWormhole>
+{{/if}}
 
-<Layout::Section::Container>
-    {{outlet}}
+{{! A page showing its map on the backdrop (the trucks' map view) passes the pointer to the map around its panels. }}
+<Layout::Section::Container class={{if this.storefront.showsBackdropMap "fb-canvas-passthrough"}}>
+    {{! On the canvas every Storefront page is a window except the dashboard, which sits on the canvas with its view pill. }}
+    <div class="storefront-window-page {{if this.storefront.showsBackdropMap 'fb-canvas-passthrough'}}" {{window-claim this.claimsWindow}}>
+        {{outlet}}
+    </div>
 </Layout::Section::Container>
 
 <ContextPanel />
 <ResourceContextPanel />
+
+{{! Record forms the pages open (a store, location, hours, gateway, channel, catalog, category, network or customer), as sheets over the page. }}
+<Storefront::FormSheets />

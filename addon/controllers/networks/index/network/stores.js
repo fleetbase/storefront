@@ -7,16 +7,20 @@ import { timeout, task } from 'ember-concurrency';
 import isModel from '@fleetbase/ember-core/utils/is-model';
 import { buildIdentityStub } from '@fleetbase/fleetops-data/utils/identity-stub';
 import { formatDistanceToNow } from 'date-fns';
+import { getOwner } from '@ember/application';
 
 export default class NetworksIndexNetworkStoresController extends BaseController {
     @service notifications;
     @service intl;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service crud;
     @service fetch;
     @service store;
     @service hostRouter;
     @service networkCategories;
+    @service shell;
+    @service appCache;
 
     /**
      * Queryable parameters for this controller's model
@@ -228,13 +232,110 @@ export default class NetworksIndexNetworkStoresController extends BaseController
      *
      * @var {Array}
      */
-    /** A member's name opens its details inside the network; invitations have no store yet. */
+    /** The member store open in the store sheet (A), over the table or the map. */
+    @tracked activeStore = null;
+
+    /** A member's name opens its sheet over the list; invitations have no store yet. */
     @action viewStoreDetails(row) {
         if (!row || row.isInvitation || !row.public_id) {
             return;
         }
 
-        return this.hostRouter.transitionTo('console.storefront.networks.index.network.store', this.network.public_id, row.public_id);
+        this.activeStore = row;
+    }
+
+    /** The map popover's Manage: switches the console into the store when this organisation runs it, else opens its sheet. */
+    @action manageStore(row) {
+        const application = getOwner(this).lookup('controller:application');
+        const stores = application?.model?.stores;
+        const ownStore = (stores?.toArray?.() ?? Array.from(stores ?? [])).find((record) => record.public_id === row?.public_id);
+
+        return ownStore ? application.switchActiveStore?.(ownStore) : this.viewStoreDetails(row);
+    }
+
+    @action closeStoreSheet() {
+        this.activeStore = null;
+    }
+
+    /** The sheet's "Open in network orders". */
+    @action openNetworkOrders() {
+        this.activeStore = null;
+        return this.hostRouter.transitionTo('console.storefront.networks.index.network.orders', this.network.public_id);
+    }
+
+    /** `table` or `map` (B: the stores as pins on the canvas backdrop map), kept across visits. */
+    @tracked view = this.appCache.get('storefront:network-stores:view', 'table');
+
+    /** The map is a canvas view: it draws on the backdrop map the canvas shares. */
+    get isCanvasMap() {
+        return this.view === 'map' && Boolean(this.shell?.isCanvas);
+    }
+
+    get views() {
+        return [
+            { id: 'table', label: this.intl.t('storefront.networks.index.network.stores.table-view'), icon: 'table-list', count: this.visibleStores.length },
+            { id: 'map', label: this.intl.t('storefront.networks.index.network.stores.map-view'), icon: 'map' },
+        ];
+    }
+
+    @action setView(view) {
+        this.view = view;
+        this.appCache.set('storefront:network-stores:view', view);
+
+        if (view === 'map') {
+            this.loadLocations.perform();
+        }
+    }
+
+    /** Each member store's first location with a position, by public id: `{ latlng, address }`. */
+    @tracked storeLocations = new Map();
+
+    /**
+     * Loads the members' locations for the map. A store's locations are only readable by its own
+     * organisation, so another organisation's store has no pin.
+     */
+    @task({ drop: true }) *loadLocations() {
+        const members = this.members.filter((store) => !this.storeLocations.has(store.public_id));
+        if (members.length === 0) {
+            return;
+        }
+
+        const results = yield Promise.all(
+            members.map((store) =>
+                this.store
+                    .query('store-location', { store: store.id, limit: -1 })
+                    .then((locations) => [store.public_id, locations?.toArray?.() ?? Array.from(locations ?? [])])
+                    .catch(() => [store.public_id, []])
+            )
+        );
+
+        const next = new Map(this.storeLocations);
+        for (const [publicId, locations] of results) {
+            const located = locations
+                .map((location) => {
+                    const place = location.place;
+                    const lat = Number(place?.latitude);
+                    const lng = Number(place?.longitude);
+                    const valid = Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
+
+                    return valid ? { latlng: [lat, lng], address: place?.district ?? place?.city ?? place?.street1 ?? location.name ?? null } : null;
+                })
+                .find(Boolean);
+            next.set(publicId, located ?? null);
+        }
+        this.storeLocations = next;
+    }
+
+    /** The visible member stores with a position, as the map's pins. */
+    get mappableStores() {
+        return this.visibleStores
+            .filter((row) => !row.isInvitation && this.storeLocations.get(row.public_id))
+            .map((store) => ({ store, ...this.storeLocations.get(store.public_id), currency: store.currency ?? this.network?.currency }));
+    }
+
+    /** Members and invitations the map cannot show (no position, not yet a store). */
+    get unmappedCount() {
+        return this.visibleStores.length - this.mappableStores.length;
     }
 
     get columns() {
@@ -811,7 +912,7 @@ export default class NetworksIndexNetworkStoresController extends BaseController
      * @param {Object} [options={}] - Additional options for the modal.
      */
     @action editStore(store, options = {}) {
-        this.modalsManager.show('modals/store-form', {
+        this.storefrontFormSheet.show('modals/store-form', {
             title: this.intl.t('storefront.networks.index.network.stores.editing-storefront', { storeName: store.name }),
             acceptButtonText: this.intl.t('storefront.networks.index.network.stores.save-change'),
             hideDeclineButton: true,
@@ -992,5 +1093,58 @@ export default class NetworksIndexNetworkStoresController extends BaseController
      */
     get registeredActionButtons() {
         return this.registeredTableActions('network-store');
+    }
+
+    get actionButtons() {
+        return [
+            ...(this.shell?.isCanvas
+                ? [
+                      {
+                          id: 'view',
+                          layoutSwitch: true,
+                          selected: this.view,
+                          icon: 'display',
+                          helpText: this.intl.t('storefront.networks.index.network.stores.view'),
+                          items: this.views.map((view) => ({ id: view.id, label: view.label, viewLabel: view.label, icon: view.icon, onClick: () => this.setView(view.id) })),
+                      },
+                  ]
+                : []),
+            {
+                id: 'add-existing-store',
+                icon: 'plus',
+                text: this.intl.t('storefront.networks.invitations.add-existing-store'),
+                permission: 'storefront update network',
+                onClick: () => this.invite(this.network, 'own'),
+            },
+            {
+                id: 'invite-stores',
+                type: 'primary',
+                icon: 'envelope-open-text',
+                text: this.intl.t('storefront.networks.invitations.invite-stores'),
+                permission: 'storefront update network',
+                onClick: () => this.invite(this.network, 'email'),
+            },
+        ];
+    }
+
+    /** What the selection bar offers for the ticked stores. */
+    get bulkActions() {
+        return [
+            {
+                id: 'assign-category',
+                label: this.intl.t('storefront.networks.index.network.stores.assign-category'),
+                fn: this.assignCategoryToSelected,
+                permission: 'storefront update network',
+            },
+            { id: 'approve', label: this.intl.t('storefront.networks.index.network.stores.approve-short'), fn: this.approveSelected, permission: 'storefront update network' },
+            { id: 'suspend', label: this.intl.t('storefront.networks.index.network.stores.suspend-short'), fn: this.suspendSelected, permission: 'storefront update network' },
+            {
+                id: 'remove',
+                label: this.intl.t('storefront.networks.index.network.stores.remove-short'),
+                fn: this.removeSelected,
+                class: 'text-red-500',
+                permission: 'storefront update network',
+            },
+        ];
     }
 }

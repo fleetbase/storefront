@@ -2,10 +2,11 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { action, get } from '@ember/object';
 import { inject as service } from '@ember/service';
+import isImageFile from '@fleetbase/ember-core/utils/is-image-file';
 import { categoryPath } from '../../../utils/category-tree';
 
 /** Which section of the page holds each field an issue can point at. */
-const SECTION_FOR_FIELD = { name: 'product', price: 'pricing', sale_price: 'pricing', category: 'organization', media: 'media' };
+const SECTION_FOR_FIELD = { name: 'product', price: 'product', sale_price: 'product', category: 'organization', media: 'product' };
 
 /** Languages offered for product translations, as ISO 639-1 codes. */
 const TRANSLATION_LANGUAGES = 'ar bg bn cs da de el en es fa fi fr he hi hr hu id it ja kk ko mn ms nl no pl pt ro ru sk sr sv sw th tl tr uk ur vi zh'.split(' ');
@@ -27,14 +28,15 @@ function number(value) {
 }
 
 /**
- * The product editor as one page, like the create order form: a main column of sections
- * (product, media, pricing, variants, add-ons, hours, more) and a rail with status,
- * organization and flags. Validation is inline; the save bar counts changes and jumps to
- * the first section that needs attention.
+ * The product editor in C's two-column layout: a main column (the product with its prices and
+ * images, variants and add-ons as editable tables, stock, translations, metadata) and a side
+ * column (status and visibility, organization, hours). Validation is inline; the save bar counts
+ * changes and jumps to the first section that needs attention.
  */
 export default class StorefrontProductFormComponent extends Component {
     @service intl;
     @service store;
+    @service modalsManager;
 
     /** A category option's place in the store's tree: "Drinks › Coffee › Cold brew". */
     categoryLabel = (category) => {
@@ -78,6 +80,14 @@ export default class StorefrontProductFormComponent extends Component {
 
     get mediaCount() {
         return (this.product?.files?.length ?? 0) + (Array.isArray(this.product?.youtube_urls) ? this.product.youtube_urls.length : 0);
+    }
+
+    /** The uploaded files as thumbnails: images show, videos get an icon; the primary is marked. */
+    get mediaFiles() {
+        const files = this.product?.files?.toArray?.() ?? Array.from(this.product?.files ?? []);
+        const primary = this.product?.primary_image_uuid;
+
+        return files.map((file) => ({ file, isImage: isImageFile(get(file, 'content_type')), isPrimary: get(file, 'id') === primary }));
     }
 
     /** The video links as rows: the link, its YouTube id and thumbnail when it is a valid link. */
@@ -311,6 +321,79 @@ export default class StorefrontProductFormComponent extends Component {
         return issues;
     }
 
+    /**
+     * C's "Before it can be published" checklist, from the same rules as the issues: a name, a
+     * price (and a lower sale price while on sale), a category and an image. Each item ticks as
+     * its field fills. It shows for a new product, a draft, and a draft switched to Published.
+     */
+    get showsPublishChecklist() {
+        const product = this.product;
+
+        if (!product) {
+            return false;
+        }
+
+        if (product.isNew || product.status === 'draft') {
+            return true;
+        }
+
+        // Reading the tracked flag keeps this in step with edits to the status.
+        product.hasDirtyAttributes;
+
+        return product.changedAttributes?.()?.status?.[0] === 'draft';
+    }
+
+    get publishChecks() {
+        const product = this.product;
+
+        if (!product) {
+            return [];
+        }
+
+        const t = (key, options) => this.intl.t(`storefront.products.form.${key}`, options);
+        const name = String(product.name ?? '').trim();
+        const price = number(product.price);
+        const salePrice = number(product.sale_price);
+        const categoryName = get(product, 'category.name');
+        const hasCategory = Boolean(product.category_uuid || get(product, 'category.id'));
+        const images = this.mediaFiles.filter((file) => file.isImage).length || (product.primary_image_url && product.primary_image_uuid ? 1 : 0);
+        const checks = [
+            { id: 'name', isDone: Boolean(name), label: name ? t('checklist.name') : t('issues.name'), hint: name || t('checklist.name-help') },
+            { id: 'price', isDone: price !== null && price >= 0, label: price !== null && price >= 0 ? t('checklist.price') : t('issues.price'), hint: t('checklist.price-help') },
+        ];
+
+        if (product.is_on_sale) {
+            const saleOk = salePrice !== null && price !== null && salePrice < price;
+            checks.push({
+                id: 'sale_price',
+                isDone: saleOk,
+                label: saleOk ? t('checklist.sale-price') : t(salePrice === null ? 'issues.sale-price-missing' : 'issues.sale-price'),
+                hint: t('checklist.sale-price-help'),
+            });
+        }
+
+        checks.push(
+            { id: 'category', isDone: hasCategory, label: hasCategory ? t('checklist.category') : t('issues.category'), hint: categoryName ?? '' },
+            {
+                id: 'media',
+                isDone: images > 0,
+                label: t('checklist.image'),
+                hint: images > 0 ? t('checklist.image-count', { count: images }) : t('issues.media'),
+            }
+        );
+
+        return checks;
+    }
+
+    get publishReady() {
+        return this.publishChecks.every((check) => check.isDone);
+    }
+
+    /** Published stays shut while the checklist has open items, unless the product is already published. */
+    get publishLocked() {
+        return this.product?.status !== 'published' && !this.publishReady;
+    }
+
     /** Issue messages for one section, shown at its top. */
     issuesFor = (section) =>
         (this.product?.isNew && !this.saveAttempted ? [] : this.issues).filter((issue) => (SECTION_FOR_FIELD[issue.field] ?? 'product') === section).map((issue) => issue.message);
@@ -343,6 +426,28 @@ export default class StorefrontProductFormComponent extends Component {
     @action save(...args) {
         this.saveAttempted = true;
         return this.args.onSave?.(...args);
+    }
+
+    @action setStatus(status) {
+        if (status === 'published' && this.publishLocked) {
+            return;
+        }
+
+        this.product.status = status;
+    }
+
+    /** Deletes an uploaded image or video after asking, as the file card did, and takes it off the product. */
+    @action deleteFile(file) {
+        return this.modalsManager.confirm({
+            title: this.intl.t('storefront.component.file-record.delete-this-file'),
+            body: this.intl.t('storefront.component.file-record.delete-this-file-you-will-unable-recover'),
+            confirm: (modal) => {
+                file.destroyRecord();
+                this.product.files?.removeObject?.(file);
+                this.args.removeFile?.(file);
+                modal.done();
+            },
+        });
     }
 
     @action toggleMore() {

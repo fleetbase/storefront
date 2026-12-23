@@ -38,7 +38,7 @@
                                         <span class="storefront-create-order__place-name" title={{row.address}}><FaIcon @icon={{if (eq row.type "food_truck") "truck" "store"}} @size="xs" class="mr-1" />{{row.name}}</span>
                                     </td>
                                     <td class="is-right">
-                                        <input type="number" class="form-input form-input-sm storefront-product-inventory__number" value={{row.quantity}} disabled={{this.cannotEdit}} aria-label={{t "storefront.products.inventory.on-hand-for" location=row.name}} {{on "input" (fn this.setValue row "quantity")}} />
+                                        <input type="number" class="form-input form-input-sm storefront-product-inventory__number" value={{row.quantity}} placeholder="0" disabled={{this.cannotEdit}} aria-label={{t "storefront.products.inventory.on-hand-for" location=row.name}} {{on "input" (fn this.setValue row "quantity")}} />
                                     </td>
                                     <td class="is-right">{{row.reserved}}</td>
                                     <td class="is-right font-semibold {{if row.low 'text-amber-600'}} {{if (lt row.available 1) 'text-red-600'}}">{{row.available}}</td>

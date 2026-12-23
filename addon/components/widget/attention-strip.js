@@ -4,6 +4,10 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
 import { formatDistanceToNowStrict } from 'date-fns';
+import listenWhileAlive from '../../utils/listen-while-alive';
+
+/** How recent the route's attention load may be for the strip's first render to reuse it. */
+const ROUTE_LOAD_REUSE_MS = 10000;
 
 /**
  * The things a store operator acts on today, each deep-linking into where it is handled.
@@ -19,10 +23,11 @@ export default class WidgetAttentionStripComponent extends Component {
 
     constructor() {
         super(...arguments);
-        this.load.perform();
-        this.storefront.on('order.broadcasted', () => this.load.perform());
-        this.storefront.on('storefront.changed', () => this.load.perform());
-        this.storefront.on('order.accepted', () => this.load.perform());
+        // The storefront route loaded the counts on entry moments ago; take that load.
+        this.load.perform({ maxAge: ROUTE_LOAD_REUSE_MS });
+        listenWhileAlive(this, this.storefront, 'order.broadcasted', () => this.load.perform());
+        listenWhileAlive(this, this.storefront, 'storefront.changed', () => this.load.perform());
+        listenWhileAlive(this, this.storefront, 'order.accepted', () => this.load.perform());
     }
 
     get storeId() {
@@ -99,11 +104,11 @@ export default class WidgetAttentionStripComponent extends Component {
         return this.items.every((item) => item.count === 0);
     }
 
-    @task *load() {
+    @task *load(options = {}) {
         try {
             this.error = null;
             // The service holds the counts so the sidebar's Orders badge shows the same number.
-            this.data = yield this.storefront.loadAttention();
+            this.data = yield this.storefront.loadAttention(options);
         } catch (error) {
             this.error = error;
         }

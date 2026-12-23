@@ -1,4 +1,4 @@
-<div class="storefront-dashboard-widget flex h-full flex-col rounded-md border bg-white shadow-sm dark:bg-gray-800" ...attributes>
+<div class="storefront-dashboard-widget flex h-full flex-col rounded-md border storefront-tone-surface shadow-sm" ...attributes>
     <div class="storefront-widget-header">
         <div>
             <div class="storefront-widget-title">Customer Insights</div>
@@ -26,10 +26,10 @@
 
             <div class="storefront-repeat-rate">
                 <div class="mb-2 flex items-center justify-between text-xs">
-                    <span class="font-semibold text-gray-600 dark:text-gray-300">{{t "storefront.dashboard.widgets.repeat-rate"}}</span>
-                    <span class="font-bold text-gray-900 dark:text-white">{{this.data.repeat_rate}}%</span>
+                    <span class="font-semibold storefront-tone-muted">{{t "storefront.dashboard.widgets.repeat-rate"}}</span>
+                    <span class="font-bold storefront-tone-text">{{this.data.repeat_rate}}%</span>
                 </div>
-                <div class="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
+                <div class="h-2 overflow-hidden rounded-full storefront-tone-subtle">
                     <div class="h-full rounded-full bg-emerald-500" style={{this.returningPercentStyle}}></div>
                 </div>
             </div>

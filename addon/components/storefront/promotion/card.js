@@ -1,6 +1,8 @@
 import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import promotionLifecycle from '@fleetbase/storefront-engine/utils/promotion-lifecycle';
+import { promotionRuns } from '@fleetbase/storefront-engine/utils/promotion-summary';
+import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
 
 /**
  * A promotion on the shared card anatomy: what it gives, when it applies, how it is doing.
@@ -32,7 +34,7 @@ export default class StorefrontPromotionCardComponent extends Component {
             case 'percentage':
                 return `${promotion.value ?? 0}%`;
             case 'fixed_amount':
-                return this.intl.formatNumber((promotion.value ?? 0) / 100, { style: 'currency', currency: promotion.currency ?? 'USD' });
+                return formatCurrency(promotion.value ?? 0, promotion.currency ?? 'USD');
             case 'free_delivery':
                 return this.intl.t('storefront.promotions.types.free_delivery');
             case 'bogo': {
@@ -57,29 +59,16 @@ export default class StorefrontPromotionCardComponent extends Component {
 
         if (promotion?.min_subtotal) {
             return this.intl.t('storefront.promotions.card.cart-total-above', {
-                amount: this.intl.formatNumber(promotion.min_subtotal / 100, { style: 'currency', currency: promotion.currency ?? 'USD' }),
+                amount: formatCurrency(promotion.min_subtotal, promotion.currency ?? 'USD'),
             });
         }
 
         return this.intl.t('storefront.promotions.triggers.automatic');
     }
 
+    /** When it runs, as the table says it: "1 Dec – 31 Dec", "From 1 Dec" or "Always". */
     get windowLabel() {
-        const promotion = this.promotion;
-
-        if (promotion?.runsFrom && promotion?.runsUntil) {
-            return `${promotion.runsFrom} – ${promotion.runsUntil}`;
-        }
-
-        if (promotion?.runsFrom) {
-            return this.intl.t('storefront.promotions.card.starts', { date: promotion.runsFrom });
-        }
-
-        if (promotion?.runsUntil) {
-            return this.intl.t('storefront.promotions.card.ends', { date: promotion.runsUntil });
-        }
-
-        return this.intl.t('storefront.promotions.card.always');
+        return promotionRuns(this.promotion, this.intl);
     }
 
     get targetsLabel() {

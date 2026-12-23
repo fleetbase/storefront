@@ -1,0 +1,48 @@
+{{! Record forms the Storefront pages open (storefrontFormSheet.show), each a sheet over the page: the form draws the fields, the sheet the title and the Cancel / save footer the modal had. }}
+{{#each this.formSheet.sheets key="id" as |sheet|}}
+    <Layout::OverlaySheet
+        @title={{sheet.options.title}}
+        @width={{or sheet.options.sheetWidth "560px"}}
+        @classicWidth={{or sheet.options.classicWidth "600px"}}
+        @resizable={{true}}
+        @minWidth={{420}}
+        @backdrop={{true}}
+        @onClose={{fn this.formSheet.decline sheet}}
+        @bodyClass="storefront-form-sheet-body"
+        data-test-storefront-form-sheet={{sheet.component}}
+    >
+        <:header>
+            <div class="storefront-panel-heading__title">{{sheet.options.title}}</div>
+            {{#if sheet.options.subtitle}}
+                <div class="storefront-panel-heading__meta">{{sheet.options.subtitle}}</div>
+            {{/if}}
+        </:header>
+        <:body>
+            {{component sheet.component options=sheet.options inSheet=true}}
+        </:body>
+        <:footer>
+            <div class="storefront-form-sheet-footer">
+                {{#unless sheet.options.hideDeclineButton}}
+                    <Button
+                        @text={{or sheet.options.declineButtonText (t "common.cancel")}}
+                        @disabled={{sheet.options.isLoading}}
+                        @onClick={{fn this.formSheet.decline sheet}}
+                        data-test-storefront-form-sheet-cancel
+                    />
+                {{/unless}}
+                {{#unless sheet.options.hideAcceptButton}}
+                    <Button
+                        @type={{or sheet.options.acceptButtonScheme "primary"}}
+                        @icon={{sheet.options.acceptButtonIcon}}
+                        @text={{or sheet.options.acceptButtonText (t "common.save")}}
+                        @helpText={{sheet.options.acceptButtonHelpText}}
+                        @disabled={{sheet.options.acceptButtonDisabled}}
+                        @isLoading={{sheet.options.isLoading}}
+                        @onClick={{fn this.formSheet.confirm sheet}}
+                        data-test-storefront-form-sheet-accept
+                    />
+                {{/unless}}
+            </div>
+        </:footer>
+    </Layout::OverlaySheet>
+{{/each}}

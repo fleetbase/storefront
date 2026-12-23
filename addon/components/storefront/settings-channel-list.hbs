@@ -1,0 +1,12 @@
+{{! Notification channels as settings rows: name and service, with send test, edit and delete. }}
+{{#each @channels as |channel|}}
+    <Settings::Row @label={{channel.name}} @sub={{smart-humanize channel.scheme}} data-test-channel={{channel.id}}>
+        {{#unless (eq channel.scheme "apple_sign_in")}}
+            <Button @size="xs" @type="link" @icon="paper-plane" @helpText={{t "storefront.settings.notification.send-test"}} @onClick={{fn @onTest channel}} />
+        {{/unless}}
+        <Button @size="xs" @type="link" @icon="pencil" @helpText={{t "storefront.common.edit"}} @onClick={{fn @onEdit channel null}} @permission="storefront update notification-channel" />
+        <Button @size="xs" @type="link" @icon="trash" @helpText={{t "storefront.common.delete"}} @onClick={{fn @onDelete channel}} @permission="storefront delete notification-channel" />
+    </Settings::Row>
+{{else}}
+    <div class="fb-settings-empty">{{t "storefront.settings.notification.empty"}}</div>
+{{/each}}

@@ -1,0 +1,22 @@
+<table class="pk-t pk-tight pk-ptab-matrix">
+    <thead><tr><th class="pk-fill">{{t "storefront.pallet.pallet-variant"}}</th><th>{{t "storefront.pallet.sku"}}</th><th>{{t "storefront.pallet.storefront-variant"}}</th><th>{{t "storefront.pallet.match"}}</th></tr></thead>
+    <tbody>
+        {{#each this.rows key="uuid" as |row|}}
+            <tr>
+                <td class="pk-fill pk-strong" title={{row.name}}>{{row.name}}</td><td class="pk-mono pk-ptab-cut" title={{row.sku}}>{{or row.sku "—"}}</td>
+                <td><select class="pk-in pk-ptab-mappick {{if row.isLoose 'pk-dirty'}}" aria-label={{t "storefront.pallet.storefront-variant-for-name" name=row.name}} disabled={{@with.disabled}} {{on "change" (fn this.pick row)}}>
+                    <option value="" selected={{row.isLoose}}>{{if @with.isNew (t "storefront.pallet.leave-it-out") (t "storefront.pallet.leave-unlinked")}}</option>
+                    <option value="create" selected={{eq row.choice "create"}}>{{t "storefront.pallet.create-in-storefront"}}</option>
+                    {{#each row.options key="uuid" as |choice|}}<option value={{choice.uuid}} selected={{choice.isPicked}} disabled={{choice.isTaken}}>{{choice.label}}</option>{{/each}}
+                </select></td>
+                <td><span class="pk-b {{row.state.tone}}">{{row.state.text}}</span></td>
+            </tr>
+        {{/each}}
+    </tbody>
+</table>
+{{#if this.loose.length}}
+    <div class="pk-row pk-wrap pk-ptab-mapnote"><span class="pk-hint">{{t "storefront.pallet.count-variants-have-no-match-so" count=this.loose.length}}</span><button type="button" class="pk-btn pk-sm" disabled={{@with.disabled}} {{on "click" this.createAll}}>{{t "storefront.pallet.create-count-them-in-storefront" count=this.loose.length}}</button></div>
+{{/if}}
+{{#if (and this.unmatched.length (not @with.isNew))}}
+    <div class="pk-callout pk-info pk-ptab-mapnote"><@kit.Icon @name="info" /><span>{{t "storefront.pallet.storefront-also-has-names-with-no" names=this.unmatchedNames count=this.unmatched.length}}</span></div>
+{{/if}}

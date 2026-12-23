@@ -1,0 +1,120 @@
+{{! The network's Checkout rules, across its stores. }}
+<Settings::Page @title={{t "storefront.settings.sections.checkout-rules"}} data-test-network-settings-checkout>
+    <Settings::Section @title={{t "storefront.settings.sections.ordering"}} @tip={{t "storefront.settings.sections.network-rules-lede"}}>
+        <Storefront::SettingRule
+            @label={{t "storefront.common.online"}}
+            @description={{t "storefront.settings.rules.online-network"}}
+            @value={{@model.online}}
+            @onToggle={{fn this.setAttribute "online"}}
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.multi-cart-label"}}
+            @description={{t "storefront.settings.rules.multi-cart"}}
+            @value={{@model.options.multi_cart_enabled}}
+            @onToggle={{fn this.setOption "multi_cart_enabled"}}
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.pickup-label"}}
+            @description={{t "storefront.settings.rules.pickup"}}
+            @value={{@model.options.pickup_enabled}}
+            @onToggle={{fn this.setOption "pickup_enabled"}}
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.minimum-label"}}
+            @description={{t "storefront.settings.rules.minimum"}}
+            @value={{@model.options.required_checkout_min}}
+            @onToggle={{fn this.setOption "required_checkout_min"}}
+        >
+            <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.config-switches.minimum-order-amount-input-label"}} class="is-bare">
+                <MoneyInput @wrapperClass="mb-0" @value={{@model.options.required_checkout_min_amount}} @onChange={{fn (mut @model.options.required_checkout_min_amount)}} @currency={{@model.currency}} />
+            </Settings::Row>
+        </Storefront::SettingRule>
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.auto-accept-label"}}
+            @description={{t "storefront.settings.rules.auto-accept"}}
+            @value={{@model.options.auto_accept_orders}}
+            @onToggle={{fn this.setOption "auto_accept_orders"}}
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.auto-dispatch-label"}}
+            @description={{t "storefront.settings.rules.auto-dispatch"}}
+            @value={{@model.options.auto_dispatch}}
+            @onToggle={{fn this.setOption "auto_dispatch"}}
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.reviews-label"}}
+            @description={{t "storefront.settings.rules.reviews"}}
+            @value={{@model.options.reviews_enabled}}
+            @onToggle={{fn this.setOption "reviews_enabled"}}
+        />
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.payment"}}>
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.tips-label"}}
+            @description={{t "storefront.settings.rules.tips"}}
+            @value={{@model.options.tips_enabled}}
+            @onToggle={{fn this.setOption "tips_enabled"}}
+        >
+            {{#if @model.options.multi_cart_enabled}}
+                <Settings::Row @label={{t "storefront.settings.rules.split-tips-label"}} @sub={{t "storefront.settings.rules.split-tips"}} class="is-bare">
+                    <Toggle
+                        @isToggled={{@model.options.split_tips_across_stores}}
+                        @onToggle={{fn this.setOption "split_tips_across_stores"}}
+                        aria-label={{t "storefront.settings.rules.split-tips-label"}}
+                    />
+                </Settings::Row>
+            {{/if}}
+        </Storefront::SettingRule>
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.delivery-tips-label"}}
+            @description={{t "storefront.settings.rules.delivery-tips"}}
+            @value={{@model.options.delivery_tips_enabled}}
+            @onToggle={{fn this.setOption "delivery_tips_enabled"}}
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.cod-label"}}
+            @description={{t "storefront.settings.rules.cod"}}
+            @value={{@model.options.cod_enabled}}
+            @onToggle={{fn this.setOption "cod_enabled"}}
+        />
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.tax-label"}}
+            @description={{t "storefront.settings.rules.tax"}}
+            @value={{@model.options.tax_enabled}}
+            @onToggle={{fn this.setOption "tax_enabled"}}
+        >
+            <Settings::Row
+                @label={{t "storefront.networks.index.network.index.general-network-settings-form.config-switches.tax-percentage-input-label"}}
+                @sub={{t "storefront.networks.index.network.index.general-network-settings-form.config-switches.tax-percentage-input-help-text"}}
+                class="is-bare"
+            >
+                <Settings::Unit @unit="%">
+                    <Input
+                        @type="number"
+                        @value={{@model.options.tax_percentage}}
+                        placeholder="0"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        class="form-input"
+                        aria-label={{t "storefront.networks.index.network.index.general-network-settings-form.config-switches.tax-percentage-input-label"}}
+                    />
+                </Settings::Unit>
+            </Settings::Row>
+        </Storefront::SettingRule>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.sections.delivery"}}>
+        <Storefront::SettingRule
+            @label={{t "storefront.settings.rules.pod-label"}}
+            @description={{t "storefront.settings.rules.pod"}}
+            @value={{@model.options.require_pod}}
+            @onToggle={{fn this.setOption "require_pod"}}
+        >
+            <Settings::Row @label={{t "storefront.networks.index.network.index.general-network-settings-form.config-switches.proof-of-delivery-method-label"}} class="is-bare">
+                <Select @options={{this.podMethods}} @optionValue="value" @optionLabel="name" @value={{@model.pod_method}} @onSelect={{fn this.setAttribute "pod_method"}} />
+            </Settings::Row>
+        </Storefront::SettingRule>
+    </Settings::Section>
+</Settings::Page>

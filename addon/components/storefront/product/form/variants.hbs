@@ -1,58 +1,59 @@
-{{! Each variant is a group: its name and rules, then its options as a small table, Add option under it. }}
-<div class="storefront-option-groups" data-test-product-variants>
-    {{#each @product.variants as |variant|}}
-        <div class="storefront-option-group" data-test-product-variant={{variant.name}}>
-            <div class="storefront-option-group__head">
-                <div class="storefront-option-group__title">
-                    <strong>{{n-a variant.name}}</strong>
-                    <span class="storefront-option-group__meta">
-                        {{if variant.is_required (t "storefront.products.form.variants.required") (t "storefront.products.form.variants.optional")}}
-                        ·
-                        {{if variant.is_multiselect (t "storefront.products.form.variants.multiple") (t "storefront.products.form.variants.pick-one")}}
-                        ·
-                        {{t "storefront.products.form.variants.options-count" count=variant.options.length}}
-                    </span>
-                </div>
-                <div class="storefront-option-group__actions">
-                    <Button @size="xs" @icon="pencil" @helpText={{t "storefront.products.form.variants.edit"}} aria-label={{t "storefront.products.form.variants.edit"}} @onClick={{fn @editProductVariant variant}} @permission="storefront update product-variant" />
-                    <Button @size="xs" @icon="trash" @helpText={{t "storefront.products.form.variants.remove"}} aria-label={{t "storefront.products.form.variants.remove"}} @onClick={{fn @removeProductVariant variant}} @permission="storefront delete product-variant" />
-                </div>
-            </div>
-            {{#if variant.options.length}}
-                <table class="storefront-option-group__table">
-                    <thead>
+{{! C1: variants as one editable table. A variant's rows share its name and rule; its options are edited in place, Add option under them. }}
+{{#if @product.variants.length}}
+    <div class="storefront-product-grid-table" data-test-product-variants>
+        <table>
+            <thead>
+                <tr>
+                    <th class="is-group">{{t "storefront.products.form.variants.variant"}}</th>
+                    <th>{{t "storefront.products.form.variants.option"}}</th>
+                    <th>{{t "storefront.common.description"}}</th>
+                    <th class="is-cost">{{t "storefront.products.form.variants.extra-cost"}}</th>
+                    <th class="is-rule">{{t "storefront.products.form.variants.rule"}}</th>
+                </tr>
+            </thead>
+            {{#each @product.variants as |variant|}}
+                <tbody data-test-product-variant={{variant.name}}>
+                    {{#each variant.options as |variantOption index|}}
                         <tr>
-                            <th>{{t "storefront.products.form.variants.option"}}</th>
-                            <th>{{t "storefront.common.description"}}</th>
-                            <th class="storefront-option-group__cost">{{t "storefront.products.form.variants.extra-cost"}}</th>
-                            <th class="storefront-option-group__remove"><span class="sr-only">{{t "common.remove"}}</span></th>
+                            <td class="is-group">{{#if (eq index 0)}}<strong title={{variant.name}}>{{n-a variant.name}}</strong>{{/if}}</td>
+                            <td><Input @type="text" @value={{variantOption.name}} class="form-input form-input-sm w-full" placeholder={{t "storefront.products.form.variants.option-name"}} aria-label={{t "storefront.products.form.variants.option-name"}} disabled={{cannot "storefront update product-variant-option"}} /></td>
+                            <td><Input @type="text" @value={{variantOption.description}} class="form-input form-input-sm w-full" placeholder={{t "storefront.products.form.variants.option-description"}} aria-label={{t "storefront.products.form.variants.option-description"}} disabled={{cannot "storefront update product-variant-option"}} /></td>
+                            <td class="is-cost"><MoneyInput class="w-full" @currency={{or @product.currency @activeStore.currency}} @canSelectCurrency={{false}} @value={{variantOption.additional_cost}} @onChange={{fn (mut variantOption.additional_cost)}} @disabled={{cannot "storefront update product-variant-option"}} /></td>
+                            <td class="is-rule">
+                                <span class="storefront-product-grid-table__rule">{{#if (eq index 0)}}{{if variant.is_required (t "storefront.products.form.variants.required") (t "storefront.products.form.variants.optional")}} · {{if variant.is_multiselect (t "storefront.products.form.variants.multiple") (t "storefront.products.form.variants.pick-one")}}{{/if}}</span>
+                                <Button @size="xs" @icon="times" @helpText={{t "common.remove"}} aria-label={{t "common.remove"}} @onClick={{fn @removeVariantOption variant index}} @permission="storefront delete product-variant-option" />
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {{#each variant.options as |variantOption index|}}
-                            <tr>
-                                <td><Input @type="text" @value={{variantOption.name}} class="form-input form-input-sm w-full" placeholder={{t "storefront.products.form.variants.option-name"}} aria-label={{t "storefront.products.form.variants.option-name"}} disabled={{cannot "storefront update product-variant-option"}} /></td>
-                                <td><Input @type="text" @value={{variantOption.description}} class="form-input form-input-sm w-full" placeholder={{t "storefront.products.form.variants.option-description"}} aria-label={{t "storefront.products.form.variants.option-description"}} disabled={{cannot "storefront update product-variant-option"}} /></td>
-                                <td class="storefront-option-group__cost"><MoneyInput class="w-full" @currency={{or @product.currency @activeStore.currency}} @canSelectCurrency={{false}} @value={{variantOption.additional_cost}} @disabled={{cannot "storefront update product-variant-option"}} /></td>
-                                <td class="storefront-option-group__remove"><Button @size="xs" @icon="times" @helpText={{t "common.remove"}} aria-label={{t "common.remove"}} @onClick={{fn @removeVariantOption variant index}} @permission="storefront delete product-variant-option" /></td>
-                            </tr>
-                        {{/each}}
-                    </tbody>
-                </table>
-            {{else}}
-                <div class="storefront-option-group__empty">{{t "storefront.products.form.fields.no-options"}}</div>
-            {{/if}}
-            {{#if (can "storefront create product-variant-option")}}
-                <button type="button" class="storefront-create-order__text-action storefront-option-group__add" {{on "click" (fn @addVariantOption variant)}} data-test-variant-add-option>
-                    <FaIcon @icon="plus" @size="xs" />
-                    {{t "storefront.products.form.variants.add-option"}}
-                </button>
-            {{/if}}
-        </div>
-    {{else}}
-        <div class="storefront-panel-empty storefront-panel-empty--inline">
-            <span class="storefront-panel-empty__icon"><FaIcon @icon="layer-group" /></span>
-            <div class="storefront-panel-empty__help">{{t "storefront.products.form.variants.none"}}</div>
-        </div>
-    {{/each}}
-</div>
+                    {{else}}
+                        <tr>
+                            <td class="is-group"><strong title={{variant.name}}>{{n-a variant.name}}</strong></td>
+                            <td colspan="3" class="is-muted">{{t "storefront.products.form.fields.no-options"}}</td>
+                            <td class="is-rule"><span class="storefront-product-grid-table__rule">{{if variant.is_required (t "storefront.products.form.variants.required") (t "storefront.products.form.variants.optional")}}</span></td>
+                        </tr>
+                    {{/each}}
+                    <tr class="is-add">
+                        <td></td>
+                        <td colspan="4">
+                            <div class="storefront-product-grid-table__add">
+                                {{#if (can "storefront create product-variant-option")}}
+                                    <button type="button" class="storefront-create-order__text-action" {{on "click" (fn @addVariantOption variant)}} data-test-variant-add-option>
+                                        <FaIcon @icon="plus" @size="xs" />
+                                        {{t "storefront.products.form.variants.add-option-to" name=(n-a variant.name)}}
+                                    </button>
+                                {{/if}}
+                                <span class="storefront-product-grid-table__spacer"></span>
+                                <Button @size="xs" @icon="pencil" @helpText={{t "storefront.products.form.variants.edit"}} aria-label={{t "storefront.products.form.variants.edit"}} @onClick={{fn @editProductVariant variant}} @permission="storefront update product-variant" />
+                                <Button @size="xs" @icon="trash" @helpText={{t "storefront.products.form.variants.remove"}} aria-label={{t "storefront.products.form.variants.remove"}} @onClick={{fn @removeProductVariant variant}} @permission="storefront delete product-variant" />
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            {{/each}}
+        </table>
+    </div>
+{{else}}
+    <div class="storefront-product-grid-table__empty" data-test-product-variants>
+        <FaIcon @icon="layer-group" />
+        <span>{{t "storefront.products.form.variants.none"}}</span>
+    </div>
+{{/if}}

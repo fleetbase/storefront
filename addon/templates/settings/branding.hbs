@@ -1,0 +1,37 @@
+{{! The store's Branding: logo, backdrop and map marker (saved by the settings bar), then its images and videos, which save as they upload. }}
+<Settings::Page @title={{t "storefront.settings.sections.branding"}} data-test-settings-branding>
+    <Settings::Section @title={{t "storefront.settings.sections.brand"}}>
+        <Settings::Row @label={{t "storefront.common.logo"}} @sub={{t "storefront.settings.index.logo-help-text"}}>
+            <Storefront::SettingsMedia
+                @src={{@model.logo_url}}
+                @alt={{concat @model.name " logo"}}
+                @label={{t "storefront.settings.index.upload-new-logo"}}
+                @onFileAdded={{fn this.uploadFile "storefront_logo"}}
+            />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.common.backdrop"}} @sub={{t "storefront.settings.index.backdrop-help-text"}}>
+            <Storefront::SettingsMedia
+                @src={{@model.backdrop_url}}
+                @alt={{concat @model.name " backdrop"}}
+                @wide={{true}}
+                @label={{t "storefront.settings.index.upload-new-backdrop"}}
+                @onFileAdded={{fn this.uploadFile "storefront_backdrop"}}
+            />
+        </Settings::Row>
+        <Settings::Row @label={{t "storefront.settings.index.map-marker"}} @sub={{t "storefront.settings.index.map-marker-help-text"}}>
+            <Select @options={{this.mapMarkers}} @optionValue="value" @optionLabel="name" @value={{this.mapMarker.value}} @onSelect={{this.setMapMarker}} data-test-settings-map-marker />
+        </Settings::Row>
+    </Settings::Section>
+
+    <Settings::Section @title={{t "storefront.settings.index.images-videos"}} @count={{@model.files.length}} data-settings-ignore>
+        <Settings::Row @stacked={{true}}>
+            <Storefront::SettingsMediaLibrary
+                @files={{@model.files}}
+                @queue={{this.uploadQueue}}
+                @accept={{this.acceptedFileTypes}}
+                @onFileAdded={{this.queueFile}}
+                @onRemove={{this.removeFile}}
+            />
+        </Settings::Row>
+    </Settings::Section>
+</Settings::Page>

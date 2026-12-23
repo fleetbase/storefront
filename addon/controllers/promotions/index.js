@@ -5,6 +5,7 @@ import { action } from '@ember/object';
 import { getOwner } from '@ember/application';
 import { debounce } from '@ember/runloop';
 import promotionLifecycle from '@fleetbase/storefront-engine/utils/promotion-lifecycle';
+import { format } from 'date-fns';
 
 export default class PromotionsIndexController extends BaseController {
     @service store;
@@ -62,7 +63,54 @@ export default class PromotionsIndexController extends BaseController {
     }
 
     get isCards() {
-        return this.view !== 'table';
+        return this.view !== 'table' && this.view !== 'calendar';
+    }
+
+    /** The calendar (Promotions B's timeline as an alternate view): which promotions run when. */
+    get isCalendar() {
+        return this.view === 'calendar';
+    }
+
+    /** The page's views, switched from the canvas' view switch (or the header's toggle in the classic layout). */
+    get views() {
+        return [
+            { id: 'cards', label: this.intl.t('storefront.promotions.hub.cards') },
+            { id: 'table', label: this.intl.t('storefront.promotions.hub.table'), count: this.rows.length },
+            { id: 'calendar', label: this.intl.t('storefront.promotions.hub.calendar') },
+        ];
+    }
+
+    get currentView() {
+        return this.isCalendar ? 'calendar' : this.isCards ? 'cards' : 'table';
+    }
+
+    /** The overview's tiles: active (automatic and with a code), scheduled (next start), discount given and redemptions. */
+    get kpis() {
+        const rows = this.allRows;
+        const active = rows.filter((promotion) => this.tabOf(promotion) === 'active');
+        const scheduled = rows.filter((promotion) => this.tabOf(promotion) === 'scheduled').sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
+        const nextStart = scheduled[0]?.starts_at ? format(new Date(scheduled[0].starts_at), 'd MMM') : null;
+        const given = rows.reduce((sum, promotion) => sum + Number(promotion.stats?.discount_given ?? 0), 0);
+        const redemptions = rows.reduce((sum, promotion) => sum + Number(promotion.stats?.redemptions ?? 0), 0);
+
+        return {
+            active: active.length,
+            activeHint: this.intl.t('storefront.promotions.hub.automatic-and-code', {
+                automatic: active.filter((promotion) => promotion.trigger !== 'code').length,
+                code: active.filter((promotion) => promotion.trigger === 'code').length,
+            }),
+            scheduled: scheduled.length,
+            scheduledHint: nextStart ? this.intl.t('storefront.promotions.hub.next-starts', { date: nextStart }) : this.intl.t('storefront.promotions.hub.none-scheduled'),
+            given,
+            givenHint: this.intl.t('storefront.promotions.hub.kpi-discount-hint', { count: rows.length }),
+            redemptions,
+            redemptionsHint: this.intl.t('storefront.promotions.hub.kpi-redemptions-hint', { count: rows.filter((promotion) => Number(promotion.stats?.redemptions ?? 0) > 0).length }),
+        };
+    }
+
+    /** The calendar's "Edit campaign": the hub's campaigns tab. */
+    @action openCampaigns() {
+        return getOwner(this).lookup('controller:promotions')?.openTab?.({ route: 'promotions.campaigns' });
     }
 
     /**
@@ -85,8 +133,8 @@ export default class PromotionsIndexController extends BaseController {
                 id: 'name',
                 label: this.intl.t('storefront.promotions.common.name'),
                 valuePath: 'name',
-                width: '22%',
-                cellComponent: 'table/cell/anchor',
+                width: '26%',
+                cellComponent: 'storefront/promotion/name-cell',
                 action: this.editPromotion,
                 resizable: true,
             },
@@ -111,14 +159,14 @@ export default class PromotionsIndexController extends BaseController {
                 label: this.intl.t('storefront.promotions.common.status'),
                 valuePath: 'lifecycleStatus',
                 width: '10%',
-                cellComponent: 'table/cell/status',
+                cellComponent: 'storefront/promotion/status-cell',
                 resizable: true,
             },
             {
                 id: 'runs-from',
                 label: this.intl.t('storefront.promotions.list.runs'),
                 valuePath: 'runsFrom',
-                width: '18%',
+                width: '14%',
                 cellComponent: 'storefront/promotion/runs-cell',
                 resizable: true,
             },
@@ -127,6 +175,8 @@ export default class PromotionsIndexController extends BaseController {
                 label: this.intl.t('storefront.promotions.list.redemptions'),
                 valuePath: 'redemptionsCount',
                 width: '10%',
+                cellComponent: 'storefront/promotion/count-cell',
+                cellClassNames: 'storefront-promo-table__number',
                 resizable: true,
             },
             {
@@ -134,8 +184,7 @@ export default class PromotionsIndexController extends BaseController {
                 label: this.intl.t('storefront.promotions.list.discount-given'),
                 valuePath: 'discountGiven',
                 width: '12%',
-                cellComponent: 'table/cell/currency',
-                currencyPath: 'currency',
+                cellComponent: 'storefront/promotion/money-cell',
                 resizable: true,
             },
             {
@@ -180,7 +229,7 @@ export default class PromotionsIndexController extends BaseController {
                         id: 'delete-promotion',
                         label: this.intl.t('storefront.promotions.common.delete'),
                         fn: this.deletePromotion,
-                        class: 'text-red-700 hover:text-red-800',
+                        class: 'storefront-menu-item--danger',
                         permission: 'storefront delete promotion',
                     },
                 ],

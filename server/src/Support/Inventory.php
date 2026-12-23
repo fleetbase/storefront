@@ -11,6 +11,7 @@ use Fleetbase\Storefront\Models\InventoryReservation;
 use Fleetbase\Storefront\Models\Product;
 use Fleetbase\Storefront\Models\ProductInventory;
 use Fleetbase\Storefront\Models\StoreLocation;
+use Fleetbase\Storefront\Support\Pallet\OrderSync;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -60,6 +61,7 @@ class Inventory
      */
     public static function reserve(Checkout $checkout, ?Cart $cart = null): array
     {
+        OrderSync::checkout($checkout->uuid);
         if (!static::enabled()) {
             return [];
         }
@@ -111,6 +113,7 @@ class Inventory
      */
     public static function commit(Checkout $checkout, Order $order): void
     {
+        OrderSync::order($order->uuid);
         if (!static::enabled()) {
             return;
         }
@@ -147,6 +150,7 @@ class Inventory
      */
     public static function release(Checkout $checkout): int
     {
+        OrderSync::checkout($checkout->uuid);
         if (!static::enabled()) {
             return 0;
         }

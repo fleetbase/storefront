@@ -32,6 +32,7 @@ export default class StorefrontService extends Service.extend(Evented) {
     @service notifications;
     @service currentUser;
     @service modalsManager;
+    @service storefrontFormSheet;
     @service abilities;
     @service socket;
     @tracked activeStoreId;
@@ -39,12 +40,19 @@ export default class StorefrontService extends Service.extend(Evented) {
     @tracked pendingInvitations = [];
     /** The store's "needs attention" counts (orders to confirm, pickups ready, ...), shared by the dashboard strip and the sidebar badge. */
     @tracked attention = null;
+
+    /** The latest attention load: `{ storeId, startedAt, promise }`. */
+    attentionLoad = null;
+
     /**
      * Stores and networks created since the engine loaded its lists: the context switcher's
      * lists are loaded once, so it shows these until the next reload includes them.
      */
     @tracked createdStores = [];
     @tracked createdNetworks = [];
+
+    /** Whether a page shows its records on the canvas backdrop map (the trucks' map view), so it claims no window. */
+    @tracked showsBackdropMap = false;
 
     get hostRouter() {
         const owner = getOwner(this);
@@ -216,22 +224,42 @@ export default class StorefrontService extends Service.extend(Evented) {
 
     /**
      * Loads the active store's attention counts from the analytics endpoint.
+     *
+     * The route loads them on entry (for the sidebar's Orders badge) and the dashboard's
+     * attention strip loads them as it renders, moments later. With `maxAge` a caller takes
+     * a load of the same store started that recently, in flight or settled, instead of
+     * asking again; without it (an order event, a store switch) it always asks again.
+     *
+     * @param {Object} [options]
+     * @param {Number} [options.maxAge=0] How old, in ms, a load of the same store may be.
+     * @return {Promise<Object|null>}
      */
-    async loadAttention() {
+    loadAttention({ maxAge = 0 } = {}) {
         const storeId = this.activeStore?.public_id ?? this.activeStore?.id;
 
         if (!storeId) {
             this.attention = null;
-            return null;
+            return Promise.resolve(null);
         }
 
-        try {
-            this.attention = await this.fetch.get('analytics/attention', { storefront: storeId }, { namespace: 'storefront/int/v1' });
-        } catch {
-            this.attention = null;
+        const last = this.attentionLoad;
+        if (maxAge > 0 && last?.storeId === storeId && Date.now() - last.startedAt <= maxAge) {
+            return last.promise;
         }
 
-        return this.attention;
+        const promise = (async () => {
+            try {
+                this.attention = await this.fetch.get('analytics/attention', { storefront: storeId }, { namespace: 'storefront/int/v1' });
+            } catch {
+                this.attention = null;
+            }
+
+            return this.attention;
+        })();
+
+        this.attentionLoad = { storeId, startedAt: Date.now(), promise };
+
+        return promise;
     }
 
     /**
@@ -374,13 +402,19 @@ export default class StorefrontService extends Service.extend(Evented) {
             store.setProperties({ currency });
         }
 
-        this.modalsManager.show('modals/create-store', {
+        this.storefrontFormSheet.show('modals/create-store', {
             title: this.intl.t('storefront.service.storefront.create-new-storefront'),
             acceptButtonIcon: 'check',
             acceptButtonIconPrefix: 'fas',
             declineButtonIcon: 'times',
             declineButtonIconPrefix: 'fas',
             store,
+            // A cancelled create left its new store in the store.
+            onDecline: () => {
+                if (store.isNew) {
+                    store.rollbackAttributes();
+                }
+            },
             confirm: async (modal) => {
                 modal.startLoading();
 
@@ -435,7 +469,7 @@ export default class StorefrontService extends Service.extend(Evented) {
             network.setProperties({ currency });
         }
 
-        this.modalsManager.show('modals/create-network', {
+        this.storefrontFormSheet.show('modals/create-network', {
             title: this.intl.t('storefront.networks.index.create-new-network'),
             acceptButtonIcon: 'check',
             acceptButtonIconPrefix: 'fas',
@@ -490,7 +524,7 @@ export default class StorefrontService extends Service.extend(Evented) {
     createCustomer({ onSaved } = {}) {
         const draft = new CustomerDraft();
 
-        this.modalsManager.show('modals/new-customer', {
+        this.storefrontFormSheet.show('modals/new-customer', {
             title: this.intl.t('storefront.customers.create.title'),
             acceptButtonText: this.intl.t('storefront.customers.create.save'),
             acceptButtonIcon: 'check',
@@ -535,7 +569,7 @@ export default class StorefrontService extends Service.extend(Evented) {
             }
         };
 
-        this.modalsManager.show('modals/store-location-form', {
+        this.storefrontFormSheet.show('modals/store-location-form', {
             title: this.intl.t('storefront.customers.addresses.new-title', { name: customer.name }),
             acceptButtonText: this.intl.t('storefront.customers.addresses.save'),
             acceptButtonIcon: 'check',
@@ -545,7 +579,7 @@ export default class StorefrontService extends Service.extend(Evented) {
                 const name = place.name;
                 place.setProperties({ ...selected, name: name || selected.name });
 
-                const coordinatesInput = this.modalsManager.getOption('coordinatesInputComponent');
+                const coordinatesInput = this.storefrontFormSheet.getOption('coordinatesInputComponent');
                 const coordinates = selected.location?.coordinates;
                 if (coordinatesInput && Array.isArray(coordinates)) {
                     const [longitude, latitude] = coordinates;
@@ -553,7 +587,7 @@ export default class StorefrontService extends Service.extend(Evented) {
                 }
             },
             setCoordinatesInput: (coordinatesInput) => {
-                this.modalsManager.setOption('coordinatesInputComponent', coordinatesInput);
+                this.storefrontFormSheet.setOption('coordinatesInputComponent', coordinatesInput);
             },
             updatePlaceCoordinates: ({ latitude, longitude }) => {
                 place.setProperties({ location: new Point(longitude, latitude) });

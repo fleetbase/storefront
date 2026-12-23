@@ -1,69 +1,91 @@
-<Layout::Resource::Card class="storefront-card storefront-truck-card" data-test-storefront-truck-card ...attributes as |Card|>
-    <Card.header class={{@headerClass}}>
+{{! A truck on the trucks grid (C): its map tile, the vehicle and driver, what it sells now, where it serves and today's orders.
+    @compact (a network's board): no map tile and no buttons. }}
+<Layout::Resource::Card class="storefront-card storefront-truck-card {{if @compact 'is-compact'}}" data-test-storefront-truck-card ...attributes as |Card|>
+    {{#unless @compact}}
+        <Card.body class="storefront-truck-card__media {{@bodyClass}}">
+            <Storefront::Truck::Tile @truck={{this.truck}} />
+        </Card.body>
+    {{/unless}}
+    <Card.header class="storefront-truck-card__head {{@headerClass}}">
         <RegistryYield @registry="storefront:component:truck:card:header:start" as |RegistryComponent|>
             <RegistryComponent @truck={{this.truck}} @resource={{this.truck}} />
         </RegistryYield>
-        {{! The title opens the truck; the vehicle opens from the menu (Open vehicle) or its summary. }}
-        <Vehicle::Pill
-            @vehicle={{this.vehicle}}
-            @titleFallback={{t "storefront.trucks.card.no-vehicle"}}
-            @subtitle={{or this.driverName (t "storefront.trucks.card.no-driver")}}
-            @showOnlineIndicator={{true}}
-            @static={{not (or this.openTruck this.vehicle.id)}}
-            @onClick={{this.openTruck}}
-            class="storefront-card__identity"
-            data-test-truck-vehicle
-        />
+        <span class="storefront-truck-map-card__dot {{if this.isOnline 'is-online'}}" aria-hidden="true"></span>
+        <div class="storefront-truck-card__identity" data-test-truck-vehicle>
+            {{#if this.openTruck}}
+                <button type="button" class="storefront-truck-card__name" {{on "click" this.openTruck}}>{{this.name}}</button>
+            {{else}}
+                <span class="storefront-truck-card__name">{{this.name}}</span>
+            {{/if}}
+            <span class="storefront-truck-card__driver">{{or this.driverName (t "storefront.trucks.card.no-driver")}}</span>
+        </div>
+        <DropdownButton @icon="ellipsis-h" @size="xs" @iconPrefix="fas" @renderInPlace={{false}} @helpText={{t "storefront.common.more"}} data-test-truck-menu as |dd|>
+            <div class="next-dd-menu mt-1 mx-0">
+                <div class="px-1">
+                    {{#if @onEdit}}
+                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd @onEdit this.truck)}} data-test-truck-edit><FaIcon @icon="pencil" class="mr-1" />{{t
+                                "storefront.common.edit"
+                            }}</a>
+                    {{/if}}
+                    {{#if @onAssignCatalogs}}
+                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd @onAssignCatalogs this.truck)}} data-test-truck-catalogs><FaIcon
+                                @icon="book-open"
+                                class="mr-1"
+                            />{{t "storefront.trucks.card.assign-catalogs"}}</a>
+                    {{/if}}
+                    {{#if (and @onOpenVehicle this.vehicle.id)}}
+                        <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd @onOpenVehicle this.truck)}} data-test-truck-open-vehicle><FaIcon
+                                @icon="arrow-up-right-from-square"
+                                class="mr-1"
+                            />{{t "storefront.trucks.panel.open-vehicle"}}</a>
+                    {{/if}}
+                    {{#if @onDelete}}
+                        <div class="next-dd-menu-seperator"></div>
+                        <a href="javascript:;" class="next-dd-item text-danger" {{on "click" (dropdown-fn dd @onDelete this.truck)}} data-test-truck-delete><FaIcon
+                                @icon="trash"
+                                class="mr-1"
+                            />{{t "storefront.trucks.panel.delete-truck"}}</a>
+                    {{/if}}
+                </div>
+            </div>
+        </DropdownButton>
         <RegistryYield @registry="storefront:component:truck:card:header:end" as |RegistryComponent|>
             <RegistryComponent @truck={{this.truck}} @resource={{this.truck}} />
         </RegistryYield>
     </Card.header>
-    <Card.body class="storefront-card__media-body {{@bodyClass}}">
-        <Image src={{this.photoUrl}} @fallbackSrc={{this.placeholder}} alt={{n-a this.vehicle.display_name ""}} class="storefront-card__media" data-test-truck-photo />
-    </Card.body>
-    <Card.footer class={{@footerClass}}>
+    <Card.footer class="storefront-truck-card__foot {{@footerClass}}">
         <RegistryYield @registry="storefront:component:truck:card:footer:start" as |RegistryComponent|>
             <RegistryComponent @truck={{this.truck}} @resource={{this.truck}} />
         </RegistryYield>
-        <div class="storefront-card__actions">
+        <div class="storefront-truck-card__presence">
             <Badge @status={{this.presence.status}} @text={{t this.presence.labelKey catalog=this.presence.catalog}} @disableHumanize={{true}} @size="xs" data-test-truck-presence />
-            <div class="storefront-card__buttons">
-                {{#if @onEdit}}
-                    <Button @icon="pencil" @size="xs" @helpText={{t "storefront.common.edit"}} @onClick={{fn @onEdit this.truck}} @permission="storefront update food-truck" data-test-truck-edit />
-                {{/if}}
-                <DropdownButton @icon="ellipsis-h" @size="xs" @iconPrefix="fas" @renderInPlace={{false}} @helpText={{t "storefront.common.more"}} data-test-truck-menu as |dd|>
-                    <div class="next-dd-menu mt-1 mx-0">
-                        <div class="px-1">
-                            {{#if @onAssignCatalogs}}
-                                <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd @onAssignCatalogs this.truck)}} data-test-truck-catalogs><FaIcon @icon="book-open" class="mr-1" />{{t "storefront.trucks.card.assign-catalogs"}}</a>
-                            {{/if}}
-                            {{#if (and @onOpenVehicle this.vehicle.id)}}
-                                <a href="javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd @onOpenVehicle this.truck)}} data-test-truck-open-vehicle><FaIcon @icon="arrow-up-right-from-square" class="mr-1" />{{t "storefront.trucks.panel.open-vehicle"}}</a>
-                            {{/if}}
-                            {{#if @onDelete}}
-                                <div class="next-dd-menu-seperator"></div>
-                                <a href="javascript:;" class="next-dd-item text-danger" {{on "click" (dropdown-fn dd @onDelete this.truck)}} data-test-truck-delete><FaIcon @icon="trash" class="mr-1" />{{t "storefront.trucks.panel.delete-truck"}}</a>
-                            {{/if}}
-                        </div>
-                    </div>
-                </DropdownButton>
+        </div>
+        <dl class="storefront-truck-card__facts">
+            <div>
+                <dt>{{t "storefront.trucks.panel.service-area"}}</dt>
+                <dd class="truncate" data-test-truck-area>{{or this.serviceAreaName (t "storefront.trucks.card.no-service-area")}}</dd>
             </div>
-        </div>
-        <div class="storefront-card__meta">
-            <span data-test-truck-area>
-                {{#if this.serviceAreaName}}
-                    {{t "storefront.trucks.card.service-area" name=this.serviceAreaName}}{{#if this.zoneName}} · {{this.zoneName}}{{/if}}
-                {{else}}
-                    {{t "storefront.trucks.card.no-service-area"}}
+            <div>
+                <dt>{{t "storefront.trucks.card.today"}}</dt>
+                <dd class="truncate" data-test-truck-today>{{t "storefront.trucks.card.today-value" orders=this.ordersToday revenue=(format-currency this.revenueToday this.currency)}}</dd>
+            </div>
+        </dl>
+        {{#unless @compact}}
+            <div class="storefront-truck-card__buttons">
+                {{#if (and @onOpenVehicle this.vehicle.id)}}
+                    <Button @size="xs" @icon="truck" @text={{t "storefront.trucks.panel.open-vehicle"}} @onClick={{fn @onOpenVehicle this.truck}} data-test-truck-card-open-vehicle />
                 {{/if}}
-            </span>
-            <span data-test-truck-catalogs-count>{{t "storefront.trucks.card.catalogs-count" count=this.catalogs.length}} · {{t "storefront.trucks.card.orders-today" count=this.ordersToday}}</span>
-            {{#if this.truck.isNetworkOwned}}
-                <span data-test-truck-store><FaIcon @icon="network-wired" @size="xs" class="mr-1" />{{t "storefront.trucks.card.owned-by" name=this.truck.network.name}}</span>
-            {{else if this.storeName}}
-                <span data-test-truck-store>{{t "storefront.trucks.card.owned-by" name=this.storeName}}</span>
-            {{/if}}
-        </div>
+                {{#if @onAssignCatalogs}}
+                    <Button
+                        @size="xs"
+                        @text={{t "storefront.trucks.card.assign-catalogs"}}
+                        @onClick={{fn @onAssignCatalogs this.truck}}
+                        @permission="storefront update food-truck"
+                        data-test-truck-card-assign
+                    />
+                {{/if}}
+            </div>
+        {{/unless}}
         <RegistryYield @registry="storefront:component:truck:card:footer:end" as |RegistryComponent|>
             <RegistryComponent @truck={{this.truck}} @resource={{this.truck}} />
         </RegistryYield>

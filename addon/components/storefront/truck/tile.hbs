@@ -1,0 +1,14 @@
+{{! A truck's card's map tile: where its vehicle last reported, under a marker in its presence's tone, with the zone it serves. }}
+{{#if this.latlng}}
+    <div class="storefront-truck-tile" role="img" aria-label={{this.label}} data-test-truck-tile ...attributes>
+        <div class="storefront-truck-tile__map" {{did-insert this.setup}} {{did-update this.refresh this.latlng}} {{will-destroy this.teardown}}></div>
+        {{#if this.placeName}}
+            <span class="storefront-truck-tile__place">{{this.placeName}}</span>
+        {{/if}}
+    </div>
+{{else}}
+    <div class="storefront-truck-tile is-empty" data-test-truck-tile-empty ...attributes>
+        <FaIcon @icon="location-dot" @size="xs" aria-hidden="true" />
+        <span>{{t "storefront.trucks.panel.no-position"}}</span>
+    </div>
+{{/if}}

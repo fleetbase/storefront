@@ -18,7 +18,7 @@
         <div class="storefront-order-detail-block">
             <div class="storefront-order-detail-block__label">{{if @resource.meta.is_pickup "Pickup" "Route"}}</div>
             {{#if @resource.meta.is_pickup}}
-                <DisplayPlace @place={{@resource.payload.pickup}} @type="pickup" @addressClass="text-sm dark:text-gray-100" @noAddressClass="text-sm" />
+                <DisplayPlace @place={{@resource.payload.pickup}} @type="pickup" @addressClass="text-sm storefront-tone-text" @noAddressClass="text-sm" />
             {{else if @resource.payload.hasWaypoints}}
                 <RouteList @order={{@resource}} />
             {{else}}
@@ -27,16 +27,16 @@
                         <div class="order-route-stop-index">
                             <div class="index-count"><FaIcon @prefix="fas" @icon="store-alt" /></div>
                         </div>
-                        <div class="order-route-location dark:text-gray-100">
-                            <DisplayPlace @place={{@resource.payload.pickup}} @type="pickup" @addressClass="text-sm dark:text-gray-100" @noAddressClass="text-sm" />
+                        <div class="order-route-location storefront-tone-text">
+                            <DisplayPlace @place={{@resource.payload.pickup}} @type="pickup" @addressClass="text-sm storefront-tone-text" @noAddressClass="text-sm" />
                         </div>
                     </div>
                     <div class="order-route-stop">
                         <div class="order-route-stop-index">
                             <div class="index-count"><FaIcon @prefix="fas" @icon="map-marker-alt" /></div>
                         </div>
-                        <div class="order-route-location dark:text-gray-100">
-                            <DisplayPlace @place={{@resource.payload.dropoff}} @type="dropoff" @addressClass="text-sm dark:text-gray-100" @noAddressClass="text-sm" />
+                        <div class="order-route-location storefront-tone-text">
+                            <DisplayPlace @place={{@resource.payload.dropoff}} @type="dropoff" @addressClass="text-sm storefront-tone-text" @noAddressClass="text-sm" />
                         </div>
                     </div>
                 </div>

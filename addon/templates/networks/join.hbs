@@ -1,9 +1,12 @@
+{{! A network invitation: the window's header bar, then the invitation card. }}
+<Storefront::PageHeader @title={{t "storefront.networks.join.title"}} @subtitle={{this.network.name}} @icon="network-wired" @wrapperClass="storefront-page-header--bar" data-test-network-join-header />
+
 <Layout::Section::Body class="overflow-y-scroll-i h-full">
     <div class="storefront-join" data-test-network-join>
         <div class="storefront-join__card">
             <div class="storefront-join__header">
                 <Image src={{this.network.logo_url}} @fallbackSrc={{config "defaultValues.placeholderImage"}} alt={{this.network.name}} class="storefront-join__logo" />
-                <div class="min-w-0">
+                <div class="storefront-join__identity">
                     <div class="storefront-join__eyebrow">{{t "storefront.networks.join.eyebrow"}}</div>
                     <h2 class="storefront-join__title">{{this.network.name}}</h2>
                     <div class="storefront-join__meta">
@@ -26,11 +29,11 @@
             {{#if this.done}}
                 <div class="storefront-join__result" data-test-join-result>
                     {{#if this.result.declined}}
-                        <FaIcon @icon="ban" class="text-gray-400 mr-2" />{{t "storefront.networks.join.declined"}}
+                        <FaIcon @icon="ban" class="storefront-join__icon" />{{t "storefront.networks.join.declined"}}
                     {{else if this.result.awaiting_approval}}
-                        <FaIcon @icon="hourglass-half" class="text-amber-500 mr-2" />{{t "storefront.networks.join.awaiting-approval" network=this.network.name}}
+                        <FaIcon @icon="hourglass-half" class="storefront-join__icon is-warn" />{{t "storefront.networks.join.awaiting-approval" network=this.network.name}}
                     {{else}}
-                        <FaIcon @icon="check" class="text-green-500 mr-2" />{{t "storefront.networks.join.joined" network=this.network.name store=this.result.store.name}}
+                        <FaIcon @icon="check" class="storefront-join__icon is-ok" />{{t "storefront.networks.join.joined" network=this.network.name store=this.result.store.name}}
                     {{/if}}
                 </div>
                 <div class="storefront-join__actions">
@@ -46,7 +49,7 @@
                     {{/if}}
                 </div>
                 <InputGroup @name={{t "storefront.networks.join.which-store"}} @helpText={{t "storefront.networks.join.which-store-help"}}>
-                    <PowerSelect @options={{this.stores}} @selected={{this.selectedStore}} @searchEnabled={{true}} @searchField="name" @onChange={{this.selectStore}} @triggerClass="form-select form-input" @renderInPlace={{true}} as |store|>
+                    <PowerSelect @placeholder={{t "common.select-field" field=(t "storefront.pallet.store")}} @options={{this.stores}} @selected={{this.selectedStore}} @searchEnabled={{true}} @searchField="name" @onChange={{this.selectStore}} @triggerClass="form-select form-input" @renderInPlace={{true}} as |store|>
                         <SelectOption::Store @model={{store}} />
                     </PowerSelect>
                 </InputGroup>
@@ -56,7 +59,7 @@
                 </div>
             {{else}}
                 <div class="storefront-join__result" data-test-join-result>
-                    <FaIcon @icon="circle-info" class="text-gray-400 mr-2" />{{t (concat "storefront.networks.join.closed." this.invitation.status)}}
+                    <FaIcon @icon="circle-info" class="storefront-join__icon" />{{t (concat "storefront.networks.join.closed." this.invitation.status)}}
                 </div>
                 <div class="storefront-join__actions">
                     <Button @text={{t "storefront.networks.index.network.all-networks"}} @onClick={{this.goToNetworks}} />

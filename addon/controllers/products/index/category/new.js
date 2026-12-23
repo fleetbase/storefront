@@ -27,7 +27,7 @@ export default class ProductsIndexCategoryNewController extends BaseController {
         tags: [],
         meta_array: [],
         category: this.category,
-        status: 'published',
+        status: 'draft',
         is_available: true,
     });
     @tracked uploadQueue = [];
@@ -67,14 +67,20 @@ export default class ProductsIndexCategoryNewController extends BaseController {
 
     @tracked acceptedFileTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-flv', 'video/x-ms-wmv'];
 
+    /** A new product starts as a draft (E5); Published opens once the publish checklist is complete. */
     @action reset() {
+        // The unsaved product being replaced leaves the store rather than lingering as a new record.
+        if (this.product?.isNew && !this.product.isSaving && !this.product.isDestroyed) {
+            this.product.rollbackAttributes();
+        }
+
         this.product = this.store.createRecord('product', {
             store_uuid: this.activeStore.id,
             category: this.category,
             currency: this.activeStore.currency,
             tags: [],
             meta_array: [],
-            status: 'published',
+            status: 'draft',
             is_available: true,
         });
         this.uploadQueue = [];
@@ -195,7 +201,8 @@ export default class ProductsIndexCategoryNewController extends BaseController {
         this.product.primary_image = file;
     }
 
-    @action transitionBack({ closeOverlay }) {
+    /** The classic overlay's header passes `{ closeOverlay }`; the canvas sheet's × passes nothing and closes as the page leaves. */
+    @action transitionBack({ closeOverlay = (done) => done() } = {}) {
         if (this.product.hasDirtyAttributes) {
             // details have been added warn user it will lost
             return this.modalsManager.confirm({

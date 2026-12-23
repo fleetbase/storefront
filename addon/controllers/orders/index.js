@@ -64,6 +64,13 @@ export default class OrdersIndexController extends BaseController {
     get actionButtons() {
         return [
             {
+                id: 'new-booking',
+                icon: 'calendar-plus',
+                text: this.intl.t('storefront.orders.booking.title'),
+                permission: 'storefront create order',
+                onClick: this.createBooking,
+            },
+            {
                 id: 'new-order',
                 type: 'primary',
                 icon: 'plus',

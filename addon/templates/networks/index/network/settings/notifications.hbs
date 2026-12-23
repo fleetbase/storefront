@@ -1,0 +1,22 @@
+{{! The network's notification channels. }}
+<Settings::Page @title={{t "storefront.settings.sections.notification-channels"}} data-test-network-settings-notifications>
+    <Settings::Section
+        @title={{t "storefront.settings.sections.notification-channels"}}
+        @tip={{t "storefront.networks.index.network.index.notification-channels-panel.panel-description"}}
+        @count={{this.channels.length}}
+        data-settings-ignore
+    >
+        <:actions>
+            <Button
+                @size="xs"
+                @icon="plus"
+                @text={{t "storefront.networks.index.network.index.notification-channels-panel.new-channel-button-text"}}
+                @onClick={{this.createChannel}}
+                @permission="storefront create notification-channel"
+            />
+        </:actions>
+        <:default>
+            <Storefront::SettingsChannelList @channels={{this.channels}} @onTest={{this.testChannel}} @onEdit={{this.editChannel}} @onDelete={{this.deleteChannel}} />
+        </:default>
+    </Settings::Section>
+</Settings::Page>

@@ -1,0 +1,19 @@
+{{! The trucks pages' and a network's stores page's canvas backdrop: their trucks or stores on a map in the map view, else the dot grid. }}
+<div class="storefront-truck-backdrop {{if this.isShowing 'is-showing'}}" {{did-update this.layerChanged this.layer}} {{did-insert this.layerChanged}} data-test-truck-backdrop>
+    {{#if this.hasMap}}
+        <div class="storefront-truck-backdrop__map" {{did-insert this.setup}} {{will-destroy this.teardown}}></div>
+    {{/if}}
+    {{#unless this.isShowing}}
+        <Layout::Canvas::Backdrop::DotGrid />
+    {{/unless}}
+    {{#if this.failed}}
+        <div class="storefront-truck-backdrop__unavailable">{{t "storefront.trucks.map.unavailable"}}</div>
+    {{/if}}
+    {{#if this.isShowing}}
+        {{#let (lazy-engine-component this.cardsComponent) as |MarkerCards|}}
+            {{#if MarkerCards}}
+                <MarkerCards class="is-over" @markers={{this.entries}} />
+            {{/if}}
+        {{/let}}
+    {{/if}}
+</div>

@@ -8,8 +8,7 @@ import { isValid, parseISO } from 'date-fns';
 import formatCurrency from '@fleetbase/ember-ui/utils/format-currency';
 import getRoutingHost from '@fleetbase/ember-core/utils/get-routing-host';
 import findContact from '@fleetbase/storefront-engine/utils/find-contact';
-
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+import addThemedMapTiles from '../../../utils/themed-map-tiles';
 
 // What a drop-off is made of. A saved place picked as it is goes by its id; anything typed, moved
 // or added to goes as these fields and becomes a new place on save.
@@ -68,6 +67,7 @@ function kilometres(meters) {
  * order's stage locks stays visible and says why.
  */
 export default class StorefrontOrderEditFormComponent extends Component {
+    @service storefrontMapTiles;
     @service fetch;
     @service intl;
     @service notifications;
@@ -331,7 +331,7 @@ export default class StorefrontOrderEditFormComponent extends Component {
         }
 
         const map = L.map(element, { zoomControl: false, attributionControl: false, scrollWheelZoom: false });
-        L.tileLayer(TILE_URL, { maxZoom: 19 }).addTo(map);
+        addThemedMapTiles(L, map, this.storefrontMapTiles);
         map.setView(start, 18);
 
         if (!this.dropoffLocked) {

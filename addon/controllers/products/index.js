@@ -8,6 +8,10 @@ import { dasherize } from '@ember/string';
 import { isBlank } from '@ember/utils';
 import { timeout, task } from 'ember-concurrency';
 import { categoryAndDescendantIds, categoryPath } from '../../utils/category-tree';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
+
+/** The per-user option that remembers Table or Grid. */
+const VIEW_OPTION = 'storefront-products-view';
 
 export default class ProductsIndexController extends BaseController {
     @controller('products.index.index') productsIndexIndexController;
@@ -20,6 +24,7 @@ export default class ProductsIndexController extends BaseController {
     @service hostRouter;
     @service storefront;
     @service intl;
+    @service abilities;
 
     /**
      * the current storefront store session.
@@ -34,7 +39,7 @@ export default class ProductsIndexController extends BaseController {
      * @var {CategoryModel}
      */
     @tracked category;
-    /** Grid or list, kept in the URL (`?view=list`) so a reload or a link keeps the view. */
+    /** Grid or list (Table), kept in the URL (`?view=list`) so a reload or a link keeps the view, and remembered per user. */
     queryParams = [{ viewMode: 'view' }];
     @tracked viewMode = 'grid';
     @tracked summary = null;
@@ -51,6 +56,47 @@ export default class ProductsIndexController extends BaseController {
     };
 
     filterKeys = ['status', 'available', 'stock', 'on_sale', 'recommended', 'uncategorized'];
+
+    /**
+     * The products summary: store-wide counts, and with a category open, `scope` counting that
+     * category and everything under it.
+     */
+    @task({ restartable: true }) *loadSummary() {
+        const params = { store_uuid: this.currentUser.getOption('activeStorefront') };
+
+        if (this.category?.id) {
+            params.category = this.category.id;
+        }
+
+        try {
+            this.summary = yield this.fetch.get('products/summary', params, { namespace: 'storefront/int/v1' });
+        } catch {
+            this.summary = null;
+        }
+    }
+
+    /** The counts the status tabs and stock filters show: the open category's, else the store's. */
+    get scopeSummary() {
+        if (this.category) {
+            // Until the API answers with `scope`, the category's own total still counts All.
+            return this.summary?.scope ?? (this.summary ? { total: this.productCount } : null);
+        }
+
+        return this.summary;
+    }
+
+    /** The stored view, unless the link named one. */
+    restoreViewMode(fromUrl) {
+        if (fromUrl) {
+            return;
+        }
+
+        const stored = this.currentUser.getOption(VIEW_OPTION);
+
+        if (stored === 'grid' || stored === 'list') {
+            this.viewMode = stored;
+        }
+    }
 
     get categoryCounts() {
         return this.summary?.by_category ?? {};
@@ -90,7 +136,7 @@ export default class ProductsIndexController extends BaseController {
     }
 
     get statusTabs() {
-        const summary = this.summary ?? {};
+        const summary = this.scopeSummary ?? {};
 
         return [
             { id: 'all', label: this.intl.t('storefront.common.all'), count: summary.total },
@@ -118,6 +164,207 @@ export default class ProductsIndexController extends BaseController {
         const active = this.sortOptions.find((option) => option.isActive) ?? this.sortOptions[0];
 
         return this.intl.t('storefront.products.sort.label', { sort: active.label });
+    }
+
+    /** S3: on the canvas the page has a pill, a filter panel and a card instead of its header and sidebar. */
+    get isCanvas() {
+        return shellState.isCanvas;
+    }
+
+    /** The products in view: the open category and those under it, else the store's. */
+    get productCount() {
+        if (this.category) {
+            const ids = categoryAndDescendantIds(this.productCategories, this.category);
+            return [...ids].reduce((sum, id) => sum + Number(this.categoryCounts[id] ?? 0), 0);
+        }
+
+        if (this.activeGroup) {
+            const key = { 'out-of-stock': 'out_of_stock', 'low-stock': 'low_stock', drafts: 'draft', recommended: 'recommended', 'on-sale': 'on_sale', uncategorized: 'uncategorized' }[
+                this.activeGroup
+            ];
+            return Number(this.summary?.[key] ?? 0);
+        }
+
+        return this.summary?.total ?? 0;
+    }
+
+    get canvasSortItems() {
+        return this.sortOptions.map((option) => ({ label: option.label, checked: option.isActive, action: () => this.setSort(option.value) }));
+    }
+
+    /** What the classic header's buttons did: add-ons, import, and the open category's edit and delete. */
+    get canvasMoreItems() {
+        const can = (permission) => this.abilities.can(permission);
+        const items = [
+            { label: this.intl.t('storefront.products.index.manage-addons'), action: this.manageAddons, disabled: !can('storefront list product-addon') },
+            { label: this.intl.t('storefront.common.import'), action: this.importProducts, disabled: !can('storefront import product') },
+        ];
+
+        if (this.category) {
+            items.push(
+                { label: this.intl.t('storefront.products.index.edit-category'), action: () => this.editCategory(this.category), disabled: !can('storefront update product-category') },
+                { label: this.intl.t('storefront.products.index.delete-category'), action: () => this.deleteCategory(this.category), disabled: !can('storefront delete product-category') }
+            );
+        }
+
+        return items;
+    }
+
+    /** E1: the filter row's stock chips, counted in the open category (or the store). */
+    get stockFilters() {
+        const summary = this.scopeSummary ?? {};
+        const stock = this.activeProductsController?.stock ?? null;
+
+        return [
+            { id: 'low', tone: 'warning', label: this.intl.t('storefront.products.canvas.stock-low', { count: Number(summary.low_stock ?? 0) }), isActive: stock === 'low' },
+            { id: 'out', tone: 'danger', label: this.intl.t('storefront.products.canvas.stock-out', { count: Number(summary.out_of_stock ?? 0) }), isActive: stock === 'out' },
+        ];
+    }
+
+    /** A stock chip toggles its filter in the list on screen; the category and status tab stay. */
+    @action toggleStockFilter(filter) {
+        const controller = this.activeProductsController;
+
+        if (!controller) {
+            return;
+        }
+
+        if (this.activeGroup === 'low-stock' || this.activeGroup === 'out-of-stock') {
+            this.activeGroup = null;
+        }
+
+        controller.stock = filter.isActive ? null : filter.id;
+        controller.page = 1;
+    }
+
+    /** The open category's meta line: "Category · top level · 7 published, 2 drafts". */
+    get categoryMeta() {
+        if (!this.category) {
+            return this.intl.t('storefront.products.canvas.all-meta', { categories: this.productCategories.length });
+        }
+
+        const path = categoryPath(this.productCategories, this.category);
+        const scope = this.summary?.scope;
+        const where = path.includes('›') ? path.split(' › ').slice(0, -1).join(' › ') : this.intl.t('storefront.products.canvas.top-level');
+
+        if (!scope) {
+            return this.intl.t('storefront.products.canvas.category-meta-short', { where });
+        }
+
+        return this.intl.t('storefront.products.canvas.category-meta', { where, published: Number(scope.published ?? 0), drafts: Number(scope.draft ?? 0) });
+    }
+
+    /** The window's heading: the open category, the smart group, or All products. */
+    get listTitle() {
+        if (this.category) {
+            return this.category.name;
+        }
+
+        if (this.activeGroup) {
+            return this.intl.t(`storefront.products.groups.${this.activeGroup}`);
+        }
+
+        return this.intl.t('storefront.products.sidebar.all-products');
+    }
+
+    /** The search box's placeholder names what it searches. */
+    get searchPlaceholder() {
+        if (this.category) {
+            return this.intl.t('storefront.products.canvas.search-in', { name: this.category.name });
+        }
+
+        return this.intl.t('storefront.products.canvas.search');
+    }
+
+    /** No results: search every product for the same words. */
+    @action searchAllProducts() {
+        const query = this.query;
+        this.category = null;
+        this.activeGroup = null;
+        this.applyFilters({});
+
+        return this.transitionToRoute('products.index', { queryParams: { query } });
+    }
+
+    @action clearSearch() {
+        const controller = this.activeProductsController;
+
+        if (controller) {
+            controller.query = null;
+            controller.page = 1;
+        }
+    }
+
+    /** The category sheet (E6): editing a category, or a new one, over the list. */
+    @tracked categorySheet = null;
+
+    @action editCategory(category) {
+        if (!this.isCanvas) {
+            return this.productsIndexCategoryController.editCategory(category);
+        }
+
+        this.categorySheet = { category, isNew: false };
+    }
+
+    @action deleteCategory(category = this.category) {
+        if (!category) {
+            return;
+        }
+
+        this.modalsManager.confirm({
+            title: this.intl.t('storefront.products.canvas.delete-category-title', { name: category.name }),
+            body: this.intl.t('storefront.products.index.category.body'),
+            acceptButtonScheme: 'danger',
+            acceptButtonIcon: 'trash',
+            confirm: async (modal) => {
+                modal.startLoading();
+
+                const wasOpen = this.category?.id === category.id;
+
+                try {
+                    await category.destroyRecord();
+                    modal.done();
+                    this.categorySheet = null;
+
+                    if (wasOpen) {
+                        this.category = null;
+                        return this.transitionToRoute('products.index');
+                    }
+
+                    return this.hostRouter.refresh();
+                } catch (error) {
+                    modal.stopLoading();
+                    this.notifications.serverError(error);
+                }
+            },
+        });
+    }
+
+    @action closeCategorySheet() {
+        this.categorySheet = null;
+    }
+
+    /** After the sheet saves: the tree and counts reload; a new category opens. */
+    @action categorySaved(category, { isNew } = {}) {
+        this.categorySheet = null;
+
+        if (isNew && category?.slug) {
+            this.category = category;
+            return this.transitionToRoute('products.index.category', category.slug);
+        }
+
+        return this.hostRouter.refresh();
+    }
+
+    /** "+ New product here" from a category's menu or its sheet. */
+    @action createProductIn(category) {
+        this.categorySheet = null;
+
+        if (category?.slug) {
+            return this.transitionToRoute('products.index.category.new', category.slug);
+        }
+
+        return this.createNewProduct();
     }
 
     @action setSort(value) {
@@ -198,17 +445,19 @@ export default class ProductsIndexController extends BaseController {
 
     @action selectStatusTab(tab) {
         const id = tab.id ?? tab;
+        // The stock filter is its own chip in the filter row; a status tab keeps it.
+        const stock = this.activeProductsController?.stock ?? null;
         this.activeGroup = null;
 
         switch (id) {
             case 'published':
-                return this.applyFilters({ status: 'published' });
+                return this.applyFilters({ status: 'published', stock });
             case 'draft':
-                return this.applyFilters({ status: 'draft' });
+                return this.applyFilters({ status: 'draft', stock });
             case 'on-sale':
-                return this.applyFilters({ on_sale: true });
+                return this.applyFilters({ on_sale: true, stock });
             default:
-                return this.applyFilters({});
+                return this.applyFilters({ stock });
         }
     }
 
@@ -364,6 +613,7 @@ export default class ProductsIndexController extends BaseController {
 
     @action setViewMode(viewMode) {
         this.viewMode = viewMode;
+        this.currentUser.setOption(VIEW_OPTION, viewMode);
     }
 
     @action createNewProduct() {
@@ -419,6 +669,12 @@ export default class ProductsIndexController extends BaseController {
             parent_uuid: parentCategory?.id ?? null,
             parent: parentCategory,
         });
+
+        // On the canvas a new category opens in the category sheet (E6), empty.
+        if (this.isCanvas) {
+            this.categorySheet = { category, isNew: true };
+            return;
+        }
 
         this.modalsManager.show('modals/create-product-category', {
             title: parentCategory

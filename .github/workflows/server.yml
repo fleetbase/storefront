@@ -46,18 +46,44 @@ jobs:
     - name: Generate Coverage Baseline
       run: XDEBUG_MODE=coverage composer coverage:baseline
 
+    # Storefront beside Pallet. Storefront never requires Pallet (its composer.json names none); what it adds to
+    # Pallet when both are installed (server/src/Support/Pallet, its controllers and routes) is tested in a lane of
+    # its own: Pallet and Testbench are installed for tests alone into pallet_vendor, from a copy of composer.json
+    # that is never committed, so the steps above stay Storefront without Pallet.
+    - name: Install Pallet for the Pallet lane (tests only)
+      env:
+        COMPOSER: composer.pallet.json
+      run: |
+        cp composer.json composer.pallet.json
+        composer config vendor-dir pallet_vendor
+        # Pallet's source. Until fleetbase/pallet-api is on Packagist it comes from its public GitHub repository, at the
+        # branch Storefront's integration is built against. Once it is published: delete the `repositories` line and
+        # put the released constraint (e.g. "fleetbase/pallet-api:^0.1") in place of the dev branch below.
+        composer config repositories.pallet vcs https://github.com/fleetbase/pallet
+        composer require --dev --no-update "fleetbase/pallet-api:dev-feature/map-canvas" "orchestra/testbench:^10.0"
+        composer update --prefer-dist --no-progress --no-interaction
+
+    - name: Run the Pallet lane with coverage
+      run: |
+        ln -sfn pallet_vendor vendor
+        XDEBUG_MODE=coverage php -d memory_limit=2G pallet_vendor/bin/pest --configuration=phpunit.pallet.xml.dist --test-directory=server/pallet-tests --colors=always --coverage-clover=coverage/clover-pallet.xml
+        rm vendor
+
     - name: Upload Coverage Baseline
       uses: actions/upload-artifact@v4
       with:
         name: storefront-coverage-clover
-        path: coverage/clover.xml
+        path: |
+          coverage/clover.xml
+          coverage/clover-pallet.xml
         if-no-files-found: error
 
+    # Both lanes are one report: Codecov joins the two files, so a line either lane runs is covered.
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v5
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
-        files: coverage/clover.xml
+        files: coverage/clover.xml,coverage/clover-pallet.xml
         disable_search: true
         flags: backend
         fail_ci_if_error: false

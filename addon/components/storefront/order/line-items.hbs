@@ -54,7 +54,7 @@
             <div><span>{{t "storefront.orders.create.delivery-fee"}}</span><strong>{{format-currency this.order.meta.delivery_fee this.order.meta.currency}}</strong></div>
         {{/unless}}
         {{#each this.promotions as |promotion|}}
-            <div class="text-green-600 dark:text-green-400">
+            <div class="storefront-tone-ok">
                 <span>
                     <FaIcon @icon={{if promotion.isFreeDelivery "truck-fast" "tag"}} @size="xs" class="mr-1" />{{promotion.name}}{{#if promotion.code}} · <code>{{promotion.code}}</code>{{/if}}
                 </span>
@@ -62,7 +62,7 @@
             </div>
         {{/each}}
         {{#if this.unattributedDiscount}}
-            <div class="text-green-600 dark:text-green-400"><span>{{t "storefront.order.sections.discount"}}</span><strong>-{{format-currency this.unattributedDiscount this.order.meta.currency}}</strong></div>
+            <div class="storefront-tone-ok"><span>{{t "storefront.order.sections.discount"}}</span><strong>-{{format-currency this.unattributedDiscount this.order.meta.currency}}</strong></div>
         {{/if}}
         {{#if this.hasTip}}
             <div><span>{{t "storefront.order.sections.tip"}}</span><strong>{{get-tip-amount this.order.meta.tip this.order.meta.subtotal this.order.meta.currency}}</strong></div>

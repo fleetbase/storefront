@@ -256,15 +256,15 @@ export default class OrderDetailsTrackingComponent extends Component {
     get driverSignalClass() {
         switch (this.driverSignal) {
             case 'Live':
-                return 'text-green-600 dark:text-green-400';
+                return 'storefront-tone-ok';
             case 'Stale':
-                return 'text-yellow-600 dark:text-yellow-400';
+                return 'storefront-tone-warn';
             case 'Missing':
-                return 'text-red-600 dark:text-red-400';
+                return 'storefront-tone-critical';
             case 'Unassigned':
-                return 'text-yellow-600 dark:text-yellow-400';
+                return 'storefront-tone-warn';
             default:
-                return 'text-gray-600 dark:text-gray-300';
+                return 'storefront-tone-muted';
         }
     }
 

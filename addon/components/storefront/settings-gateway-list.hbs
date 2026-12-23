@@ -1,0 +1,26 @@
+{{! Payment gateways as settings rows: name, code and sandbox, with edit and delete. }}
+{{#each @gateways as |gateway|}}
+    <Settings::Row @label={{gateway.name}} @sub={{gateway.code}} data-test-gateway={{gateway.id}}>
+        {{#if gateway.sandbox}}
+            <span class="fb-settings-tag is-warning">{{t "storefront.settings.gateways.sandbox"}}</span>
+        {{/if}}
+        <Button
+            @size="xs"
+            @type="link"
+            @icon="pencil"
+            @helpText={{t "storefront.settings.gateways.edit-payment-gateway"}}
+            @onClick={{fn @onEdit gateway null}}
+            @permission="storefront update gateway"
+        />
+        <Button
+            @size="xs"
+            @type="link"
+            @icon="trash"
+            @helpText={{t "storefront.settings.gateways.delete-payment-gateway"}}
+            @onClick={{fn @onDelete gateway}}
+            @permission="storefront delete gateway"
+        />
+    </Settings::Row>
+{{else}}
+    <div class="fb-settings-empty">{{t "storefront.settings.gateways.empty"}}</div>
+{{/each}}

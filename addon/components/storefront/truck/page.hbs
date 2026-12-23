@@ -1,0 +1,216 @@
+{{! A trucks page (the store's and a network's), given its controller as @controller:
+    the map (A: the trucks on the backdrop map and a list panel over it), the table (B: Layout::Resource::Tabular)
+    and the grid (C: cards with a map tile; a network's grid is a board, a column per owner), switched by the page's view switch. }}
+{{#let @controller as |c|}}
+    {{#if c.isCanvasMap}}
+        <Storefront::ViewToggle @page={{true}} @options={{c.views}} @value={{c.view}} @onChange={{c.setView}} @label={{t "storefront.trucks.index.view"}} data-test-trucks-view-toggle />
+        <Storefront::Truck::MapLayer @trucks={{c.mappableTrucks}} @onSelect={{c.editFoodTruck}} @onOpenVehicle={{c.openVehicle}} />
+        <div class="storefront-trucks-map-chrome fb-canvas-passthrough" data-test-trucks-map-view>
+            <section class="storefront-trucks-map-panel fb-chrome-surface" aria-label={{t "storefront.common.food-trucks"}}>
+                <header class="storefront-trucks-map-panel__head">
+                    <h2 class="storefront-trucks-map-panel__title">{{t "storefront.common.food-trucks"}}</h2>
+                    <span class="storefront-trucks-map-panel__count">{{c.visibleTrucks.length}}</span>
+                    <Button
+                        @type="primary"
+                        @size="xs"
+                        @icon="plus"
+                        @text={{t "storefront.trucks.index.new-truck"}}
+                        @onClick={{c.createFoodTruck}}
+                        @permission="storefront create food-truck"
+                        data-test-trucks-new
+                    />
+                </header>
+                <label class="storefront-trucks-map-panel__search">
+                    <FaIcon @icon="magnifying-glass" @size="xs" aria-hidden="true" />
+                    <Input
+                        @type="text"
+                        @value={{c.query}}
+                        placeholder={{t "storefront.trucks.index.search"}}
+                        aria-label={{t "storefront.trucks.index.search"}}
+                        {{on "input" (perform c.search)}}
+                    />
+                </label>
+                <Storefront::Truck::StatusTabs @tabs={{c.statusTabs}} @onSelect={{c.selectStatusTab}} />
+                <ul class="storefront-trucks-map-panel__list">
+                    {{#if c.groupsByOwner}}
+                        {{#each c.ownerGroups key="key" as |group|}}
+                            <li class="storefront-trucks-map-panel__group" data-test-trucks-map-group>
+                                <span class="truncate">{{group.name}}</span>
+                                <span>· {{group.trucks.length}}</span>
+                                {{#if group.isNetwork}}<span class="storefront-trucks-map-panel__network">{{t "storefront.trucks.index.network-badge"}}</span>{{/if}}
+                            </li>
+                            {{#each group.trucks as |truck|}}
+                                <li>
+                                    <button type="button" class="storefront-trucks-map-panel__row" {{on "click" (fn c.editFoodTruck truck)}} data-test-trucks-map-row>
+                                        <Storefront::Truck::MapCard @truck={{truck}} @showOrders={{true}} />
+                                    </button>
+                                </li>
+                            {{/each}}
+                        {{else}}
+                            <li class="storefront-trucks-map-panel__empty">{{t c.emptyStateKey}}</li>
+                        {{/each}}
+                    {{else}}
+                        {{#each c.visibleTrucks as |truck|}}
+                            <li>
+                                <button type="button" class="storefront-trucks-map-panel__row" {{on "click" (fn c.editFoodTruck truck)}} data-test-trucks-map-row>
+                                    <Storefront::Truck::MapCard @truck={{truck}} />
+                                </button>
+                            </li>
+                        {{else}}
+                            <li class="storefront-trucks-map-panel__empty">
+                                {{#if c.trucks.length}}
+                                    {{t "storefront.trucks.index.none-with-status" status=c.activeStatusLabel}}
+                                {{else}}
+                                    <FaIcon @icon="truck" class="storefront-trucks-map-panel__empty-icon" />
+                                    <strong>{{t "storefront.trucks.index.empty-title"}}</strong>
+                                    <span>{{t c.emptyStateKey}}</span>
+                                {{/if}}
+                            </li>
+                        {{/each}}
+                    {{/if}}
+                </ul>
+                <p class="storefront-trucks-map-panel__note">{{t "storefront.trucks.index.map-note" count=c.mappableTrucks.length total=c.visibleTrucks.length}}{{#if c.groupsByOwner}}
+                        {{t c.subtitleKey}}{{/if}}</p>
+            </section>
+            {{#if (and c.visibleTrucks.length (not c.mappableTrucks.length))}}
+                <div class="storefront-trucks-map-chrome__notice fb-chrome-surface" data-test-trucks-map-nothing>{{t "storefront.trucks.index.nothing-on-map"}}</div>
+            {{/if}}
+        </div>
+    {{else if c.isTableView}}
+        <Layout::Resource::Tabular
+            @registry="storefront:food-truck:table"
+            @resource="food-truck"
+            @title={{t "storefront.common.food-trucks"}}
+            @searchQuery={{c.query}}
+            @onSearch={{perform c.search}}
+            @data={{c.visibleTrucks}}
+            @columns={{c.columns}}
+            @setupTable={{c.setupTable}}
+            @pagination={{false}}
+            @actionButtons={{c.actionButtons}}
+            @controller={{c}}
+            @emptyStateTitle={{if c.trucks.length (t "storefront.trucks.index.none-with-status" status=c.activeStatusLabel) (t "storefront.trucks.index.empty-title")}}
+            @emptyStateDescription={{t c.emptyStateKey}}
+            data-test-trucks-table
+        >
+            <:header>
+                <DropdownButton @text={{c.activeStatusLabel}} @icon="filter" @size="sm" @renderInPlace={{false}} data-test-truck-status-filter as |dd|>
+                    <div class="next-dd-menu mt-1 mx-0 storefront-filter-menu">
+                        <div class="storefront-filter-menu__group">
+                            <div class="storefront-filter-menu__label">{{t "storefront.common.status"}}</div>
+                            {{#each c.statusTabs as |tab|}}
+                                <a
+                                    href="javascript:;"
+                                    class="next-dd-item {{if tab.isActive 'is-active'}}"
+                                    {{on "click" (dropdown-fn dd c.selectStatusTab tab)}}
+                                    data-test-status-tab={{tab.id}}
+                                >{{#if tab.isActive}}<FaIcon @icon="check" class="mr-2" />{{/if}}{{tab.label}}
+                                    <span class="storefront-filter-menu__count">{{tab.count}}</span></a>
+                            {{/each}}
+                        </div>
+                    </div>
+                </DropdownButton>
+            </:header>
+        </Layout::Resource::Tabular>
+    {{else}}
+        <Storefront::PageHeader
+            @title={{t "storefront.common.food-trucks"}}
+            @subtitle={{t c.subtitleKey}}
+            @searchQuery={{c.query}}
+            @onSearch={{perform c.search}}
+            @searchPlaceholder={{t "storefront.trucks.index.search"}}
+            data-test-trucks-header
+        >
+            <Storefront::ViewToggle @page={{true}} @options={{c.views}} @value={{c.view}} @onChange={{c.setView}} @label={{t "storefront.trucks.index.view"}} data-test-trucks-view-toggle />
+            <Button
+                @type="primary"
+                @size="sm"
+                @icon="plus"
+                @text={{t "storefront.trucks.index.new-truck"}}
+                @onClick={{c.createFoodTruck}}
+                @permission="storefront create food-truck"
+                data-test-trucks-new
+            />
+        </Storefront::PageHeader>
+
+        <Layout::Section::Body class="overflow-y-scroll-i h-full">
+            {{#if c.isMapView}}
+                {{! The classic console has no backdrop: the map sits in the page. }}
+                <Storefront::Truck::StatusTabs @tabs={{c.statusTabs}} @onSelect={{c.selectStatusTab}} class="px-5 pt-4" />
+                <div class="storefront-page storefront-truck-map-page" data-test-trucks-map-view>
+                    <Storefront::Truck::Map @trucks={{c.mappableTrucks}} @onSelect={{c.editFoodTruck}} @height="100%" class="storefront-truck-map--page" />
+                    <p class="storefront-table-card__note">{{t "storefront.trucks.index.map-note" count=c.mappableTrucks.length total=c.visibleTrucks.length}}</p>
+                </div>
+            {{else if c.isGridView}}
+                <Storefront::Truck::StatusTabs @tabs={{c.statusTabs}} @onSelect={{c.selectStatusTab}} class="px-5 pt-4" />
+                {{#if (and c.groupsByOwner c.visibleTrucks.length)}}
+                    {{! A network's trucks: a column per owner (C). }}
+                    <div class="storefront-truck-board" data-test-trucks-board>
+                        {{#each c.ownerGroups key="key" as |group|}}
+                            <div class="storefront-truck-board__column" role="group" aria-label={{group.name}} data-test-trucks-board-column>
+                                <div class="storefront-truck-board__head">
+                                    <div class="storefront-truck-board__name">
+                                        <span class="truncate">{{group.name}}</span>
+                                        {{#if group.isNetwork}}<span class="storefront-trucks-map-panel__network">{{t "storefront.trucks.index.network-badge"}}</span>{{/if}}
+                                    </div>
+                                    <div class="storefront-truck-board__meta">{{t
+                                            "storefront.trucks.index.group-summary"
+                                            trucks=group.trucks.length
+                                            serving=group.serving
+                                            orders=group.ordersToday
+                                        }}</div>
+                                </div>
+                                <div class="storefront-truck-board__cards">
+                                    {{#each group.trucks as |truck|}}
+                                        <Storefront::Truck::Card
+                                            @truck={{truck}}
+                                            @compact={{true}}
+                                            @onOpen={{c.editFoodTruck}}
+                                            @onEdit={{c.editFoodTruck}}
+                                            @onAssignCatalogs={{c.assignCatalogs}}
+                                            @onOpenVehicle={{c.openVehicle}}
+                                            @onDelete={{c.deleteFoodTruck}}
+                                        />
+                                    {{/each}}
+                                </div>
+                            </div>
+                        {{/each}}
+                    </div>
+                {{else}}
+                    <Layout::Resource::CardsGrid
+                        @resource="truck"
+                        @data={{c.visibleTrucks}}
+                        @columns="4"
+                        @containerClass="p-5"
+                        @emptyStateText={{if c.trucks.length (t "storefront.trucks.index.none-with-status" status=c.activeStatusLabel) (t c.emptyStateKey)}}
+                        @createButtonText={{t "storefront.trucks.index.new-truck"}}
+                        @onCreateNew={{c.createFoodTruck}}
+                        class="h-full"
+                        as |Item|
+                    >
+                        <Storefront::Truck::Card
+                            @truck={{Item.model}}
+                            @onOpen={{c.editFoodTruck}}
+                            @onEdit={{c.editFoodTruck}}
+                            @onAssignCatalogs={{c.assignCatalogs}}
+                            @onOpenVehicle={{c.openVehicle}}
+                            @onDelete={{c.deleteFoodTruck}}
+                        />
+                    </Layout::Resource::CardsGrid>
+                {{/if}}
+            {{/if}}
+        </Layout::Section::Body>
+    {{/if}}
+
+    {{#if c.activeTruck}}
+        <Storefront::Truck::Panel
+            @truck={{c.activeTruck}}
+            @tab={{c.panelTab}}
+            @catalogs={{c.catalogs}}
+            @onClose={{c.closeTruckPanel}}
+            @onSaved={{c.onTruckSaved}}
+            @onDelete={{c.deleteFoodTruck}}
+            @onViewOrder={{c.viewOrder}}
+        />
+    {{/if}}
+{{/let}}

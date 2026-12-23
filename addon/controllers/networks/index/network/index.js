@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { getOwner } from '@ember/application';
+import { htmlSafe } from '@ember/template';
 import { formatDistanceToNow } from 'date-fns';
 import createShareableLink from '../../../../utils/create-shareable-link';
 
@@ -13,6 +14,7 @@ export default class NetworksIndexNetworkIndexController extends Controller {
     @service hostRouter;
     @service storefrontOrderActions;
     @service modalsManager;
+    @service abilities;
     @tracked network;
     @tracked overview;
     @tracked invitations = [];
@@ -47,8 +49,39 @@ export default class NetworksIndexNetworkIndexController extends Controller {
                 badgeLabel = this.intl.t('storefront.networks.index.network.stores.awaiting-approval');
             }
 
-            return { member, badgeStatus, badgeLabel, ownStore: ownStores.find((store) => store.public_id === member.public_id) ?? null };
+            return {
+                member,
+                badgeStatus,
+                badgeLabel,
+                ownStore: ownStores.find((store) => store.public_id === member.public_id) ?? null,
+                revenueShare: Number(member.revenue_share ?? 0),
+                barStyle: htmlSafe(`width: ${Math.min(100, Math.max(0, Number(member.revenue_share ?? 0)))}%`),
+            };
         });
+    }
+
+    /** Whether any store sold in the last seven days, so the shares mean something. */
+    get hasRevenue() {
+        return Number(this.overview?.revenue?.total_7d ?? 0) > 0;
+    }
+
+    /**
+     * The network's sections as tabs (Overview, Stores, Trucks, Orders, Customers, Categories, Promotions):
+     * the dock flyout's network pages, each linking to its existing route; settings stay a button.
+     */
+    get sectionTabs() {
+        const application = getOwner(this).lookup('controller:application');
+        const items = application?.isNetworkContext ? application.networkNavigationItems : [];
+
+        return items
+            .filter((item) => !item.children && item.visible !== false && (!item.permission || this.abilities.can(item.permission)))
+            .map((item) => ({
+                id: item.id,
+                label: item.label,
+                count: item.route.endsWith('.stores') ? this.members.length : null,
+                isActive: item.route.endsWith('.index'),
+                open: item.onClick,
+            }));
     }
 
     @action viewMember(member) {
@@ -81,6 +114,19 @@ export default class NetworksIndexNetworkIndexController extends Controller {
 
     get recentOrders() {
         return this.overview?.recent_orders ?? [];
+    }
+
+    /** The invitations the overview lists: the three latest open ones; the rest are on the Stores page. */
+    get shownInvitations() {
+        return this.openInvitations.slice(0, 3);
+    }
+
+    get moreInvitations() {
+        return Math.max(0, this.openInvitations.length - this.shownInvitations.length);
+    }
+
+    get shownOrders() {
+        return this.recentOrders.slice(0, 4);
     }
 
     get openInvitations() {

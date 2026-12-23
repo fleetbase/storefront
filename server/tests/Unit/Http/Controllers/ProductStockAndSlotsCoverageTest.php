@@ -262,6 +262,48 @@ test('the products summary counts categories, statuses and smart groups for a st
         ->and($all['uncategorized'])->toBe(2);
 });
 
+test('the products summary scope counts an open category and its subcategories from the same grouped rows', function () {
+    $schema = catalogCoverageDb()->getSchemaBuilder();
+    $schema->dropIfExists('categories');
+    $schema->create('categories', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->nullable();
+        $table->string('parent_uuid')->nullable();
+        $table->string('name')->nullable();
+        $table->timestamps();
+        $table->timestamp('deleted_at')->nullable();
+    });
+    catalogCoverageDb()->table('categories')->insert([
+        ['uuid' => 'category_a', 'parent_uuid' => null, 'name' => 'A'],
+        ['uuid' => 'category_a_child', 'parent_uuid' => 'category_a', 'name' => 'A child'],
+        ['uuid' => 'category_b', 'parent_uuid' => null, 'name' => 'B'],
+    ]);
+
+    catalogCoverageStore();
+    catalogCoverageProduct('product_sale', ['category_uuid' => 'category_a', 'is_on_sale' => true]);
+    catalogCoverageProduct('product_draft', ['category_uuid' => 'category_a', 'status' => 'draft', 'is_recommended' => true]);
+    // Matched without regard to case: the subcategory's products are stored with an upper-case uuid.
+    catalogCoverageProduct('product_child_sold_out', ['category_uuid' => 'CATEGORY_A_CHILD', 'track_inventory' => true]);
+    catalogCoverageProduct('product_other_category', ['category_uuid' => 'category_b', 'is_on_sale' => true]);
+    catalogCoverageProduct('product_uncategorized');
+
+    $summary = (new ProductController())->summary(catalogCoverageRequest(['store_uuid' => 'store_uuid', 'category' => 'category_a']))->getData(true);
+
+    expect($summary['scope'])->toEqual([
+        'total'        => 3,
+        'published'    => 2,
+        'draft'        => 1,
+        'out_of_stock' => 1,
+        'low_stock'    => 0,
+        'on_sale'      => 1,
+        'recommended'  => 1,
+    ])
+        // The rest of the answer stays store-wide.
+        ->and($summary['total'])->toBe(5)
+        ->and($summary['on_sale'])->toBe(2)
+        ->and($summary['uncategorized'])->toBe(1);
+});
+
 test('a product\'s stock lists every location and truck of its store with recent changes', function () {
     catalogCoverageStore();
     catalogCoverageProduct('product_tea', ['track_inventory' => true]);

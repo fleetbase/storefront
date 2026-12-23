@@ -1,0 +1,28 @@
+{{! The hub tables' row over the table, as Promotions draws it: status pills (@tabs, @onSelectTab), then search (@query, @onSearch, @searchPlaceholder) and the page's buttons (the block) on the right. }}
+<div class="storefront-promo-toolbar" data-test-promotions-toolbar ...attributes>
+    {{#if @tabs.length}}
+        <div class="storefront-status-tabs storefront-status-tabs--pills" role="tablist" data-test-promotion-status-tabs>
+            {{#each @tabs as |tab|}}
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={{if tab.isActive "true" "false"}}
+                    class="storefront-status-tab {{if tab.isActive 'is-active'}}"
+                    {{on "click" (fn @onSelectTab tab)}}
+                    data-test-status-tab={{tab.id}}
+                >
+                    <span>{{tab.label}}</span>
+                    {{#if tab.count}}<span class="storefront-status-tab__count">{{tab.count}}</span>{{/if}}
+                </button>
+            {{/each}}
+        </div>
+    {{/if}}
+    <span class="storefront-promo-toolbar__spacer"></span>
+    {{#if @onSearch}}
+        <label class="storefront-promo-toolbar__search">
+            <FaIcon @icon="magnifying-glass" @size="xs" />
+            <Input @type="text" @value={{@query}} aria-label={{@searchPlaceholder}} placeholder={{@searchPlaceholder}} {{on "input" @onSearch}} data-test-promotions-search />
+        </label>
+    {{/if}}
+    {{yield}}
+</div>

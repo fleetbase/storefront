@@ -1,0 +1,20 @@
+{{! Who is alerted of the store's new orders. }}
+<Settings::Page @title={{t "storefront.common.alerts"}} data-test-settings-alerts>
+    <Settings::Section @title={{t "storefront.settings.sections.order-alerts"}} @tip={{t "storefront.settings.index.alerted-for-certain-event"}}>
+        <Settings::Row @label={{t "storefront.settings.index.new-order-alert"}} @stacked={{true}}>
+            <ModelSelectMultiple
+                @modelName="user"
+                @selectedItemComponent={{component "select-option/user" compact=true}}
+                @selectedModel={{@model.alertable.for_new_order}}
+                @placeholder={{t "storefront.settings.index.alert-placeholder"}}
+                @triggerClass="form-select form-input multiple"
+                @infiniteScroll={{false}}
+                @renderInPlace={{false}}
+                @onChange={{fn this.makeAlertable "for_new_order"}}
+                as |model|
+            >
+                <SelectOption::User @option={{model}} />
+            </ModelSelectMultiple>
+        </Settings::Row>
+    </Settings::Section>
+</Settings::Page>

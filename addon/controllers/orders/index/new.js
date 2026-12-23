@@ -413,9 +413,7 @@ export default class OrdersIndexNewController extends Controller {
         }
 
         if (this.quote && !this.minimum.met) {
-            issues.push(
-                this.intl.t('storefront.orders.create.issues.minimum', { amount: this.intl.formatNumber((this.minimum.amount ?? 0) / 100, { style: 'currency', currency: this.currency }) })
-            );
+            issues.push(this.intl.t('storefront.orders.create.issues.minimum', { amount: formatCurrency(this.minimum.amount ?? 0, this.currency) }));
         }
 
         // The API repeats the missing-dropoff / missing-location checks above; only surface its error once those are satisfied.
