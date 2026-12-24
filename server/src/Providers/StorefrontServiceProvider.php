@@ -77,6 +77,7 @@ class StorefrontServiceProvider extends CoreServiceProvider
         \Fleetbase\Storefront\Console\Commands\ReleasePromotionReservations::class,
         \Fleetbase\Storefront\Console\Commands\ReleaseInventoryReservations::class,
         \Fleetbase\Storefront\Console\Commands\CheckBalancePayments::class,
+        \Fleetbase\Storefront\Console\Commands\RecoverPaidCheckouts::class,
         \Fleetbase\Storefront\Console\Commands\DispatchCampaigns::class,
         \Fleetbase\Storefront\Console\Commands\RotateStorefrontKey::class,
     ];
@@ -120,6 +121,7 @@ class StorefrontServiceProvider extends CoreServiceProvider
             $schedule->command('storefront:release-promotion-reservations')->everyFifteenMinutes()->withoutOverlapping(15)->storeOutputInDb();
             $schedule->command('storefront:release-inventory')->everyMinute()->withoutOverlapping(5)->storeOutputInDb();
             $schedule->command('storefront:check-balance-payments')->everyFiveMinutes()->withoutOverlapping(10)->storeOutputInDb();
+            $schedule->command('storefront:recover-paid-checkouts')->everyFiveMinutes()->withoutOverlapping(15)->storeOutputInDb();
             $schedule->command('storefront:dispatch-campaigns')->everyMinute()->withoutOverlapping(5)->storeOutputInDb();
         });
         $this->registerObservers();

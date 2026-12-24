@@ -133,6 +133,7 @@ test('storefront provider boot wires commands schedules observers middleware and
         'storefront:release-promotion-reservations',
         'storefront:release-inventory',
         'storefront:check-balance-payments',
+        'storefront:recover-paid-checkouts',
         'storefront:dispatch-campaigns',
         'observers',
         'middleware',
@@ -153,6 +154,7 @@ test('storefront provider boot wires commands schedules observers middleware and
         'storefront:release-promotion-reservations'  => 15,
         'storefront:release-inventory'               => 5,
         'storefront:check-balance-payments'          => 10,
+        'storefront:recover-paid-checkouts'          => 15,
         'storefront:dispatch-campaigns'              => 5,
     ]);
 });

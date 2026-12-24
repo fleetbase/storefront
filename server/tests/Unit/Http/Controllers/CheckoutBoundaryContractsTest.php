@@ -4662,3 +4662,463 @@ test('waiting checkout capture returns the order completed by the lock owner', f
     expect($response)->toBeInstanceOf(Fleetbase\FleetOps\Http\Resources\v1\Order::class)
         ->and($response->resource->uuid)->toBe('winner_order_uuid');
 });
+
+/** Answers for the one PaymentIntent the recovery tests ask about, and counts the questions. */
+class CheckoutRecoveryStripeClient implements Stripe\HttpClient\ClientInterface
+{
+    public int $asked   = 0;
+    public array $keys  = [];
+    public bool $down   = false;
+    public array $intent;
+
+    public function __construct(array $intent = [], array $charge = [])
+    {
+        $this->intent = array_merge([
+            'id'              => 'pi_checkout',
+            'object'          => 'payment_intent',
+            'status'          => 'succeeded',
+            'amount'          => 1300,
+            'amount_received' => 1300,
+            'currency'        => 'usd',
+            'customer'        => 'cus_checkout',
+            'livemode'        => false,
+            'latest_charge'   => array_merge([
+                'id'              => 'ch_checkout',
+                'object'          => 'charge',
+                'created'         => now()->subMinutes(20)->getTimestamp(),
+                'amount_refunded' => 0,
+                'disputed'        => false,
+            ], $charge),
+        ], $intent);
+    }
+
+    public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+    {
+        expect($method)->toBe('get')->and($absUrl)->toContain('/payment_intents/pi_checkout');
+        $this->asked++;
+        $this->keys[] = collect($headers)->first(fn ($header) => str_starts_with($header, 'Authorization'));
+
+        return $this->down
+            ? [json_encode(['error' => ['message' => 'Stripe is unavailable', 'type' => 'api_error']]), 500, []]
+            : [json_encode($this->intent), 200, []];
+    }
+}
+
+/** A store whose automation fails after the order was made. */
+class CheckoutRecoveryAutomationFailureStub extends CheckoutController
+{
+    protected function autoAcceptOrder(Fleetbase\FleetOps\Models\Order $order): void
+    {
+        throw new RuntimeException('Auto accept is down');
+    }
+}
+
+/** A delivery checkout made an hour ago through Stripe, with no order. */
+function seedRecoverableCheckout(array $checkout = []): Illuminate\Database\Connection
+{
+    createCheckoutCaptureExecutionSchema();
+    $connection = Model::getConnectionResolver()->connection('mysql');
+    $schema     = $connection->getSchemaBuilder();
+    // As Fleet-Ops' own migrations have it: quote ids are unique, and quotes are purged by age.
+    $schema->drop('service_quotes');
+    $schema->create('service_quotes', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->unique();
+        $table->string('public_id')->unique();
+        $table->string('company_uuid')->nullable();
+        $table->integer('amount')->nullable();
+        $table->string('currency')->nullable();
+        $table->text('meta')->nullable();
+        $table->string('expired_at')->nullable();
+        $table->timestamps();
+        $table->softDeletes();
+    });
+    $connection->table('stores')->insert(['uuid' => 'store_uuid', 'public_id' => 'store_abcdefgh', 'company_uuid' => 'company_uuid', 'order_config_uuid' => 'order_config_uuid', 'key' => 'store_key', 'name' => 'Test store', 'currency' => 'USD', 'options' => '{}', 'alertable' => '{}']);
+    $connection->table('gateways')->insert(['uuid' => 'stripe_gateway_uuid', 'owner_uuid' => 'store_uuid', 'code' => 'stripe', 'type' => 'stripe', 'sandbox' => true, 'config' => json_encode(['secret_key' => 'sk_test_recovery'])]);
+    $connection->table('contacts')->insert(['uuid' => 'customer_uuid', 'public_id' => 'contact_abcdefgh', 'company_uuid' => 'company_uuid', 'type' => 'customer', 'name' => 'Checkout customer', 'meta' => json_encode(['stripe_id' => 'cus_checkout'])]);
+    $connection->table('products')->insert(['uuid' => 'product_uuid', 'public_id' => 'product_coffee', 'name' => 'Coffee', 'currency' => 'USD', 'price' => 1000]);
+    $connection->table('carts')->insert([
+        'uuid'              => 'cart_uuid',
+        'public_id'         => 'cart_abcdefgh',
+        'unique_identifier' => 'browser-cart',
+        'currency'          => 'USD',
+        'items'             => json_encode([['product_id' => 'product_coffee', 'store_id' => 'store_abcdefgh', 'name' => 'Coffee', 'variants' => [], 'addons' => [], 'quantity' => 1, 'price' => 1000, 'subtotal' => 1000]]),
+        'events'            => '[]',
+    ]);
+    $connection->table('places')->insert([
+        ['uuid' => 'origin_uuid', 'public_id' => 'place_abcdefgh', 'company_uuid' => 'company_uuid', 'name' => 'Store pickup'],
+        ['uuid' => 'destination_uuid', 'public_id' => 'place_ijklmnop', 'company_uuid' => 'company_uuid', 'name' => 'Customer destination'],
+    ]);
+    $connection->table('service_quotes')->insert([
+        'uuid'         => 'quote_uuid',
+        'public_id'    => 'quote_abcdefgh',
+        'company_uuid' => 'company_uuid',
+        'amount'       => 300,
+        'currency'     => 'USD',
+        'meta'         => json_encode(['origin' => 'place_abcdefgh', 'destination' => 'place_ijklmnop']),
+        'created_at'   => now()->subHour(),
+        'updated_at'   => now()->subHour(),
+    ]);
+    $connection->table('checkouts')->insert(array_merge([
+        'uuid'                     => 'checkout_uuid',
+        'public_id'                => 'chkt_abcdefgh',
+        'company_uuid'             => 'company_uuid',
+        'store_uuid'               => 'store_uuid',
+        'cart_uuid'                => 'cart_uuid',
+        'gateway_uuid'             => 'stripe_gateway_uuid',
+        'service_quote_uuid'       => 'quote_uuid',
+        'owner_uuid'               => 'customer_uuid',
+        'owner_type'               => Contact::class,
+        'stripe_payment_intent_id' => 'pi_checkout',
+        'amount'                   => 1300,
+        'currency'                 => 'USD',
+        'is_pickup'                => false,
+        'options'                  => json_encode(['is_pickup' => false, 'notes' => 'Ring twice', 'service_quote' => Checkout::copyServiceQuote(ServiceQuote::where('uuid', 'quote_uuid')->first())]),
+        'token'                    => 'checkout-token',
+        'captured'                 => false,
+        'created_at'               => now()->subHour(),
+        'updated_at'               => now()->subHour(),
+    ], $checkout));
+    Illuminate\Support\Facades\Cache::forget('storefront:recover-paid-checkouts:checkout_uuid');
+    // A console process: no storefront key, no session of its own.
+    session(['storefront_key' => null, 'storefront_store' => null, 'storefront_network' => null, 'company' => null]);
+
+    return $connection;
+}
+
+/**
+ * Run storefront:recover-paid-checkouts against a Stripe client.
+ *
+ * @return array{0: int, 1: string, 2: array<string, string[]>} exit code, output, log messages by level
+ */
+function runCheckoutRecovery(CheckoutRecoveryStripeClient $stripe, array $options = []): array
+{
+    $log = new class extends Psr\Log\AbstractLogger {
+        public array $messages = ['error' => [], 'warning' => []];
+
+        public function log($level, string|Stringable $message, array $context = []): void
+        {
+            $this->messages[$level][] = $message . ' ' . json_encode($context);
+        }
+    };
+    $previousLog = app('log');
+    app()->instance('log', $log);
+    Illuminate\Support\Facades\Facade::clearResolvedInstance('log');
+    Stripe\ApiRequestor::setHttpClient($stripe);
+
+    try {
+        $buffer  = new Symfony\Component\Console\Output\BufferedOutput();
+        $command = new Fleetbase\Storefront\Console\Commands\RecoverPaidCheckouts();
+        $command->setInput(new Symfony\Component\Console\Input\ArrayInput($options, $command->getDefinition()));
+        $command->setOutput(new Illuminate\Console\OutputStyle(new Symfony\Component\Console\Input\ArrayInput([]), $buffer));
+
+        return [$command->handle(), $buffer->fetch(), $log->messages];
+    } finally {
+        Stripe\ApiRequestor::setHttpClient(null);
+        app()->instance('log', $previousLog);
+        Illuminate\Support\Facades\Facade::clearResolvedInstance('log');
+        session(['storefront_key' => null, 'storefront_store' => null, 'storefront_network' => null, 'company' => null]);
+    }
+}
+
+/** Fleet-Ops' own purge (fleetops:purge-service-quotes), run two days later. */
+function purgeUnpurchasedServiceQuotes(): int
+{
+    return (new ReflectionMethod(Fleetbase\FleetOps\Console\Commands\PurgeUnpurchasedServiceQuotes::class, 'purgeServiceQuotes'))
+        ->invoke(new Fleetbase\FleetOps\Console\Commands\PurgeUnpurchasedServiceQuotes(), now());
+}
+
+test('recovery turns a paid checkout the app never captured into exactly one order', function () {
+    $connection = seedRecoverableCheckout();
+    $stripe     = new CheckoutRecoveryStripeClient();
+
+    [$exitCode, $output, $logged] = runCheckoutRecovery($stripe);
+    $order                        = $connection->table('orders')->first();
+    $payload                      = $connection->table('payloads')->first();
+    $checkout                     = $connection->table('checkouts')->first();
+    $askedOnce                    = $stripe->asked;
+    [, $again]                    = runCheckoutRecovery($stripe, ['--force' => true, '--grace' => '0']);
+    Model::unsetEventDispatcher();
+
+    expect($exitCode)->toBe(0)
+        ->and($output)->toContain('Created the order of chkt_abcdefgh')
+        ->and($output)->toContain('Created 1 order(s); 0 paid checkout(s) need attention.')
+        ->and($logged['error'])->toBe([])
+        // The app's capture is failing somewhere: worth knowing, even though the order was made.
+        ->and($logged['warning'])->toHaveCount(1)
+        ->and($logged['warning'][0])->toContain('never captured')
+        ->and($stripe->keys[0])->toContain('sk_test_recovery')
+        ->and($checkout->order_uuid)->toBe($order->uuid)
+        ->and((bool) $checkout->captured)->toBeTrue()
+        ->and($order->company_uuid)->toBe('company_uuid')
+        ->and($order->customer_uuid)->toBe('customer_uuid')
+        ->and($order->notes)->toBe('Ring twice')
+        ->and(json_decode($order->meta, true))->toMatchArray(['checkout_id' => 'chkt_abcdefgh', 'delivery_fee' => 300, 'total' => 1300, 'payment_intent_id' => 'pi_checkout'])
+        ->and($payload->pickup_uuid)->toBe('origin_uuid')
+        ->and($payload->dropoff_uuid)->toBe('destination_uuid')
+        ->and($again)->toContain('Created 0 order(s); 0 paid checkout(s) need attention.')
+        ->and($stripe->asked)->toBe($askedOnce)
+        ->and($connection->table('orders')->count())->toBe(1)
+        ->and($connection->table('transactions')->count())->toBe(1);
+});
+
+test('recovery leaves a checkout alone unless its payment succeeded, stands and is past the grace period', function (array $intent, array $charge) {
+    $connection = seedRecoverableCheckout();
+    $stripe     = new CheckoutRecoveryStripeClient($intent, array_map(fn ($value) => $value instanceof Closure ? $value() : $value, $charge));
+
+    [, $output, $logged] = runCheckoutRecovery($stripe);
+    Model::unsetEventDispatcher();
+
+    expect($stripe->asked)->toBe(1)
+        ->and($output)->toContain('Created 0 order(s); 0 paid checkout(s) need attention.')
+        ->and($logged)->toBe(['error' => [], 'warning' => []])
+        ->and($connection->table('orders')->count())->toBe(0)
+        ->and($connection->table('transactions')->count())->toBe(0)
+        ->and($connection->table('checkouts')->value('order_uuid'))->toBeNull();
+})->with([
+    'not paid'         => [['status' => 'requires_payment_method', 'amount_received' => 0, 'latest_charge' => null], []],
+    'refunded by hand' => [[], ['amount_refunded' => 1300]],
+    'paid just now'    => [[], ['created' => fn () => now()->subMinutes(2)->getTimestamp()]],
+]);
+
+test('recovery asks Stripe only about recent checkouts without an order that the app is done with', function (array $checkout) {
+    seedRecoverableCheckout(array_map(fn ($value) => $value instanceof Closure ? $value() : $value, $checkout));
+    $stripe = new CheckoutRecoveryStripeClient();
+
+    [, $output] = runCheckoutRecovery($stripe);
+    Model::unsetEventDispatcher();
+
+    expect($stripe->asked)->toBe(0)
+        ->and($output)->toContain('Created 0 order(s)');
+})->with([
+    'has an order'    => [['order_uuid' => 'order_uuid']],
+    'captured'        => [['captured' => true]],
+    'another gateway' => [['stripe_payment_intent_id' => null]],
+    'just started'    => [['updated_at' => fn () => now()->subMinute()]],
+    'too old'         => [['updated_at' => fn () => now()->subDays(8)]],
+    'discarded'       => [['deleted_at' => fn () => now()]],
+]);
+
+test('recovery dry run lists the paid checkout and changes nothing', function () {
+    $connection = seedRecoverableCheckout();
+
+    [, $output, $logged] = runCheckoutRecovery(new CheckoutRecoveryStripeClient(), ['--dry-run' => true]);
+    Model::unsetEventDispatcher();
+
+    expect($output)->toContain('Would create the order of chkt_abcdefgh (pi_checkout, 1300 USD)')
+        ->and($output)->toContain('Would create 1 order(s); 0 paid checkout(s) need attention.')
+        ->and($logged)->toBe(['error' => [], 'warning' => []])
+        ->and($connection->table('orders')->count())->toBe(0)
+        ->and($connection->table('checkouts')->value('order_uuid'))->toBeNull();
+});
+
+test('recovery prices and delivers a checkout whose quote Fleet-Ops has purged', function () {
+    $connection = seedRecoverableCheckout();
+    $purged     = purgeUnpurchasedServiceQuotes();
+    $left       = $connection->table('service_quotes')->count();
+
+    [, $output] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
+    Model::unsetEventDispatcher();
+    $quote   = $connection->table('service_quotes')->first();
+    $payload = $connection->table('payloads')->first();
+    $rate    = $connection->table('purchase_rates')->first();
+
+    expect($purged)->toBe(1)
+        ->and($left)->toBe(0)
+        ->and($output)->toContain('Created 1 order(s)')
+        ->and($connection->table('orders')->count())->toBe(1)
+        ->and($payload->pickup_uuid)->toBe('origin_uuid')
+        ->and($payload->dropoff_uuid)->toBe('destination_uuid')
+        ->and($connection->table('transaction_items')->where('code', 'delivery_fee')->value('amount'))->toBe(300)
+        // The order's purchase rate references a stored quote (a foreign key in production).
+        ->and($rate->service_quote_uuid)->toBe('quote_uuid')
+        ->and($quote->uuid)->toBe('quote_uuid')
+        ->and($quote->public_id)->toBe('quote_abcdefgh')
+        ->and($quote->company_uuid)->toBe('company_uuid')
+        ->and($quote->currency)->toBe('USD')
+        // Purchased now, so the next purge keeps it.
+        ->and(purgeUnpurchasedServiceQuotes())->toBe(0);
+});
+
+test('recovery uses a quote that expired but is still stored', function () {
+    $connection = seedRecoverableCheckout(['options' => json_encode(['is_pickup' => false])]);
+    $connection->table('service_quotes')->update(['expired_at' => now()->subMinute()->toDateTimeString()]);
+
+    [, $output] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
+    Model::unsetEventDispatcher();
+
+    expect($output)->toContain('Created 1 order(s)')
+        ->and($connection->table('service_quotes')->count())->toBe(1)
+        ->and($connection->table('service_quotes')->value('expired_at'))->toBeNull();
+});
+
+test('recovery reports a paid checkout it cannot turn into an order, once an hour, and leaves no records', function () {
+    // From before checkouts kept a copy of their quote, and the quote is purged.
+    $connection = seedRecoverableCheckout(['options' => json_encode(['is_pickup' => false])]);
+    purgeUnpurchasedServiceQuotes();
+    $stripe = new CheckoutRecoveryStripeClient();
+
+    [$exitCode, $output, $logged] = runCheckoutRecovery($stripe);
+    $asked                        = $stripe->asked;
+    [, $quiet, $quietLog]         = runCheckoutRecovery($stripe);
+    $askedAgain                   = $stripe->asked;
+    [, $forced]                   = runCheckoutRecovery($stripe, ['--force' => true]);
+    Model::unsetEventDispatcher();
+
+    expect($exitCode)->toBe(0)
+        ->and($output)->toContain('Paid without an order: chkt_abcdefgh (pi_checkout)')
+        ->and($output)->toContain('Created 0 order(s); 1 paid checkout(s) need attention.')
+        ->and(collect($logged['error'])->last())->toContain('A customer paid but has no order')->toContain('chkt_abcdefgh')
+        ->and($askedAgain)->toBe($asked)
+        ->and($quiet)->toContain('0 paid checkout(s) need attention.')
+        ->and($quietLog['error'])->toBe([])
+        ->and($forced)->toContain('1 paid checkout(s) need attention.')
+        ->and($connection->table('orders')->count())->toBe(0)
+        ->and($connection->table('transactions')->count())->toBe(0);
+});
+
+test('recovery does not make an order for a disputed payment or beside an order that already exists', function () {
+    $connection = seedRecoverableCheckout();
+
+    [, , $disputed] = runCheckoutRecovery(new CheckoutRecoveryStripeClient([], ['disputed' => true]));
+    $connection->table('orders')->insert(['uuid' => 'stray_uuid', 'public_id' => 'order_stray', 'meta' => json_encode(['checkout_id' => 'chkt_abcdefgh']), 'created_at' => now()]);
+    [, , $existing] = runCheckoutRecovery(new CheckoutRecoveryStripeClient(), ['--force' => true]);
+    Model::unsetEventDispatcher();
+
+    expect($disputed['error'][0])->toContain('disputed')
+        ->and($existing['error'][0])->toContain('order_stray')
+        ->and($connection->table('orders')->count())->toBe(1)
+        ->and($connection->table('transactions')->count())->toBe(0);
+});
+
+test('recovery never makes an order under the storefront of the checkout before it', function () {
+    $connection = seedRecoverableCheckout();
+    $orphan     = (array) $connection->table('checkouts')->first();
+    unset($orphan['id']);
+    $connection->table('checkouts')->insert([...$orphan, 'uuid' => 'orphan_uuid', 'public_id' => 'chkt_orphan', 'token' => 'orphan-token', 'store_uuid' => 'deleted_store_uuid']);
+    Illuminate\Support\Facades\Cache::forget('storefront:recover-paid-checkouts:orphan_uuid');
+
+    [, $output, $logged] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
+    Model::unsetEventDispatcher();
+
+    expect($output)->toContain('Created the order of chkt_abcdefgh')
+        ->and($output)->toContain('Paid without an order: chkt_orphan')
+        ->and($logged['error'])->toHaveCount(1)
+        ->and($connection->table('orders')->count())->toBe(1)
+        ->and($connection->table('checkouts')->where('uuid', 'orphan_uuid')->value('order_uuid'))->toBeNull();
+});
+
+test('recovery goes on when Stripe cannot say whether a checkout was paid', function () {
+    $connection   = seedRecoverableCheckout();
+    $stripe       = new CheckoutRecoveryStripeClient();
+    $stripe->down = true;
+
+    [$exitCode, $output, $logged] = runCheckoutRecovery($stripe);
+    $connection->table('gateways')->delete();
+    [, , $noGateway] = runCheckoutRecovery($stripe);
+    $connection->table('checkouts')->update(['updated_at' => now()->subHours(4)]);
+    runCheckoutRecovery($stripe);
+    $asked = $stripe->asked;
+    // Older than three hours: asked about once an hour.
+    [, , $later] = runCheckoutRecovery($stripe);
+    Model::unsetEventDispatcher();
+
+    expect($exitCode)->toBe(0)
+        ->and($output)->toContain('Created 0 order(s); 0 paid checkout(s) need attention.')
+        ->and($logged['error'])->toBe([])
+        ->and($logged['warning'][0])->toContain('Unable to ask Stripe')
+        ->and($noGateway['warning'][0])->toContain('Unable to ask Stripe')
+        ->and($later['warning'])->toBe([])
+        ->and($stripe->asked)->toBe($asked);
+});
+
+test('a capture that fails before its order leaves no payment record, and the next one makes one order', function () {
+    $connection = seedRecoverableCheckout();
+    $product    = (array) $connection->table('products')->first();
+    $connection->table('products')->delete();
+
+    [, , $logged] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
+    $transactions = $connection->table('transactions')->whereNull('deleted_at')->count();
+    $orders       = $connection->table('orders')->count();
+    $connection->table('products')->insert($product);
+    [, $output] = runCheckoutRecovery(new CheckoutRecoveryStripeClient(), ['--force' => true]);
+    Model::unsetEventDispatcher();
+
+    expect(collect($logged['error'])->last())->toContain('A customer paid but has no order')
+        ->and($transactions)->toBe(0)
+        ->and($orders)->toBe(0)
+        ->and($output)->toContain('Created 1 order(s)')
+        ->and($connection->table('orders')->count())->toBe(1)
+        ->and($connection->table('transactions')->whereNull('deleted_at')->count())->toBe(1);
+});
+
+test('a capture that fails after its order keeps that order', function () {
+    $connection = seedRecoverableCheckout();
+    $connection->table('stores')->update(['options' => json_encode(['auto_accept_orders' => true])]);
+    app()->instance(CheckoutController::class, new CheckoutRecoveryAutomationFailureStub());
+
+    [, $output, $logged] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
+    [, $again]           = runCheckoutRecovery(new CheckoutRecoveryStripeClient(), ['--force' => true]);
+    app()->forgetInstance(CheckoutController::class);
+    Model::unsetEventDispatcher();
+
+    expect($output)->toContain('Created 1 order(s); 0 paid checkout(s) need attention.')
+        ->and($logged['error'][0])->toContain('Auto accept is down')
+        ->and($again)->toContain('Created 0 order(s)')
+        ->and($connection->table('orders')->count())->toBe(1)
+        ->and($connection->table('checkouts')->value('order_uuid'))->toBe($connection->table('orders')->value('uuid'));
+});
+
+test('a checkout keeps a copy of its delivery quote', function () {
+    createCheckoutBoundarySchema();
+    $connection = Model::getConnectionResolver()->connection('mysql');
+    $connection->table('contacts')->insert(['uuid' => 'customer_uuid', 'public_id' => 'contact_abcdefgh', 'type' => 'customer']);
+    $connection->table('carts')->insert(['uuid' => 'cart_uuid', 'public_id' => 'cart_abcdefgh', 'company_uuid' => 'company_uuid', 'unique_identifier' => 'browser-cart', 'currency' => 'USD', 'items' => json_encode([['id' => 'line_one', 'quantity' => 1, 'subtotal' => 2000]]), 'events' => '[]']);
+    $connection->table('service_quotes')->insert(['uuid' => 'quote_uuid', 'public_id' => 'quote_abcdefgh', 'amount' => 500, 'currency' => 'USD', 'meta' => json_encode(['origin' => ['place_abcdefgh'], 'destination' => 'place_ijklmnop'])]);
+    session(['company' => 'company_uuid', 'storefront_store' => 'store_uuid', 'storefront_network' => null, 'storefront_currency' => 'USD']);
+
+    (new CheckoutController())->beforeCheckout(InitializeCheckoutRequest::create('/checkouts/before', 'POST', [
+        'gateway' => 'cash', 'cash' => true, 'customer' => 'customer_abcdefgh', 'cart' => 'browser-cart', 'serviceQuote' => 'quote_abcdefgh',
+    ]));
+
+    expect((array) Checkout::query()->first()->getOption('service_quote'))->toBe([
+        'uuid'        => 'quote_uuid',
+        'public_id'   => 'quote_abcdefgh',
+        'amount'      => 500,
+        'currency'    => 'USD',
+        'origin'      => ['place_abcdefgh'],
+        'destination' => 'place_ijklmnop',
+    ]);
+});
+
+test('changing the delivery of a stripe checkout keeps a copy of the new quote', function () {
+    createCheckoutBoundarySchema();
+    $connection = Model::getConnectionResolver()->connection('mysql');
+    $connection->table('contacts')->insert(['uuid' => 'customer_uuid', 'public_id' => 'contact_abcdefgh', 'type' => 'customer', 'meta' => json_encode(['stripe_id' => 'cus_checkout'])]);
+    $connection->table('carts')->insert(['uuid' => 'cart_uuid', 'public_id' => 'cart_abcdefgh', 'company_uuid' => 'company_uuid', 'unique_identifier' => 'browser-cart', 'currency' => 'USD', 'items' => json_encode([['id' => 'line_one', 'quantity' => 1, 'subtotal' => 2000]]), 'events' => '[]']);
+    $connection->table('gateways')->insert(['uuid' => 'stripe_gateway_uuid', 'code' => 'stripe', 'owner_uuid' => 'store_uuid', 'type' => 'stripe', 'sandbox' => true, 'config' => json_encode(['secret_key' => 'sk_test_update'])]);
+    $connection->table('service_quotes')->insert(['uuid' => 'new_quote_uuid', 'public_id' => 'quote_new', 'amount' => 700, 'currency' => 'USD', 'meta' => json_encode(['origin' => 'place_abcdefgh', 'destination' => 'place_new'])]);
+    $connection->table('checkouts')->insert(['uuid' => 'checkout_uuid', 'public_id' => 'chkt_abcdefgh', 'owner_uuid' => 'customer_uuid', 'stripe_payment_intent_id' => 'pi_checkout', 'service_quote_uuid' => 'old_quote_uuid', 'options' => json_encode(['service_quote' => ['uuid' => 'old_quote_uuid']])]);
+    session(['company' => 'company_uuid', 'storefront_store' => 'store_uuid', 'storefront_network' => null, 'storefront_currency' => 'USD']);
+    Stripe\ApiRequestor::setHttpClient(new class implements Stripe\HttpClient\ClientInterface {
+        public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+        {
+            return str_contains($absUrl, '/ephemeral_keys')
+                ? [json_encode(['id' => 'ephkey', 'object' => 'ephemeral_key', 'secret' => 'ephemeral-secret']), 200, []]
+                : [json_encode(['id' => 'pi_checkout', 'object' => 'payment_intent', 'status' => 'requires_payment_method', 'client_secret' => 'intent-secret', 'payment_method' => null]), 200, []];
+        }
+    });
+
+    try {
+        (new CheckoutController())->updateStripePaymentIntent(Request::create('/checkouts/stripe-update', 'PUT', [
+            'customer' => 'customer_abcdefgh', 'cart' => 'browser-cart', 'serviceQuote' => 'quote_new', 'paymentIntent' => 'pi_checkout',
+        ]));
+    } finally {
+        Stripe\ApiRequestor::setHttpClient(null);
+    }
+    $checkout = Checkout::where('uuid', 'checkout_uuid')->firstOrFail();
+
+    expect($checkout->service_quote_uuid)->toBe('new_quote_uuid')
+        ->and($checkout->amount)->toBe(2700)
+        ->and((array) $checkout->getOption('service_quote'))->toMatchArray(['uuid' => 'new_quote_uuid', 'amount' => 700, 'destination' => 'place_new']);
+});

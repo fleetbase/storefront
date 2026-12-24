@@ -199,4 +199,55 @@ class Checkout extends StorefrontModel
 
         return $cart;
     }
+
+    /**
+     * What an order needs from its delivery quote, kept on the checkout (options.service_quote).
+     */
+    public static function copyServiceQuote(ServiceQuote $serviceQuote): array
+    {
+        return [
+            'uuid'        => $serviceQuote->uuid,
+            'public_id'   => $serviceQuote->public_id,
+            'amount'      => $serviceQuote->amount,
+            'currency'    => $serviceQuote->currency,
+            'origin'      => $serviceQuote->getMeta('origin'),
+            'destination' => $serviceQuote->getMeta('destination'),
+        ];
+    }
+
+    /**
+     * Bring back this checkout's delivery quote after it expired or Fleet-Ops deleted it
+     * (fleetops:purge-service-quotes deletes unpurchased quotes after 48 hours), so a checkout
+     * paid at the quoted price can still become an order. The quote returns under its own ids,
+     * because the order's purchase rate must reference a stored quote. Null when the checkout
+     * has no quote, or it was deleted and the checkout is from before the copy was kept.
+     */
+    public function restoreServiceQuote(): ?ServiceQuote
+    {
+        if (!$this->service_quote_uuid) {
+            return null;
+        }
+
+        $quote = ServiceQuote::withoutGlobalScopes()->where('uuid', $this->service_quote_uuid)->first();
+        $copy  = json_decode(json_encode($this->getOption('service_quote')), true);
+
+        if (!$quote) {
+            if (!is_array($copy) || ($copy['uuid'] ?? null) !== $this->service_quote_uuid) {
+                return null;
+            }
+
+            $quote = (new ServiceQuote())->forceFill([
+                'uuid'         => $copy['uuid'],
+                'public_id'    => $copy['public_id'],
+                'company_uuid' => $this->company_uuid,
+                'amount'       => $copy['amount'],
+                'currency'     => $copy['currency'],
+                'meta'         => Arr::only($copy, ['origin', 'destination']),
+            ]);
+        }
+
+        $quote->forceFill(['expired_at' => null, 'deleted_at' => null])->saveQuietly();
+
+        return $quote;
+    }
 }
