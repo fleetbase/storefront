@@ -121,7 +121,6 @@ class StorefrontServiceProvider extends CoreServiceProvider
             $schedule->command('storefront:release-promotion-reservations')->everyFifteenMinutes()->withoutOverlapping(15)->storeOutputInDb();
             $schedule->command('storefront:release-inventory')->everyMinute()->withoutOverlapping(5)->storeOutputInDb();
             $schedule->command('storefront:check-balance-payments')->everyFiveMinutes()->withoutOverlapping(10)->storeOutputInDb();
-            $schedule->command('storefront:recover-paid-checkouts')->everyFiveMinutes()->withoutOverlapping(15)->storeOutputInDb();
             $schedule->command('storefront:dispatch-campaigns')->everyMinute()->withoutOverlapping(5)->storeOutputInDb();
         });
         $this->registerObservers();
