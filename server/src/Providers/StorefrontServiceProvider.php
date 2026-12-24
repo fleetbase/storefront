@@ -77,6 +77,7 @@ class StorefrontServiceProvider extends CoreServiceProvider
         \Fleetbase\Storefront\Console\Commands\ReleasePromotionReservations::class,
         \Fleetbase\Storefront\Console\Commands\ReleaseInventoryReservations::class,
         \Fleetbase\Storefront\Console\Commands\CheckBalancePayments::class,
+        \Fleetbase\Storefront\Console\Commands\RecoverPaidCheckouts::class,
         \Fleetbase\Storefront\Console\Commands\DispatchCampaigns::class,
         \Fleetbase\Storefront\Console\Commands\RotateStorefrontKey::class,
     ];

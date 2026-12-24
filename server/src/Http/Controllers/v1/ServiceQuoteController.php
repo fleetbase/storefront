@@ -4,7 +4,6 @@ namespace Fleetbase\Storefront\Http\Controllers\v1;
 
 use Fleetbase\FleetOps\Http\Resources\v1\ServiceQuote as ServiceQuoteResource;
 use Fleetbase\FleetOps\Models\Entity;
-use Fleetbase\FleetOps\Models\IntegratedVendor;
 use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\FleetOps\Models\ServiceQuoteItem;
@@ -43,12 +42,8 @@ class ServiceQuoteController extends Controller
 
         $origin           = $this->getPlaceFromId($request->input('origin'));
         $destination      = $this->getPlaceFromId($request->input('destination'));
-        $facilitator      = $request->input('facilitator');
-        $scheduledAt      = $request->input('scheduled_at');
-        $serviceType      = $request->input('service_type');
         $cart             = Cart::retrieve($request->input('cart'));
         $all              = $request->boolean('all');
-        $isRouteOptimized = $request->boolean('is_route_optimized', true);
 
         // Lines whose product or food truck is gone can't be quoted (or ordered).
         if ($unavailable = $this->unavailableCartItems($cart, $request->input('origin'))) {
@@ -64,32 +59,6 @@ class ServiceQuoteController extends Controller
         }
 
         $currency = $cart->currency;
-
-        // if facilitator is an integrated partner resolve service quotes from bridge
-        if ($facilitator && Utils::isIntegratedVendorId($facilitator)) {
-            $integratedVendor = IntegratedVendor::where('company_uuid', session('company'))->where(function ($q) use ($facilitator) {
-                $q->where('public_id', $facilitator);
-                $q->orWhere('provider', $facilitator);
-            })->first();
-
-            if (!$integratedVendor) {
-                return response()->error(__('storefront::checkout.integrated_vendor_not_found'));
-            }
-
-            try {
-                $serviceQuote = $this->getIntegratedVendorQuote($integratedVendor, $requestId, [$origin, $destination], $serviceType, $scheduledAt, $isRouteOptimized);
-            } catch (\Exception $e) {
-                return response()->error($e->getMessage());
-            }
-
-            // set origin and destination in service quote meta
-            $serviceQuote->updateMeta([
-                'origin'      => $origin->public_id,
-                'destination' => $destination->public_id,
-            ]);
-
-            return new ServiceQuoteResource($serviceQuote);
-        }
 
         // get distance matrix
         $matrix = $this->getDrivingMatrix($origin, $destination);
@@ -115,27 +84,8 @@ class ServiceQuoteController extends Controller
         // Convert to collection
         $serviceRates = collect($serviceRates);
 
-        // if no service rates send an empty quote
+        // without a service rate for this destination there is nothing to quote
         if ($serviceRates->isEmpty()) {
-            // if service rates is empty but there is integrated vendors, get quote from integrated vendors
-            $integratedVendor = IntegratedVendor::where('company_uuid', session('company'))->first();
-
-            if ($integratedVendor) {
-                try {
-                    $serviceQuote = $this->getIntegratedVendorQuote($integratedVendor, $requestId, [$origin, $destination], $serviceType, $scheduledAt, $isRouteOptimized);
-                } catch (\Exception $e) {
-                    return response()->error($e->getMessage());
-                }
-
-                // set origin and destination in service quote meta
-                $serviceQuote->updateMeta([
-                    'origin'      => $origin->public_id ?? $request->input('origin'),
-                    'destination' => $destination->public_id ?? $request->input('destination'),
-                ]);
-
-                return new ServiceQuoteResource($serviceQuote);
-            }
-
             return response()->error(__('storefront::checkout.service_rates_unavailable'));
         }
 
@@ -201,12 +151,8 @@ class ServiceQuoteController extends Controller
         $requestId = ServiceQuote::generatePublicId('request');
         // $origin = $this->getPlaceFromId($request->input('origin'));
         $destination      = $this->getPlaceFromId($request->input('destination'));
-        $facilitator      = $request->input('facilitator');
-        $scheduledAt      = $request->input('scheduled_at');
-        $serviceType      = $request->input('service_type');
         $cart             = Cart::retrieve($request->input('cart'));
         $all              = $request->boolean('all');
-        $isRouteOptimized = $request->boolean('is_route_optimized', true);
 
         // Lines whose product, store or food truck is gone can't be quoted (or ordered).
         if ($unavailable = $this->unavailableCartItems($cart, $request->input('origin'))) {
@@ -283,32 +229,6 @@ class ServiceQuoteController extends Controller
             return $storeLocation->place;
         });
 
-        // if facilitator is an integrated partner resolve service quotes from bridge
-        if ($facilitator && Utils::isIntegratedVendorId($facilitator)) {
-            $integratedVendor = IntegratedVendor::where('company_uuid', session('company'))->where(function ($q) use ($facilitator) {
-                $q->where('public_id', $facilitator);
-                $q->orWhere('provider', $facilitator);
-            })->first();
-
-            if (!$integratedVendor) {
-                return response()->error(__('storefront::checkout.integrated_vendor_not_found'));
-            }
-
-            try {
-                $serviceQuote = $this->getIntegratedVendorQuote($integratedVendor, $requestId, [...$origins, $destination], $serviceType, $scheduledAt, $isRouteOptimized);
-            } catch (\Exception $e) {
-                return response()->error($e->getMessage());
-            }
-
-            // set origin and destination in service quote meta
-            $serviceQuote->updateMeta([
-                'origin'      => $origins->pluck('public_id')->toArray(),
-                'destination' => $destination->public_id,
-            ]);
-
-            return new ServiceQuoteResource($serviceQuote);
-        }
-
         // get distance matrix
         // $matrix = Utils::getDrivingDistanceAndTime($origin, $destination);
         $matrix = $this->getNetworkDistanceMatrix($origins, $destination);
@@ -334,27 +254,8 @@ class ServiceQuoteController extends Controller
         // Convert to collection
         $serviceRates = collect($serviceRates);
 
-        // if no service rates send an empty quote
+        // without a service rate for this destination there is nothing to quote
         if ($serviceRates->isEmpty()) {
-            // if service rates is empty but there is integrated vendors, get quote from integrated vendors
-            $integratedVendor = IntegratedVendor::where('company_uuid', session('company'))->first();
-
-            if ($integratedVendor) {
-                try {
-                    $serviceQuote = $this->getIntegratedVendorQuote($integratedVendor, $requestId, [...$origins, $destination], $serviceType, $scheduledAt, $isRouteOptimized);
-                } catch (\Exception $e) {
-                    return response()->error($e->getMessage());
-                }
-
-                // set origin and destination in service quote meta
-                $serviceQuote->updateMeta([
-                    'origin'      => $origins->pluck('public_id')->toArray(),
-                    'destination' => $destination->public_id,
-                ]);
-
-                return new ServiceQuoteResource($serviceQuote);
-            }
-
             return response()->error(__('storefront::checkout.service_rates_unavailable'));
         }
 
@@ -406,23 +307,6 @@ class ServiceQuoteController extends Controller
         $bestQuote = $serviceQuotes->sortBy('amount')->first();
 
         return new ServiceQuoteResource($bestQuote);
-    }
-
-    /**
-     * Request a preliminary quote from an integrated vendor.
-     */
-    protected function getIntegratedVendorQuote(
-        IntegratedVendor $integratedVendor,
-        string $requestId,
-        array $places,
-        ?string $serviceType,
-        $scheduledAt,
-        bool $isRouteOptimized,
-    ): ServiceQuote {
-        return $integratedVendor
-            ->api()
-            ->setRequestId($requestId)
-            ->getQuoteFromPreliminaryPayload($places, [], $serviceType, $scheduledAt, $isRouteOptimized);
     }
 
     /**

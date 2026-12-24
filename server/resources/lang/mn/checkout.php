@@ -30,7 +30,6 @@ return [
     // Delivery quotes
     'delivery_origin_missing'                 => 'Хүргэлтийн эхлэх цэг алга!',
     'delivery_destination_missing'            => 'Хүргэлтийн хаяг алга!',
-    'integrated_vendor_not_found'             => 'Холбогдсон хүргэлтийн үйлчилгээ олдсонгүй!',
     'service_rates_unavailable'               => 'Хүргэлтийн үнэ тариф алга!',
     'marketplace_store_locations_unavailable' => 'Энэ маркетплейст нэг буюу хэд хэдэн дэлгүүрийн байршил боломжгүй байна.',
 

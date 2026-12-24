@@ -35,6 +35,7 @@ export default class StorefrontOrderPanelDeliveryComponent extends Component {
     @service storefrontOrderActions;
     @tracked expanded = false;
     map = null;
+    resizes = null;
     // What "focus the route" fits the map to: the routed path once known, else the stops.
     routePoints = [];
 
@@ -168,6 +169,13 @@ export default class StorefrontOrderPanelDeliveryComponent extends Component {
         this.routePoints = latLngs;
         this.focusRoute();
 
+        // The map is as wide as the card leaves it: the sheet resized, or the map expanded.
+        this.resizes = new ResizeObserver(() => {
+            map.invalidateSize();
+            this.focusRoute();
+        });
+        this.resizes.observe(element);
+
         if (latLngs.length > 1) {
             this.drawRoute(map, latLngs);
         }
@@ -228,13 +236,11 @@ export default class StorefrontOrderPanelDeliveryComponent extends Component {
     /** Widen the map to the whole card, the addresses moving below it, or put it back. */
     @action toggleExpanded() {
         this.expanded = !this.expanded;
-        requestAnimationFrame(() => {
-            this.map?.invalidateSize();
-            this.focusRoute();
-        });
     }
 
     @action removeMap() {
+        this.resizes?.disconnect();
+        this.resizes = null;
         this.map?.remove();
         this.map = null;
         this.routePoints = [];

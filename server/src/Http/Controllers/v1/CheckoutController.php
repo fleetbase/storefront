@@ -91,26 +91,6 @@ class CheckoutController extends Controller
         Storefront::autoDispatchOrder($order);
     }
 
-    protected function createIntegratedVendorOrder(ServiceQuote $serviceQuote, Request $request)
-    {
-        return $serviceQuote->integratedVendor->api()->createOrderFromServiceQuote($serviceQuote, $request);
-    }
-
-    protected function createIntegratedVendorOrderSafely(ServiceQuote $serviceQuote, Request $request): array
-    {
-        try {
-            return [
-                'order' => $this->createIntegratedVendorOrder($serviceQuote, $request),
-                'error' => null,
-            ];
-        } catch (\Exception $e) {
-            return [
-                'order' => null,
-                'error' => response()->apiError($e->getMessage()),
-            ];
-        }
-    }
-
     protected function resolveStoreLocationOrigin($origin, Cart $cart)
     {
         if ($origin) {
@@ -315,7 +295,10 @@ class CheckoutController extends Controller
         if ($customer instanceof JsonResponse) {
             return $customer;
         }
-        $serviceQuote = ServiceQuote::select(['amount', 'meta', 'uuid', 'public_id'])->where('public_id', $serviceQuoteId)->first();
+        $serviceQuote = ServiceQuote::select(['amount', 'currency', 'meta', 'uuid', 'public_id'])->where('public_id', $serviceQuoteId)->first();
+        if ($serviceQuote) {
+            $checkoutOptions->service_quote = Checkout::copyServiceQuote($serviceQuote);
+        }
 
         // price promotions onto the checkout
         $promotionError = static::applyPromotions($cart, $serviceQuote, $checkoutOptions, $customer, $request);
@@ -627,9 +610,12 @@ class CheckoutController extends Controller
             return response()->apiError(__('storefront::checkout.invalid_customer_id'));
         }
 
-        $serviceQuote = ServiceQuote::select(['amount', 'meta', 'uuid', 'public_id'])
+        $serviceQuote = ServiceQuote::select(['amount', 'currency', 'meta', 'uuid', 'public_id'])
             ->where('public_id', $serviceQuoteId)
             ->first();
+        if ($serviceQuote) {
+            $checkoutOptions->service_quote = Checkout::copyServiceQuote($serviceQuote);
+        }
 
         // Price promotions onto the new checkout
         $promotionError = static::applyPromotions($cart, $serviceQuote, $checkoutOptions, $customer, $request);
@@ -1182,7 +1168,7 @@ class CheckoutController extends Controller
                 $captureRequest->attributes->set('storefront_checkout_lock_held', true);
 
                 // Call captureOrder to create the order
-                $this->captureOrder($captureRequest);
+                $response = $this->captureOrder($captureRequest);
 
                 // Reload checkout to get the created order
                 $checkout->refresh();
@@ -1198,6 +1184,7 @@ class CheckoutController extends Controller
 
                 Log::warning('[ORDER CREATION]: captureOrder completed but no order found on checkout', [
                     'checkout_id' => $checkout->public_id,
+                    'response'    => $response instanceof JsonResponse ? $response->getData(true) : null,
                 ]);
 
                 return null;
@@ -1238,6 +1225,23 @@ class CheckoutController extends Controller
 
             return null;
         }
+    }
+
+    /**
+     * Create the order of a Stripe checkout that was paid but never captured, for
+     * storefront:recover-paid-checkouts. The capture verifies the payment with Stripe again and
+     * takes the checkout's lock, so an app capturing at the same time still makes one order.
+     */
+    public function createOrderForPaidStripeCheckout(Checkout $checkout): ?Order
+    {
+        // The command handles checkouts of many storefronts in one process: a checkout whose own
+        // storefront is gone must fail rather than use the previous checkout's.
+        session(['storefront_key' => null]);
+
+        return $this->createOrderFromCheckout($checkout, [
+            'transaction_id' => $checkout->stripe_payment_intent_id,
+            'payment_status' => 'succeeded',
+        ]);
     }
 
     /**
@@ -1401,7 +1405,7 @@ class CheckoutController extends Controller
         }
 
         $customer     = $checkout->owner;
-        $serviceQuote = $checkout->serviceQuote;
+        $serviceQuote = $checkout->serviceQuote ?? $checkout->restoreServiceQuote();
         $gateway      = $checkout->is_cod ? Gateway::cash() : $checkout->gateway;
         $origin       = $serviceQuote ? $serviceQuote->getMeta('origin', []) : null;
         $destination  = $serviceQuote ? $serviceQuote->getMeta('destination') : null;
@@ -1469,18 +1473,6 @@ class CheckoutController extends Controller
             return response()->apiError(__('storefront::checkout.capture_storefront_missing'));
         }
 
-        // prepare for integrated vendor order if applicable
-        $integratedVendorOrder = null;
-
-        // if service quote is applied, resolve it
-        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
-            $vendorResult = $this->createIntegratedVendorOrderSafely($serviceQuote, $request);
-            if ($vendorResult['error']) {
-                return $vendorResult['error'];
-            }
-            $integratedVendorOrder = $vendorResult['order'];
-        }
-
         // setup transaction meta
         $transactionMeta = [
             'storefront'    => $store->name,
@@ -1493,183 +1485,193 @@ class CheckoutController extends Controller
             $transactionMeta['storefront_network_id'] = $about->public_id;
         }
 
-        // create transactions for cart
-        $transaction = Transaction::create([
-            'company_uuid'           => session('company'),
-            'customer_uuid'          => $customer->uuid,
-            'customer_type'          => Utils::getMutationType('fleet-ops:contact'),
-            'gateway_transaction_id' => Utils::or($transactionDetails, ['id', 'transaction_id']) ?? Transaction::generateNumber(),
-            'gateway'                => $gateway->code,
-            'gateway_uuid'           => $gateway->uuid,
-            'amount'                 => $amount,
-            'currency'               => $currency,
-            'description'            => 'Storefront order',
-            'type'                   => 'storefront',
-            ...static::captureSettlement($checkout, $transactionDetails, $amount, $currency),
-            'meta'                   => $transactionMeta,
-        ]);
+        $transaction = null;
+        $order       = null;
 
-        // create transaction items
-        foreach ($cart->items as $cartItem) {
-            TransactionItem::create([
-                'transaction_uuid' => $transaction->uuid,
-                'amount'           => $cartItem->subtotal,
-                'currency'         => $checkout->currency,
-                'details'          => Storefront::getFullDescriptionFromCartItem($cartItem),
-                'code'             => 'product',
+        try {
+            // create transactions for cart
+            $transaction = Transaction::create([
+                'company_uuid'           => session('company'),
+                'customer_uuid'          => $customer->uuid,
+                'customer_type'          => Utils::getMutationType('fleet-ops:contact'),
+                'gateway_transaction_id' => Utils::or($transactionDetails, ['id', 'transaction_id']) ?? Transaction::generateNumber(),
+                'gateway'                => $gateway->code,
+                'gateway_uuid'           => $gateway->uuid,
+                'amount'                 => $amount,
+                'currency'               => $currency,
+                'description'            => 'Storefront order',
+                'type'                   => 'storefront',
+                ...static::captureSettlement($checkout, $transactionDetails, $amount, $currency),
+                'meta'                   => $transactionMeta,
             ]);
-        }
 
-        // create transaction item for service quote
-        if (!$checkout->is_pickup) {
-            TransactionItem::create([
-                'transaction_uuid' => $transaction->uuid,
-                'amount'           => $serviceQuote->amount,
-                'currency'         => $serviceQuote->currency,
-                'details'          => 'Delivery fee',
-                'code'             => 'delivery_fee',
+            // create transaction items
+            foreach ($cart->items as $cartItem) {
+                TransactionItem::create([
+                    'transaction_uuid' => $transaction->uuid,
+                    'amount'           => $cartItem->subtotal,
+                    'currency'         => $checkout->currency,
+                    'details'          => Storefront::getFullDescriptionFromCartItem($cartItem),
+                    'code'             => 'product',
+                ]);
+            }
+
+            // create transaction item for service quote
+            if (!$checkout->is_pickup) {
+                TransactionItem::create([
+                    'transaction_uuid' => $transaction->uuid,
+                    'amount'           => $serviceQuote->amount,
+                    'currency'         => $serviceQuote->currency,
+                    'details'          => 'Delivery fee',
+                    'code'             => 'delivery_fee',
+                ]);
+            }
+
+            // if tip create transaction item for tip
+            if ($checkout->hasOption('tip')) {
+                TransactionItem::create([
+                    'transaction_uuid' => $transaction->uuid,
+                    'amount'           => static::calculateTipAmount($checkout->getOption('tip'), $cart->subtotal),
+                    'currency'         => $checkout->currency,
+                    'details'          => 'Tip',
+                    'code'             => 'tip',
+                ]);
+            }
+
+            // if delivery tip create transaction item for tip
+            if ($checkout->hasOption('delivery_tip')) {
+                TransactionItem::create([
+                    'transaction_uuid' => $transaction->uuid,
+                    'amount'           => static::calculateTipAmount($checkout->getOption('delivery_tip'), $cart->subtotal),
+                    'currency'         => $checkout->currency,
+                    'details'          => 'Delivery Tip',
+                    'code'             => 'delivery_tip',
+                ]);
+            }
+
+            // if promotions were applied create a (credit) transaction item for the discount
+            $promotions = PromotionResult::fromArray(data_get($checkout->options, 'promotions'));
+            static::createDiscountTransactionItem($transaction, $promotions, $checkout->currency);
+
+            // if single cart checkout and origin is array get the first id
+            if (is_array($origin)) {
+                $origin = Arr::first($origin);
+            }
+
+            // Check if the order origin is from a food truck via cart property
+            $foodTruck = $this->resolveFoodTruck($cart);
+
+            // Set food truck vehicle location as origin
+            $foodTruckOrigin = $this->resolveFoodTruckOrigin($foodTruck);
+            $origin          = $foodTruckOrigin ?? $origin;
+
+            $origin = $this->resolveStoreLocationOrigin($origin, $cart);
+
+            // convert payload destinations to Place
+            $origin      = Place::createFromMixed($origin);
+            $destination = Place::createFromMixed($destination);
+
+            // create payload for order
+            $payloadDetails = [
+                'company_uuid'   => session('company'),
+                'pickup_uuid'    => $origin instanceof Place ? $origin->uuid : null,
+                'dropoff_uuid'   => $destination instanceof Place ? $destination->uuid : null,
+                'return_uuid'    => $origin instanceof Place ? $origin->uuid : null,
+                'payment_method' => $gateway->type,
+                'type'           => 'storefront',
+            ];
+
+            // if cash on delivery set cod attributes
+            if ($checkout->is_cod) {
+                $payloadDetails['cod_amount']   = $amount;
+                $payloadDetails['cod_currency'] = $checkout->currency;
+                // @todo could be card if card swipe on delivery
+                $payloadDetails['cod_payment_method'] = 'cash';
+            }
+
+            // create payload
+            $payload = Payload::create($payloadDetails);
+
+            // create entities
+            foreach ($cart->items as $cartItem) {
+                $this->processCartItem($cartItem, $payload, $customer);
+            }
+
+            // create order meta
+            $orderMeta = [
+                'storefront'    => $store->name,
+                'storefront_id' => $store->public_id,
+            ];
+
+            // if network add network to order meta
+            if ($isNetworkOrder) {
+                $orderMeta['storefront_network']    = $about->name;
+                $orderMeta['storefront_network_id'] = $about->public_id;
+            }
+
+            $orderMeta = array_merge($orderMeta, [
+                'checkout_id'  => $checkout->public_id,
+                'subtotal'     => Utils::numbersOnly($cart->subtotal),
+                'delivery_fee' => $checkout->is_pickup ? 0 : Utils::numbersOnly($serviceQuote->amount),
+                'tip'          => $checkout->getOption('tip'),
+                'delivery_tip' => $checkout->getOption('delivery_tip'),
+                'discount'     => $promotions->discount(),
+                'promotions'   => $promotions->toPublicArray()['applied'],
+                'total'        => Utils::numbersOnly($amount),
+                'currency'     => $currency,
+                'gateway'      => $gateway->type,
+                'require_pod'  => $about->getOption('require_pod'),
+                'pod_method'   => $about->pod_method,
+                'is_pickup'    => $checkout->is_pickup,
+                ...$transactionDetails,
             ]);
-        }
 
-        // if tip create transaction item for tip
-        if ($checkout->hasOption('tip')) {
-            TransactionItem::create([
-                'transaction_uuid' => $transaction->uuid,
-                'amount'           => static::calculateTipAmount($checkout->getOption('tip'), $cart->subtotal),
-                'currency'         => $checkout->currency,
-                'details'          => 'Tip',
-                'code'             => 'tip',
+            // an app reviewer's order is a test the store should not fulfil
+            $orderMeta = AppReview::markOrderMeta($orderMeta, $customer);
+
+            // Create order input here
+            $orderInput = [];
+
+            // if there is a food truck include it in the order meta
+            [$orderMeta, $orderInput] = $this->applyFoodTruckOrderData($foodTruck, $orderMeta, $orderInput);
+
+            // initialize order creation input
+            $orderInput = [
+                ...$orderInput,
+                'company_uuid'      => $store->company_uuid ?? session('company'),
+                'payload_uuid'      => $payload->uuid,
+                'customer_uuid'     => $customer->uuid,
+                'customer_type'     => Utils::getMutationType('fleet-ops:contact'),
+                'transaction_uuid'  => $transaction->uuid,
+                'order_config_uuid' => $about->getOrderConfigId(),
+                'adhoc'             => $about->isOption('auto_dispatch'),
+                'type'              => 'storefront',
+                'status'            => 'created',
+                'meta'              => $orderMeta,
+                'notes'             => $notes,
+            ];
+
+            // A booked service makes this a booking order, with its own flow.
+            [$bookingMeta, $orderInput] = static::applyBooking($cart->items ?? [], $orderInput['meta'], $orderInput);
+            $orderInput['meta']         = $bookingMeta;
+
+            // create order
+            $order = Order::create($orderInput);
+
+            // The checkout has its order from here on: if a later step fails, trying again
+            // returns this order instead of making a second one.
+            $checkout->update([
+                'order_uuid' => $order->uuid,
+                // 'store_uuid' => $about->uuid,
+                'captured' => true,
             ]);
+        } catch (\Throwable $e) {
+            // Undo this attempt's records so the next one starts clean instead of leaving
+            // another payment record with no order.
+            static::discardFailedCapture($transaction, [$order]);
+
+            throw $e;
         }
-
-        // if delivery tip create transaction item for tip
-        if ($checkout->hasOption('delivery_tip')) {
-            TransactionItem::create([
-                'transaction_uuid' => $transaction->uuid,
-                'amount'           => static::calculateTipAmount($checkout->getOption('delivery_tip'), $cart->subtotal),
-                'currency'         => $checkout->currency,
-                'details'          => 'Delivery Tip',
-                'code'             => 'delivery_tip',
-            ]);
-        }
-
-        // if promotions were applied create a (credit) transaction item for the discount
-        $promotions = PromotionResult::fromArray(data_get($checkout->options, 'promotions'));
-        static::createDiscountTransactionItem($transaction, $promotions, $checkout->currency);
-
-        // if single cart checkout and origin is array get the first id
-        if (is_array($origin)) {
-            $origin = Arr::first($origin);
-        }
-
-        // Check if the order origin is from a food truck via cart property
-        $foodTruck = $this->resolveFoodTruck($cart);
-
-        // Set food truck vehicle location as origin
-        $foodTruckOrigin = $this->resolveFoodTruckOrigin($foodTruck);
-        $origin          = $foodTruckOrigin ?? $origin;
-
-        $origin = $this->resolveStoreLocationOrigin($origin, $cart);
-
-        // convert payload destinations to Place
-        $origin      = Place::createFromMixed($origin);
-        $destination = Place::createFromMixed($destination);
-
-        // create payload for order
-        $payloadDetails = [
-            'company_uuid'   => session('company'),
-            'pickup_uuid'    => $origin instanceof Place ? $origin->uuid : null,
-            'dropoff_uuid'   => $destination instanceof Place ? $destination->uuid : null,
-            'return_uuid'    => $origin instanceof Place ? $origin->uuid : null,
-            'payment_method' => $gateway->type,
-            'type'           => 'storefront',
-        ];
-
-        // if cash on delivery set cod attributes
-        if ($checkout->is_cod) {
-            $payloadDetails['cod_amount']   = $amount;
-            $payloadDetails['cod_currency'] = $checkout->currency;
-            // @todo could be card if card swipe on delivery
-            $payloadDetails['cod_payment_method'] = 'cash';
-        }
-
-        // create payload
-        $payload = Payload::create($payloadDetails);
-
-        // create entities
-        foreach ($cart->items as $cartItem) {
-            $this->processCartItem($cartItem, $payload, $customer);
-        }
-
-        // create order meta
-        $orderMeta = [
-            'storefront'    => $store->name,
-            'storefront_id' => $store->public_id,
-        ];
-
-        // if network add network to order meta
-        if ($isNetworkOrder) {
-            $orderMeta['storefront_network']    = $about->name;
-            $orderMeta['storefront_network_id'] = $about->public_id;
-        }
-
-        $orderMeta = array_merge($orderMeta, [
-            'checkout_id'  => $checkout->public_id,
-            'subtotal'     => Utils::numbersOnly($cart->subtotal),
-            'delivery_fee' => $checkout->is_pickup ? 0 : Utils::numbersOnly($serviceQuote->amount),
-            'tip'          => $checkout->getOption('tip'),
-            'delivery_tip' => $checkout->getOption('delivery_tip'),
-            'discount'     => $promotions->discount(),
-            'promotions'   => $promotions->toPublicArray()['applied'],
-            'total'        => Utils::numbersOnly($amount),
-            'currency'     => $currency,
-            'gateway'      => $gateway->type,
-            'require_pod'  => $about->getOption('require_pod'),
-            'pod_method'   => $about->pod_method,
-            'is_pickup'    => $checkout->is_pickup,
-            ...$transactionDetails,
-        ]);
-
-        // an app reviewer's order is a test the store should not fulfil
-        $orderMeta = AppReview::markOrderMeta($orderMeta, $customer);
-
-        // Create order input here
-        $orderInput = [];
-
-        // if there is a food truck include it in the order meta
-        [$orderMeta, $orderInput] = $this->applyFoodTruckOrderData($foodTruck, $orderMeta, $orderInput);
-
-        // initialize order creation input
-        $orderInput = [
-            ...$orderInput,
-            'company_uuid'      => $store->company_uuid ?? session('company'),
-            'payload_uuid'      => $payload->uuid,
-            'customer_uuid'     => $customer->uuid,
-            'customer_type'     => Utils::getMutationType('fleet-ops:contact'),
-            'transaction_uuid'  => $transaction->uuid,
-            'order_config_uuid' => $about->getOrderConfigId(),
-            'adhoc'             => $about->isOption('auto_dispatch'),
-            'type'              => 'storefront',
-            'status'            => 'created',
-            'meta'              => $orderMeta,
-            'notes'             => $notes,
-        ];
-
-        // A booked service makes this a booking order, with its own flow.
-        [$bookingMeta, $orderInput] = static::applyBooking($cart->items ?? [], $orderInput['meta'], $orderInput);
-        $orderInput['meta']         = $bookingMeta;
-
-        // if it's integrated vendor order apply to meta
-        if ($integratedVendorOrder) {
-            $orderMeta['integrated_vendor']       = $serviceQuote->integratedVendor->public_id;
-            $orderMeta['integrated_vendor_order'] = $integratedVendorOrder;
-            // order input
-            $orderInput['facilitator_uuid'] = $serviceQuote->integratedVendor->uuid;
-            $orderInput['facilitator_type'] = Utils::getModelClassName('integrated_vendors');
-        }
-
-        // create order
-        $order = Order::create($orderInput);
 
         // record the promotions as used by this order, and the stock it sold
         PromotionRedemptions::redeem($checkout, $order);
@@ -1696,13 +1698,6 @@ class CheckoutController extends Controller
 
         // update the cart with the checkout
         $checkout->checkedout();
-
-        // update checkout token
-        $checkout->update([
-            'order_uuid' => $order->uuid,
-            // 'store_uuid' => $about->uuid,
-            'captured' => true,
-        ]);
 
         // what was paid and how, on the order's own meta for every client
         OrderPayments::snapshot($order);
@@ -1851,18 +1846,6 @@ class CheckoutController extends Controller
 
         if (!$about) {
             return response()->apiError(__('storefront::checkout.capture_network_missing'));
-        }
-
-        // prepare for integrated vendor order if applicable
-        $integratedVendorOrder = null;
-
-        // if service quote is applied, resolve it
-        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
-            $vendorResult = $this->createIntegratedVendorOrderSafely($serviceQuote, $request);
-            if ($vendorResult['error']) {
-                return $vendorResult['error'];
-            }
-            $integratedVendorOrder = $vendorResult['order'];
         }
 
         // Find each pickup's store before anything is created: an order that cannot be built
@@ -2037,15 +2020,6 @@ class CheckoutController extends Controller
                     'notes'             => $notes,
                 ];
 
-                // if it's integrated vendor order apply to meta
-                if ($integratedVendorOrder) {
-                    $orderMeta['integrated_vendor']       = $serviceQuote->integratedVendor->public_id;
-                    $orderMeta['integrated_vendor_order'] = $integratedVendorOrder;
-                    // order input
-                    $orderInput['facilitator_uuid'] = $serviceQuote->integratedVendor->uuid;
-                    $orderInput['facilitator_type'] = Utils::getModelClassName('integrated_vendors');
-                }
-
                 // A booked service makes this store's order a booking order, with its own flow.
                 [$orderMeta, $orderInput] = static::applyBooking($cartItems, $orderMeta, $orderInput);
 
@@ -2133,15 +2107,6 @@ class CheckoutController extends Controller
                 'type'              => 'storefront',
                 'status'            => 'created',
             ];
-
-            // if it's integrated vendor order apply to meta
-            if ($integratedVendorOrder) {
-                $masterOrderMeta['integrated_vendor']       = $serviceQuote->integratedVendor->public_id;
-                $masterOrderMeta['integrated_vendor_order'] = $integratedVendorOrder;
-                // order input
-                $masterOrderInput['facilitator_uuid'] = $serviceQuote->integratedVendor->uuid;
-                $masterOrderInput['facilitator_type'] = Utils::getModelClassName('integrated_vendors');
-            }
 
             // finally apply meta to master order
             $masterOrderInput['meta'] = AppReview::markOrderMeta($masterOrderMeta, $customer);

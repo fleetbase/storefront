@@ -10652,6 +10652,64 @@ body[data-theme='dark'] .sfop-count {
     display: none;
 }
 
+/* In a sheet the title row ends in the sheet's own controls, level with the panel's buttons. Only that row
+   makes room for them: the badges, the next step, the steps and the notices run the full width under it,
+   12px from the edges as the sections below are. The two wrappers step aside so the rows are the header's own. */
+.fb-sheet-header:has(> .fb-sheet-header-main > .sfop-head) {
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 0;
+    padding: 12px;
+}
+
+.fb-sheet-header-main:has(> .sfop-head),
+.fb-sheet-header-main > .sfop-head {
+    display: contents;
+}
+
+.fb-sheet-header-main > .sfop-head > * {
+    order: 2;
+    flex: 0 0 100%;
+    min-width: 0;
+}
+
+.fb-sheet-header-main > .sfop-head > .sfop-head__top {
+    order: 0;
+    flex: 1 1 0;
+    align-items: center;
+}
+
+.fb-sheet-header:has(> .fb-sheet-header-main > .sfop-head) > .fb-sheet-controls {
+    order: 1;
+}
+
+.fb-sheet-header-main > .sfop-head .sfop-head__title .sfop-mono {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* On a phone the title and the sheet's controls fill the row; the panel's buttons go under them. */
+@media (width <= 640px) {
+    .fb-sheet-header-main > .sfop-head > .sfop-head__top {
+        display: contents;
+    }
+
+    .fb-sheet-header-main > .sfop-head .sfop-head__main {
+        flex: 1 1 0;
+    }
+
+    .fb-sheet-header-main > .sfop-head .sfop-head__actions {
+        order: 2;
+        flex: 0 0 100%;
+    }
+}
+
+/* The header's gap already spaces them. */
+.fb-sheet-header-main > .sfop-head > .sfop-alert-wrap + .sfop-alert-wrap {
+    margin-top: 0;
+}
+
 /* Next step and steps */
 .sfop-progress {
     display: flex;
@@ -10995,8 +11053,9 @@ body[data-theme='dark'] .sfop-av {
     position: relative;
     z-index: 0;
     isolation: isolate;
-    flex: 0 0 auto;
-    width: 243px;
+
+    /* 243px beside the addresses, which take the rest of the row; the whole row when they wrap below. */
+    flex: 1 0 243px;
     height: 178px;
 }
 
@@ -11005,6 +11064,7 @@ body[data-theme='dark'] .sfop-av {
 }
 
 .sfop-delivery.is-expanded .sfop-map-wrap {
+    flex: 0 0 auto;
     width: 100%;
     height: 300px;
 }
@@ -11040,7 +11100,7 @@ body[data-theme='dark'] .sfop-map {
 
 .sfop-delivery__text {
     display: flex;
-    flex: 1 1 200px;
+    flex: 9999 1 200px;
     flex-direction: column;
     gap: 8px;
     min-width: 0;
@@ -11432,6 +11492,13 @@ body[data-theme='dark'] .sfop-fold__body {
     font-size: 14px;
 }
 
+/* The same threads in a fly-out beside the sheet: the messages scroll, what to write with stays put. */
+.fb-flyout-body.sfop-chat {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
 .sfop-drawer__head {
     display: flex;
     align-items: center;
@@ -11706,6 +11773,11 @@ body[data-theme='dark'] .sfop-file:hover {
 .sfop-head__actions .btn,
 .sfop-alert__actions .btn {
     height: 26px;
+}
+
+/* Beside a sheet's 32px controls its icon-only buttons are as wide. */
+.fb-sheet-header .sfop-head__icon-btn.is-square .btn {
+    width: 32px;
 }
 
 /* Order line items: the customer's note and items the store cannot supply */

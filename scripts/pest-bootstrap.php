@@ -300,7 +300,8 @@ if (!class_exists('Illuminate\Foundation\Auth\User') && class_exists('Illuminate
 }
 
 if (!trait_exists('Illuminate\Foundation\Bus\Dispatchable')) {
-    eval('namespace Illuminate\Foundation\Bus; trait Dispatchable {}');
+    // Fleet-Ops 0.8 fires its order events through named jobs: Job::dispatch(...)->afterCommit()
+    eval('namespace Illuminate\Foundation\Bus; trait Dispatchable { public static function dispatch(...$arguments) { return \dispatch(static fn () => null); } }');
 }
 
 if (!trait_exists('Illuminate\Foundation\Bus\DispatchesJobs')) {

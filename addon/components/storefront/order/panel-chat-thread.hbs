@@ -1,0 +1,39 @@
+{{! The threads, the messages of the one shown and what to write with: the same in the fly-out and the classic drawer. }}
+<div class="sfop-tabs" role="tablist" {{did-insert @chat.showThread}} {{did-update @chat.showThread @chat.panel.chatKind}}>
+    {{#each @chat.tabs as |tab|}}
+        <button type="button" role="tab" class="sfop-tab {{if tab.active 'is-on'}}" aria-selected={{if tab.active "true" "false"}} {{on "click" (fn @chat.pick tab.id)}} data-test-chat-tab={{tab.id}}>
+            {{tab.label}}
+            {{#if tab.unread}}<span class="sfop-count">{{tab.unread}}</span>{{/if}}
+        </button>
+    {{/each}}
+</div>
+<div class="sfop-drawer__messages" role="log" aria-live="polite" {{did-insert @chat.scrollToEnd}} {{did-update @chat.scrollToEnd @chat.messages.length @chat.panel.chatKind}}>
+    {{#if @chat.load.isRunning}}
+        <Spinner @size="sm" />
+    {{else}}
+        {{#each @chat.messages as |message|}}
+            <div class="sfop-bubble {{if message.is_mine 'is-out' 'is-in'}} {{if message.system 'is-system'}}" data-test-chat-message={{message.id}}>
+                {{#if @chat.showSenders}}{{#unless message.is_mine}}<span class="sfop-bubble__who">{{message.sender.name}}</span>{{/unless}}{{/if}}
+                {{! the text keeps its own line breaks; the template's indentation must not reach it }}
+                <span class="sfop-bubble__text">{{message.content}}</span>
+            </div>
+            <div class="sfop-bubble__time {{if message.is_mine 'is-out'}}">{{@chat.timeOf message}}</div>
+        {{else}}
+            <div class="sfop-muted sfop-small">{{@chat.emptyText}}</div>
+        {{/each}}
+    {{/if}}
+</div>
+{{#if @chat.canWrite}}
+    {{#if @chat.quickReplies.length}}
+        <div class="sfop-drawer__quick">
+            {{#each @chat.quickReplies as |reply|}}
+                <Button @size="xs" @text={{reply}} @onClick={{fn @chat.useReply reply}} />
+            {{/each}}
+        </div>
+    {{/if}}
+    <form class="sfop-drawer__compose" {{on "submit" @chat.submit}}>
+        <Input class="form-input form-input-sm w-full" @value={{@chat.panel.chatDraft}} placeholder={{@chat.placeholder}} aria-label={{@chat.placeholder}} {{on "input" @chat.setDraft}} data-test-chat-input />
+        <Button @size="sm" @type="primary" @icon="paper-plane" @text={{t "storefront.order.chat.send"}} @buttonType="submit" @disabled={{or (not @chat.panel.chatDraft) @chat.send.isRunning}} @isLoading={{@chat.send.isRunning}} @permission="storefront update order" data-test-chat-send />
+    </form>
+{{/if}}
+<div class="sfop-muted sfop-small sfop-drawer__foot">{{@chat.footnote}}</div>

@@ -3,6 +3,7 @@ import { inject as service } from '@ember/service';
 import { getOwner } from '@ember/application';
 import { action } from '@ember/object';
 import { formatDistanceToNowStrict, isValid } from 'date-fns';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 /**
  * The order panel's header, as the 11a design draws it. The primary flow action lives in the
@@ -27,6 +28,16 @@ export default class StorefrontOrderPanelHeaderComponent extends Component {
     get hostRouter() {
         const owner = getOwner(this);
         return owner.lookup('service:hostRouter') ?? owner.lookup('service:router');
+    }
+
+    /** On the canvas the panel is a sheet, whose own controls (open as tab, park, close) end the title row. */
+    get isCanvas() {
+        return shellState.isCanvas;
+    }
+
+    /** As tall as the controls beside them: 32px in a sheet, 26px in the overlay. */
+    get buttonSize() {
+        return this.isCanvas ? 'sm' : 'xs';
     }
 
     get panel() {

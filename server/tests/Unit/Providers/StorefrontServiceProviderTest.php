@@ -145,6 +145,10 @@ test('storefront provider boot wires commands schedules observers middleware and
         'socket-channels',
     ]);
 
+    // Recovering paid checkouts creates orders, so a person runs it.
+    expect($provider->commands)->toContain(Fleetbase\Storefront\Console\Commands\RecoverPaidCheckouts::class)
+        ->and($provider->calls)->not->toContain('storefront:recover-paid-checkouts');
+
     // Every scheduled command skips a run while the last one is still going, with a lock that
     // expires in minutes, not the default day.
     expect($provider->overlapGuards)->toBe([

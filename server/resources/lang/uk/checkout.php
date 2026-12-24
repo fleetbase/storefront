@@ -30,7 +30,6 @@ return [
     // Delivery quotes
     'delivery_origin_missing'                 => 'Не вказано адресу відправлення!',
     'delivery_destination_missing'            => 'Не вказано адресу доставки!',
-    'integrated_vendor_not_found'             => 'Підключену службу доставки не знайдено!',
     'service_rates_unavailable'               => 'Немає доступних тарифів доставки!',
     'marketplace_store_locations_unavailable' => 'Одне або кілька розташувань магазинів недоступні на цьому маркетплейсі.',
 
