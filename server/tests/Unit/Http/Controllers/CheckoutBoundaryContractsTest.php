@@ -4779,7 +4779,6 @@ function seedRecoverableCheckout(array $checkout = []): Illuminate\Database\Conn
         'created_at'               => now()->subHour(),
         'updated_at'               => now()->subHour(),
     ], $checkout));
-    Illuminate\Support\Facades\Cache::forget('storefront:recover-paid-checkouts:checkout_uuid');
     // A console process: no storefront key, no session of its own.
     session(['storefront_key' => null, 'storefront_store' => null, 'storefront_network' => null, 'company' => null]);
 
@@ -4837,7 +4836,7 @@ test('recovery turns a paid checkout the app never captured into exactly one ord
     $payload                      = $connection->table('payloads')->first();
     $checkout                     = $connection->table('checkouts')->first();
     $askedOnce                    = $stripe->asked;
-    [, $again]                    = runCheckoutRecovery($stripe, ['--force' => true, '--grace' => '0']);
+    [, $again]                    = runCheckoutRecovery($stripe, ['--grace' => '0']);
     Model::unsetEventDispatcher();
 
     expect($exitCode)->toBe(0)
@@ -4952,27 +4951,21 @@ test('recovery uses a quote that expired but is still stored', function () {
         ->and($connection->table('service_quotes')->value('expired_at'))->toBeNull();
 });
 
-test('recovery reports a paid checkout it cannot turn into an order, once an hour, and leaves no records', function () {
+test('recovery reports a paid checkout it cannot turn into an order, on every run, and leaves no records', function () {
     // From before checkouts kept a copy of their quote, and the quote is purged.
     $connection = seedRecoverableCheckout(['options' => json_encode(['is_pickup' => false])]);
     purgeUnpurchasedServiceQuotes();
     $stripe = new CheckoutRecoveryStripeClient();
 
     [$exitCode, $output, $logged] = runCheckoutRecovery($stripe);
-    $asked                        = $stripe->asked;
-    [, $quiet, $quietLog]         = runCheckoutRecovery($stripe);
-    $askedAgain                   = $stripe->asked;
-    [, $forced]                   = runCheckoutRecovery($stripe, ['--force' => true]);
+    [, $again]                    = runCheckoutRecovery($stripe);
     Model::unsetEventDispatcher();
 
     expect($exitCode)->toBe(0)
         ->and($output)->toContain('Paid without an order: chkt_abcdefgh (pi_checkout)')
         ->and($output)->toContain('Created 0 order(s); 1 paid checkout(s) need attention.')
         ->and(collect($logged['error'])->last())->toContain('A customer paid but has no order')->toContain('chkt_abcdefgh')
-        ->and($askedAgain)->toBe($asked)
-        ->and($quiet)->toContain('0 paid checkout(s) need attention.')
-        ->and($quietLog['error'])->toBe([])
-        ->and($forced)->toContain('1 paid checkout(s) need attention.')
+        ->and($again)->toContain('1 paid checkout(s) need attention.')
         ->and($connection->table('orders')->count())->toBe(0)
         ->and($connection->table('transactions')->count())->toBe(0);
 });
@@ -4982,7 +4975,7 @@ test('recovery does not make an order for a disputed payment or beside an order 
 
     [, , $disputed] = runCheckoutRecovery(new CheckoutRecoveryStripeClient([], ['disputed' => true]));
     $connection->table('orders')->insert(['uuid' => 'stray_uuid', 'public_id' => 'order_stray', 'meta' => json_encode(['checkout_id' => 'chkt_abcdefgh']), 'created_at' => now()]);
-    [, , $existing] = runCheckoutRecovery(new CheckoutRecoveryStripeClient(), ['--force' => true]);
+    [, , $existing] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
     Model::unsetEventDispatcher();
 
     expect($disputed['error'][0])->toContain('disputed')
@@ -4996,7 +4989,6 @@ test('recovery never makes an order under the storefront of the checkout before 
     $orphan     = (array) $connection->table('checkouts')->first();
     unset($orphan['id']);
     $connection->table('checkouts')->insert([...$orphan, 'uuid' => 'orphan_uuid', 'public_id' => 'chkt_orphan', 'token' => 'orphan-token', 'store_uuid' => 'deleted_store_uuid']);
-    Illuminate\Support\Facades\Cache::forget('storefront:recover-paid-checkouts:orphan_uuid');
 
     [, $output, $logged] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
     Model::unsetEventDispatcher();
@@ -5016,20 +5008,13 @@ test('recovery goes on when Stripe cannot say whether a checkout was paid', func
     [$exitCode, $output, $logged] = runCheckoutRecovery($stripe);
     $connection->table('gateways')->delete();
     [, , $noGateway] = runCheckoutRecovery($stripe);
-    $connection->table('checkouts')->update(['updated_at' => now()->subHours(4)]);
-    runCheckoutRecovery($stripe);
-    $asked = $stripe->asked;
-    // Older than three hours: asked about once an hour.
-    [, , $later] = runCheckoutRecovery($stripe);
     Model::unsetEventDispatcher();
 
     expect($exitCode)->toBe(0)
         ->and($output)->toContain('Created 0 order(s); 0 paid checkout(s) need attention.')
         ->and($logged['error'])->toBe([])
         ->and($logged['warning'][0])->toContain('Unable to ask Stripe')
-        ->and($noGateway['warning'][0])->toContain('Unable to ask Stripe')
-        ->and($later['warning'])->toBe([])
-        ->and($stripe->asked)->toBe($asked);
+        ->and($noGateway['warning'][0])->toContain('Unable to ask Stripe');
 });
 
 test('a capture that fails before its order leaves no payment record, and the next one makes one order', function () {
@@ -5041,7 +5026,7 @@ test('a capture that fails before its order leaves no payment record, and the ne
     $transactions = $connection->table('transactions')->whereNull('deleted_at')->count();
     $orders       = $connection->table('orders')->count();
     $connection->table('products')->insert($product);
-    [, $output] = runCheckoutRecovery(new CheckoutRecoveryStripeClient(), ['--force' => true]);
+    [, $output] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
     Model::unsetEventDispatcher();
 
     expect(collect($logged['error'])->last())->toContain('A customer paid but has no order')
@@ -5058,7 +5043,7 @@ test('a capture that fails after its order keeps that order', function () {
     app()->instance(CheckoutController::class, new CheckoutRecoveryAutomationFailureStub());
 
     [, $output, $logged] = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
-    [, $again]           = runCheckoutRecovery(new CheckoutRecoveryStripeClient(), ['--force' => true]);
+    [, $again]           = runCheckoutRecovery(new CheckoutRecoveryStripeClient());
     app()->forgetInstance(CheckoutController::class);
     Model::unsetEventDispatcher();
 

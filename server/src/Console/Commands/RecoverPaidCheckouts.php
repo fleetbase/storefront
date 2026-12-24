@@ -7,10 +7,13 @@ use Fleetbase\Storefront\Http\Controllers\v1\CheckoutController;
 use Fleetbase\Storefront\Models\Checkout;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Stripe\PaymentIntent;
 
+/**
+ * Run by hand, never on a schedule: an order that staff re-entered without refunding the payment
+ * would be created a second time. Start with --dry-run.
+ */
 class RecoverPaidCheckouts extends Command
 {
     /**
@@ -21,7 +24,6 @@ class RecoverPaidCheckouts extends Command
     protected $signature = 'storefront:recover-paid-checkouts
         {--days=7 : Only checkouts updated in the last N days}
         {--grace=5 : Minutes after the payment in which the order is left to the app}
-        {--force : Also ask again about checkouts that are otherwise asked about once an hour}
         {--dry-run : Only list what would be done}';
 
     /**
@@ -41,29 +43,17 @@ class RecoverPaidCheckouts extends Command
         $days   = max(1, (int) $this->option('days'));
         $grace  = max(0, (int) $this->option('grace'));
         $dryRun = (bool) $this->option('dry-run');
-        $all    = $dryRun || $this->option('force');
         $counts = ['created' => 0, 'failed' => 0];
 
         Checkout::whereNotNull('stripe_payment_intent_id')
             ->whereNull('order_uuid')
             ->where('captured', false)
             ->whereBetween('updated_at', [now()->subDays($days), now()->subMinutes($grace)])
-            ->chunkById(100, function ($checkouts) use ($grace, $dryRun, $all, &$counts) {
+            ->chunkById(100, function ($checkouts) use ($grace, $dryRun, &$counts) {
                 foreach ($checkouts as $checkout) {
-                    $askedKey = 'storefront:recover-paid-checkouts:' . $checkout->uuid;
-                    if (!$all && Cache::has($askedKey)) {
-                        continue;
-                    }
-
                     $outcome = $this->recover($checkout, $grace, $dryRun);
                     if (isset($counts[$outcome])) {
                         $counts[$outcome]++;
-                    }
-
-                    // Most checkouts here are abandoned. New ones are asked about on every run,
-                    // older ones and failures once an hour.
-                    if (!$dryRun && ($outcome === 'failed' || $checkout->updated_at->lt(now()->subHours(3)))) {
-                        Cache::put($askedKey, 1, now()->addHour());
                     }
                 }
             });
