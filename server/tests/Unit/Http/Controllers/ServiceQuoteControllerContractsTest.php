@@ -6,27 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ServiceQuoteProviderControllerStub extends ServiceQuoteController
 {
-    public static ?Fleetbase\FleetOps\Models\ServiceQuote $quote = null;
-    public static ?Throwable $failure                            = null;
-    public static array $places                                  = [];
-    public static array $serviceRates                            = [];
-
-    protected function getIntegratedVendorQuote(
-        Fleetbase\FleetOps\Models\IntegratedVendor $integratedVendor,
-        string $requestId,
-        array $places,
-        ?string $serviceType,
-        $scheduledAt,
-        bool $isRouteOptimized,
-    ): Fleetbase\FleetOps\Models\ServiceQuote {
-        static::$places = $places;
-
-        if (static::$failure) {
-            throw static::$failure;
-        }
-
-        return static::$quote;
-    }
+    public static array $serviceRates = [];
 
     protected function getDrivingMatrix(Fleetbase\FleetOps\Models\Place $origin, Fleetbase\FleetOps\Models\Place $destination): object
     {
@@ -41,37 +21,6 @@ class ServiceQuoteProviderControllerStub extends ServiceQuoteController
     protected function getServiceRates(Fleetbase\FleetOps\Models\Place $destination, string $orderConfigKey, ?string $currency)
     {
         return static::$serviceRates;
-    }
-}
-
-class IntegratedVendorQuoteApiStub
-{
-    public ?string $requestId = null;
-    public array $arguments   = [];
-    public Fleetbase\FleetOps\Models\ServiceQuote $quote;
-
-    public function setRequestId(string $requestId): static
-    {
-        $this->requestId = $requestId;
-
-        return $this;
-    }
-
-    public function getQuoteFromPreliminaryPayload(...$arguments): Fleetbase\FleetOps\Models\ServiceQuote
-    {
-        $this->arguments = $arguments;
-
-        return $this->quote;
-    }
-}
-
-class IntegratedVendorQuoteModelStub extends Fleetbase\FleetOps\Models\IntegratedVendor
-{
-    public IntegratedVendorQuoteApiStub $apiStub;
-
-    public function api()
-    {
-        return $this->apiStub;
     }
 }
 
@@ -100,36 +49,6 @@ class ServiceRateQuoteStub extends Fleetbase\FleetOps\Models\ServiceRate
     }
 }
 
-test('service quote controller delegates integrated vendor quotes with the complete preliminary contract', function () {
-    $quote = new Fleetbase\FleetOps\Models\ServiceQuote();
-    $quote->forceFill(['uuid' => 'quote_uuid']);
-    $api             = new IntegratedVendorQuoteApiStub();
-    $api->quote      = $quote;
-    $vendor          = new IntegratedVendorQuoteModelStub();
-    $vendor->apiStub = $api;
-    $method          = new ReflectionMethod(ServiceQuoteController::class, 'getIntegratedVendorQuote');
-
-    $result = $method->invoke(
-        new ServiceQuoteController(),
-        $vendor,
-        'request_abcdefgh',
-        [['id' => 'place_origin'], ['id' => 'place_destination']],
-        'express',
-        '2026-07-28 09:00:00',
-        true
-    );
-
-    expect($result)->toBe($quote)
-        ->and($api->requestId)->toBe('request_abcdefgh')
-        ->and($api->arguments)->toBe([
-            [['id' => 'place_origin'], ['id' => 'place_destination']],
-            [],
-            'express',
-            '2026-07-28 09:00:00',
-            true,
-        ]);
-});
-
 function createServiceQuoteLookupSchema(): void
 {
     Fleetbase\FleetOps\Models\Entity::expand(
@@ -140,7 +59,7 @@ function createServiceQuoteLookupSchema(): void
     $connection = Model::getConnectionResolver()->connection('mysql');
     $schema     = $connection->getSchemaBuilder();
 
-    foreach (['network_stores', 'networks', 'places', 'store_locations', 'stores', 'vehicles', 'food_trucks', 'products', 'files', 'carts', 'service_quote_items', 'service_quotes', 'service_rates', 'integrated_vendors'] as $table) {
+    foreach (['network_stores', 'networks', 'places', 'store_locations', 'stores', 'vehicles', 'food_trucks', 'products', 'files', 'carts', 'service_quote_items', 'service_quotes', 'service_rates'] as $table) {
         $schema->dropIfExists($table);
     }
 
@@ -275,14 +194,6 @@ function createServiceQuoteLookupSchema(): void
         $table->string('currency')->nullable();
         $table->timestamp('deleted_at')->nullable();
     });
-    $schema->create('integrated_vendors', function ($table) {
-        $table->increments('id');
-        $table->string('uuid')->nullable();
-        $table->string('public_id')->nullable();
-        $table->string('company_uuid')->nullable();
-        $table->string('provider')->nullable();
-        $table->timestamp('deleted_at')->nullable();
-    });
 }
 
 /** A place location as MySQL returns it: SRID then little-endian WKB (x = longitude). */
@@ -399,104 +310,6 @@ test('service quote from cart validates delivery endpoints before rate resolutio
         ->and($missingDestination->getData(true))->toBe(['error' => 'No delivery destination!']);
 });
 
-test('service quote rejects missing integrated facilitators without runtime errors', function () {
-    createServiceQuoteLookupSchema();
-    $connection = Model::getConnectionResolver()->connection('mysql');
-    $connection->table('places')->insert([
-        ['uuid' => 'origin_uuid', 'public_id' => 'place_origin', 'company_uuid' => 'company_uuid'],
-        ['uuid' => 'destination_uuid', 'public_id' => 'place_destination', 'company_uuid' => 'company_uuid'],
-    ]);
-    $connection->table('carts')->insert([
-        'uuid'              => 'cart_uuid',
-        'public_id'         => 'cart_public',
-        'unique_identifier' => 'browser-cart',
-        'currency'          => 'USD',
-        'items'             => '[]',
-        'events'            => '[]',
-        'expires_at'        => now()->addHour(),
-        'created_at'        => now(),
-        'updated_at'        => now(),
-    ]);
-    session([
-        'company'        => 'company_uuid',
-        'storefront_key' => null,
-    ]);
-
-    $controller         = new ServiceQuoteController();
-    $missingFacilitator = $controller->fromCart(GetServiceQuoteFromCart::create('/quote', 'POST', [
-        'origin'      => 'place_origin',
-        'destination' => 'place_destination',
-        'cart'        => 'browser-cart',
-        'facilitator' => 'integrated_vendor_missing',
-    ]));
-
-    expect($missingFacilitator->getData(true))->toBe(['error' => 'Integrated vendor not found!']);
-});
-
-test('service quote persists integrated facilitator route metadata and contains provider failures', function () {
-    createServiceQuoteLookupSchema();
-    $connection = Model::getConnectionResolver()->connection('mysql');
-    $connection->table('places')->insert([
-        ['uuid' => 'origin_uuid', 'public_id' => 'place_origin', 'company_uuid' => 'company_uuid'],
-        ['uuid' => 'destination_uuid', 'public_id' => 'place_destination', 'company_uuid' => 'company_uuid'],
-    ]);
-    $connection->table('carts')->insert([
-        'uuid'              => 'cart_uuid',
-        'public_id'         => 'cart_public',
-        'unique_identifier' => 'browser-cart',
-        'currency'          => 'USD',
-        'items'             => '[]',
-        'events'            => '[]',
-        'expires_at'        => now()->addHour(),
-        'created_at'        => now(),
-        'updated_at'        => now(),
-    ]);
-    $connection->table('integrated_vendors')->insert([
-        'uuid'         => 'vendor_uuid',
-        'public_id'    => 'integrated_vendor_public',
-        'company_uuid' => 'company_uuid',
-        'provider'     => 'provider_public',
-    ]);
-    $connection->table('service_quotes')->insert([
-        'uuid'         => 'quote_uuid',
-        'public_id'    => 'service_quote_public',
-        'company_uuid' => 'company_uuid',
-        'amount'       => 1200,
-        'currency'     => 'USD',
-        'meta'         => '{}',
-    ]);
-    session([
-        'company'        => 'company_uuid',
-        'storefront_key' => 'store_public',
-    ]);
-
-    ServiceQuoteProviderControllerStub::$quote   = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail();
-    ServiceQuoteProviderControllerStub::$failure = null;
-    $controller                                  = new ServiceQuoteProviderControllerStub();
-    $requestData                                 = [
-        'origin'             => 'place_origin',
-        'destination'        => 'place_destination',
-        'cart'               => 'browser-cart',
-        'facilitator'        => 'integrated_vendor_public',
-        'service_type'       => 'delivery',
-        'scheduled_at'       => '2026-08-01 10:00:00',
-        'is_route_optimized' => false,
-    ];
-
-    $resource  = $controller->fromCart(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    $quoteMeta = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail()->meta;
-
-    ServiceQuoteProviderControllerStub::$failure = new RuntimeException('Provider unavailable');
-    $failure                                     = $controller->fromCart(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    ServiceQuoteProviderControllerStub::$failure = null;
-
-    expect($resource)->toBeInstanceOf(Fleetbase\FleetOps\Http\Resources\v1\ServiceQuote::class)
-        ->and($quoteMeta['origin'])->toBe('place_origin')
-        ->and($quoteMeta['destination'])->toBe('place_destination')
-        ->and(ServiceQuoteProviderControllerStub::$places)->toHaveCount(2)
-        ->and($failure->getData(true))->toBe(['error' => 'Provider unavailable']);
-});
-
 test('network service quote requires a delivery destination', function () {
     createServiceQuoteLookupSchema();
     session([
@@ -523,55 +336,6 @@ test('network service quote requires a delivery destination', function () {
         ->and($routedResponse->getData(true))->toBe(['error' => 'No delivery destination!']);
 });
 
-test('network service quote rejects missing integrated facilitators safely', function () {
-    createServiceQuoteLookupSchema();
-    $connection = Model::getConnectionResolver()->connection('mysql');
-    seedServiceQuoteMarketplace();
-    $connection->table('places')->insert([
-        'uuid'      => 'origin_uuid',
-        'public_id' => 'place_origin',
-    ]);
-    $connection->table('store_locations')->insert([
-        'uuid'       => 'location_uuid',
-        'public_id'  => 'store_location_public',
-        'store_uuid' => 'store_uuid',
-        'place_uuid' => 'origin_uuid',
-    ]);
-    $connection->table('carts')->insert([
-        'uuid'              => 'cart_uuid',
-        'public_id'         => 'cart_public',
-        'unique_identifier' => 'network-cart',
-        'currency'          => 'USD',
-        'items'             => '[]',
-        'events'            => '[]',
-        'expires_at'        => now()->addHour(),
-        'created_at'        => now(),
-        'updated_at'        => now(),
-    ]);
-    session([
-        'company'        => null,
-        'storefront_key' => null,
-    ]);
-    $controller = new class extends ServiceQuoteController {
-        public function getPlaceFromId(string|array $id): ?Fleetbase\FleetOps\Models\Place
-        {
-            $place = new Fleetbase\FleetOps\Models\Place();
-            $place->forceFill(['uuid' => 'destination_uuid', 'public_id' => 'place_destination']);
-
-            return $place;
-        }
-    };
-
-    $missingFacilitator = $controller->fromCartForNetwork(GetServiceQuoteFromCart::create('/quote', 'POST', [
-        'destination' => 'place_destination',
-        'cart'        => 'network-cart',
-        'origin'      => 'store_location_public',
-        'facilitator' => 'integrated_vendor_missing',
-    ]));
-
-    expect($missingFacilitator->getData(true))->toBe(['error' => 'Integrated vendor not found!']);
-});
-
 test('network service quote derives origins from explicit and default store locations', function () {
     createServiceQuoteLookupSchema();
     $connection = Model::getConnectionResolver()->connection('mysql');
@@ -587,6 +351,17 @@ test('network service quote derives origins from explicit and default store loca
     ]);
     seedServiceQuoteMarketplace();
     seedServiceQuoteProduct();
+    // the quote looks up the network's order flow before its rates
+    $schema = $connection->getSchemaBuilder();
+    $schema->dropIfExists('order_configs');
+    $schema->create('order_configs', function ($table) {
+        foreach (['uuid', 'public_id', 'company_uuid', 'namespace', 'key', 'name', 'deleted_at'] as $column) {
+            $table->string($column)->nullable();
+        }
+    });
+    $connection->table('order_configs')->insert([
+        'uuid' => 'order_config_uuid', 'company_uuid' => 'company_uuid', 'namespace' => 'system:order-config:storefront', 'key' => 'storefront', 'name' => 'Storefront',
+    ]);
     $connection->table('store_locations')->insert([
         [
             'uuid'       => 'location_uuid',
@@ -711,7 +486,7 @@ test('network service quote derives origins from explicit and default store loca
     expect(session('storefront_network'))->toBe('network_uuid')
         ->and($scopedLocation?->store?->public_id)->toBe('store_public')
         ->and(data_get($scopedStore, 'locations.0.public_id'))->toBe('store_location_public');
-    $controller = new class extends ServiceQuoteController {
+    $controller = new class extends ServiceQuoteProviderControllerStub {
         public function getPlaceFromId(string|array $id): ?Fleetbase\FleetOps\Models\Place
         {
             $place = new Fleetbase\FleetOps\Models\Place();
@@ -744,8 +519,8 @@ test('network service quote derives origins from explicit and default store loca
         'cart'        => 'mismatched-location-cart',
     ]));
 
-    expect($default->getData(true))->toBe(['error' => 'Integrated vendor not found!'])
-        ->and($explicit->getData(true))->toBe(['error' => 'Integrated vendor not found!'])
+    expect($default->getData(true))->toBe(['error' => 'No service rates available!'])
+        ->and($explicit->getData(true))->toBe(['error' => 'No service rates available!'])
         // a store location that no longer exists makes its line unavailable
         ->and($missingLocation->getStatusCode())->toBe(422)
         ->and($missingLocation->getData(true))->toBe([
@@ -763,87 +538,7 @@ test('network service quote derives origins from explicit and default store loca
         ]);
 });
 
-test('network service quote persists integrated facilitator origin metadata and provider errors', function () {
-    createServiceQuoteLookupSchema();
-    $connection = Model::getConnectionResolver()->connection('mysql');
-    seedServiceQuoteMarketplace();
-    seedServiceQuoteProduct();
-    $connection->table('places')->insert([
-        'uuid'      => 'origin_uuid',
-        'public_id' => 'place_origin',
-    ]);
-    $connection->table('store_locations')->insert([
-        'uuid'       => 'location_uuid',
-        'public_id'  => 'store_location_public',
-        'store_uuid' => 'store_uuid',
-        'place_uuid' => 'origin_uuid',
-    ]);
-    $connection->table('carts')->insert([
-        'uuid'              => 'cart_uuid',
-        'public_id'         => 'cart_public',
-        'company_uuid'      => 'company_uuid',
-        'unique_identifier' => 'network-cart',
-        'currency'          => 'USD',
-        'items'             => json_encode([
-            ['product_id' => 'product_public', 'store_location_id' => 'store_location_public'],
-        ]),
-        'events'     => '[]',
-        'expires_at' => now()->addHour(),
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-    $connection->table('integrated_vendors')->insert([
-        'uuid'         => 'vendor_uuid',
-        'public_id'    => 'integrated_vendor_public',
-        'company_uuid' => 'company_uuid',
-        'provider'     => 'provider_public',
-    ]);
-    $connection->table('service_quotes')->insert([
-        'uuid'         => 'quote_uuid',
-        'public_id'    => 'service_quote_public',
-        'company_uuid' => 'company_uuid',
-        'amount'       => 1800,
-        'currency'     => 'USD',
-        'meta'         => '{}',
-    ]);
-    session([
-        'company'        => 'company_uuid',
-        'storefront_key' => 'network_public',
-    ]);
-
-    ServiceQuoteProviderControllerStub::$quote   = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail();
-    ServiceQuoteProviderControllerStub::$failure = null;
-    $controller                                  = new ServiceQuoteProviderControllerStub();
-    $requestData                                 = [
-        'destination' => 'place_destination',
-        'cart'        => 'network-cart',
-        'facilitator' => 'provider_public',
-    ];
-    $controllerWithDestination = new class extends ServiceQuoteProviderControllerStub {
-        public function getPlaceFromId(string|array $id): ?Fleetbase\FleetOps\Models\Place
-        {
-            $place = new Fleetbase\FleetOps\Models\Place();
-            $place->forceFill(['uuid' => 'destination_uuid', 'public_id' => 'place_destination']);
-
-            return $place;
-        }
-    };
-
-    $resource  = $controllerWithDestination->fromCartForNetwork(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    $quoteMeta = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail()->meta;
-
-    ServiceQuoteProviderControllerStub::$failure = new RuntimeException('Network provider unavailable');
-    $failure                                     = $controllerWithDestination->fromCartForNetwork(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    ServiceQuoteProviderControllerStub::$failure = null;
-
-    expect($resource)->toBeInstanceOf(Fleetbase\FleetOps\Http\Resources\v1\ServiceQuote::class)
-        ->and($quoteMeta['origin'])->toBe(['place_origin'])
-        ->and($quoteMeta['destination'])->toBe('place_destination')
-        ->and(ServiceQuoteProviderControllerStub::$places)->toHaveCount(2)
-        ->and($failure->getData(true))->toBe(['error' => 'Network provider unavailable']);
-});
-
-test('service quote returns a stable error when no rates or integrated providers serve the route', function () {
+test('service quote returns a stable error when no rates serve the route, whatever facilitator an app sends', function () {
     createServiceQuoteLookupSchema();
     $connection = Model::getConnectionResolver()->connection('mysql');
     $connection->table('carts')->insert([
@@ -880,6 +575,7 @@ test('service quote returns a stable error when no rates or integrated providers
         'origin'      => 'place_origin',
         'destination' => 'place_destination',
         'cart'        => 'browser-cart',
+        'facilitator' => 'integrated_vendor_missing',
     ]));
 
     expect($response->getData(true))->toBe(['error' => 'No service rates available!']);
@@ -966,73 +662,6 @@ test('service quote persists local rate lines and selects all matching and fallb
         ->and($capturedRate->quotedWaypoints)->toHaveCount(2)
         ->and($connection->table('service_quotes')->count())->toBe(9)
         ->and($connection->table('service_quote_items')->count())->toBe(9);
-});
-
-test('service quote falls back to an integrated provider when local rates are unavailable', function () {
-    createServiceQuoteLookupSchema();
-    $connection = Model::getConnectionResolver()->connection('mysql');
-    $connection->table('carts')->insert([
-        'uuid'              => 'cart_uuid',
-        'public_id'         => 'cart_public',
-        'unique_identifier' => 'browser-cart',
-        'currency'          => 'USD',
-        'items'             => '[]',
-        'events'            => '[]',
-        'expires_at'        => now()->addHour(),
-        'created_at'        => now(),
-        'updated_at'        => now(),
-    ]);
-    $connection->table('integrated_vendors')->insert([
-        'uuid'         => 'vendor_uuid',
-        'public_id'    => 'integrated_vendor_public',
-        'company_uuid' => null,
-        'provider'     => 'provider_public',
-    ]);
-    $connection->table('service_quotes')->insert([
-        'uuid'         => 'quote_uuid',
-        'public_id'    => 'service_quote_public',
-        'company_uuid' => 'company_uuid',
-        'amount'       => 1200,
-        'currency'     => 'USD',
-        'meta'         => '{}',
-    ]);
-    config(['fleetops.distance_matrix.provider' => 'calculate']);
-    session([
-        'company'        => null,
-        'storefront_key' => null,
-    ]);
-    $controller = new class extends ServiceQuoteProviderControllerStub {
-        public function getPlaceFromId(string|array $id): ?Fleetbase\FleetOps\Models\Place
-        {
-            $place = new Fleetbase\FleetOps\Models\Place();
-            $place->forceFill([
-                'uuid'      => (string) $id,
-                'public_id' => (string) $id,
-                'location'  => new Fleetbase\LaravelMysqlSpatial\Types\Point(47.918, 106.917),
-            ]);
-
-            return $place;
-        }
-    };
-    ServiceQuoteProviderControllerStub::$quote   = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail();
-    ServiceQuoteProviderControllerStub::$failure = null;
-    $requestData                                 = [
-        'origin'      => 'place_origin',
-        'destination' => 'place_destination',
-        'cart'        => 'browser-cart',
-    ];
-
-    $resource  = $controller->fromCart(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    $quoteMeta = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail()->meta;
-
-    ServiceQuoteProviderControllerStub::$failure = new RuntimeException('Fallback provider unavailable');
-    $failure                                     = $controller->fromCart(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    ServiceQuoteProviderControllerStub::$failure = null;
-
-    expect($resource)->toBeInstanceOf(Fleetbase\FleetOps\Http\Resources\v1\ServiceQuote::class)
-        ->and($quoteMeta['origin'])->toBe('place_origin')
-        ->and($quoteMeta['destination'])->toBe('place_destination')
-        ->and($failure->getData(true))->toBe(['error' => 'Fallback provider unavailable']);
 });
 
 test('network service quote resolves comma separated fallback origins before reporting no rates', function () {
@@ -1176,82 +805,4 @@ test('network service quote persists local rate lines and selects the lowest mat
         ->and($low->quotedWaypoints)->toHaveCount(2)
         ->and($connection->table('service_quotes')->count())->toBe(6)
         ->and($connection->table('service_quote_items')->count())->toBe(6);
-});
-
-test('network service quote falls back to an integrated provider when local rates are unavailable', function () {
-    createServiceQuoteLookupSchema();
-    $connection = Model::getConnectionResolver()->connection('mysql');
-    seedServiceQuoteMarketplace();
-    $connection->table('places')->insert([
-        'uuid'      => 'origin_uuid',
-        'public_id' => 'place_origin',
-    ]);
-    $connection->table('store_locations')->insert([
-        'uuid'       => 'location_uuid',
-        'public_id'  => 'store_location_origin',
-        'store_uuid' => 'store_uuid',
-        'place_uuid' => 'origin_uuid',
-    ]);
-    $connection->table('carts')->insert([
-        'uuid'              => 'cart_uuid',
-        'public_id'         => 'cart_public',
-        'unique_identifier' => 'network-cart',
-        'currency'          => 'USD',
-        'items'             => '[]',
-        'events'            => '[]',
-        'expires_at'        => now()->addHour(),
-        'created_at'        => now(),
-        'updated_at'        => now(),
-    ]);
-    $connection->table('integrated_vendors')->insert([
-        'uuid'         => 'vendor_uuid',
-        'public_id'    => 'integrated_vendor_public',
-        'company_uuid' => null,
-        'provider'     => 'provider_public',
-    ]);
-    $connection->table('service_quotes')->insert([
-        'uuid'         => 'quote_uuid',
-        'public_id'    => 'service_quote_public',
-        'company_uuid' => 'company_uuid',
-        'amount'       => 1800,
-        'currency'     => 'USD',
-        'meta'         => '{}',
-    ]);
-    config(['fleetops.distance_matrix.provider' => 'calculate']);
-    session([
-        'company'        => null,
-        'storefront_key' => null,
-    ]);
-    $controller = new class extends ServiceQuoteProviderControllerStub {
-        public function getPlaceFromId(string|array $id): ?Fleetbase\FleetOps\Models\Place
-        {
-            $place = new Fleetbase\FleetOps\Models\Place();
-            $place->forceFill([
-                'uuid'      => 'destination_uuid',
-                'public_id' => 'place_destination',
-                'location'  => new Fleetbase\LaravelMysqlSpatial\Types\Point(47.918, 106.917),
-            ]);
-
-            return $place;
-        }
-    };
-    ServiceQuoteProviderControllerStub::$quote   = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail();
-    ServiceQuoteProviderControllerStub::$failure = null;
-    $requestData                                 = [
-        'origin'      => 'store_location_origin',
-        'destination' => 'place_destination',
-        'cart'        => 'network-cart',
-    ];
-
-    $resource  = $controller->fromCartForNetwork(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    $quoteMeta = Fleetbase\FleetOps\Models\ServiceQuote::where('uuid', 'quote_uuid')->firstOrFail()->meta;
-
-    ServiceQuoteProviderControllerStub::$failure = new RuntimeException('Network fallback unavailable');
-    $failure                                     = $controller->fromCartForNetwork(GetServiceQuoteFromCart::create('/quote', 'POST', $requestData));
-    ServiceQuoteProviderControllerStub::$failure = null;
-
-    expect($resource)->toBeInstanceOf(Fleetbase\FleetOps\Http\Resources\v1\ServiceQuote::class)
-        ->and($quoteMeta['origin'])->toBe(['place_origin'])
-        ->and($quoteMeta['destination'])->toBe('place_destination')
-        ->and($failure->getData(true))->toBe(['error' => 'Network fallback unavailable']);
 });

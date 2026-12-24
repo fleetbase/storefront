@@ -91,26 +91,6 @@ class CheckoutController extends Controller
         Storefront::autoDispatchOrder($order);
     }
 
-    protected function createIntegratedVendorOrder(ServiceQuote $serviceQuote, Request $request)
-    {
-        return $serviceQuote->integratedVendor->api()->createOrderFromServiceQuote($serviceQuote, $request);
-    }
-
-    protected function createIntegratedVendorOrderSafely(ServiceQuote $serviceQuote, Request $request): array
-    {
-        try {
-            return [
-                'order' => $this->createIntegratedVendorOrder($serviceQuote, $request),
-                'error' => null,
-            ];
-        } catch (\Exception $e) {
-            return [
-                'order' => null,
-                'error' => response()->apiError($e->getMessage()),
-            ];
-        }
-    }
-
     protected function resolveStoreLocationOrigin($origin, Cart $cart)
     {
         if ($origin) {
@@ -1469,18 +1449,6 @@ class CheckoutController extends Controller
             return response()->apiError(__('storefront::checkout.capture_storefront_missing'));
         }
 
-        // prepare for integrated vendor order if applicable
-        $integratedVendorOrder = null;
-
-        // if service quote is applied, resolve it
-        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
-            $vendorResult = $this->createIntegratedVendorOrderSafely($serviceQuote, $request);
-            if ($vendorResult['error']) {
-                return $vendorResult['error'];
-            }
-            $integratedVendorOrder = $vendorResult['order'];
-        }
-
         // setup transaction meta
         $transactionMeta = [
             'storefront'    => $store->name,
@@ -1658,15 +1626,6 @@ class CheckoutController extends Controller
         // A booked service makes this a booking order, with its own flow.
         [$bookingMeta, $orderInput] = static::applyBooking($cart->items ?? [], $orderInput['meta'], $orderInput);
         $orderInput['meta']         = $bookingMeta;
-
-        // if it's integrated vendor order apply to meta
-        if ($integratedVendorOrder) {
-            $orderMeta['integrated_vendor']       = $serviceQuote->integratedVendor->public_id;
-            $orderMeta['integrated_vendor_order'] = $integratedVendorOrder;
-            // order input
-            $orderInput['facilitator_uuid'] = $serviceQuote->integratedVendor->uuid;
-            $orderInput['facilitator_type'] = Utils::getModelClassName('integrated_vendors');
-        }
 
         // create order
         $order = Order::create($orderInput);
@@ -1853,18 +1812,6 @@ class CheckoutController extends Controller
             return response()->apiError(__('storefront::checkout.capture_network_missing'));
         }
 
-        // prepare for integrated vendor order if applicable
-        $integratedVendorOrder = null;
-
-        // if service quote is applied, resolve it
-        if ($serviceQuote instanceof ServiceQuote && $serviceQuote->fromIntegratedVendor()) {
-            $vendorResult = $this->createIntegratedVendorOrderSafely($serviceQuote, $request);
-            if ($vendorResult['error']) {
-                return $vendorResult['error'];
-            }
-            $integratedVendorOrder = $vendorResult['order'];
-        }
-
         // Find each pickup's store before anything is created: an order that cannot be built
         // fails here, without a payment record or half the orders left behind.
         $originPlaces = collect($origins)->map(fn ($publicId) => Place::createFromMixed($publicId))->values();
@@ -2037,15 +1984,6 @@ class CheckoutController extends Controller
                     'notes'             => $notes,
                 ];
 
-                // if it's integrated vendor order apply to meta
-                if ($integratedVendorOrder) {
-                    $orderMeta['integrated_vendor']       = $serviceQuote->integratedVendor->public_id;
-                    $orderMeta['integrated_vendor_order'] = $integratedVendorOrder;
-                    // order input
-                    $orderInput['facilitator_uuid'] = $serviceQuote->integratedVendor->uuid;
-                    $orderInput['facilitator_type'] = Utils::getModelClassName('integrated_vendors');
-                }
-
                 // A booked service makes this store's order a booking order, with its own flow.
                 [$orderMeta, $orderInput] = static::applyBooking($cartItems, $orderMeta, $orderInput);
 
@@ -2133,15 +2071,6 @@ class CheckoutController extends Controller
                 'type'              => 'storefront',
                 'status'            => 'created',
             ];
-
-            // if it's integrated vendor order apply to meta
-            if ($integratedVendorOrder) {
-                $masterOrderMeta['integrated_vendor']       = $serviceQuote->integratedVendor->public_id;
-                $masterOrderMeta['integrated_vendor_order'] = $integratedVendorOrder;
-                // order input
-                $masterOrderInput['facilitator_uuid'] = $serviceQuote->integratedVendor->uuid;
-                $masterOrderInput['facilitator_type'] = Utils::getModelClassName('integrated_vendors');
-            }
 
             // finally apply meta to master order
             $masterOrderInput['meta'] = AppReview::markOrderMeta($masterOrderMeta, $customer);

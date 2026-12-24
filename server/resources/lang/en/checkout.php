@@ -30,7 +30,6 @@ return [
     // Delivery quotes
     'delivery_origin_missing'                 => 'No delivery origin!',
     'delivery_destination_missing'            => 'No delivery destination!',
-    'integrated_vendor_not_found'             => 'Integrated vendor not found!',
     'service_rates_unavailable'               => 'No service rates available!',
     'marketplace_store_locations_unavailable' => 'One or more store locations are unavailable for this marketplace.',
 
