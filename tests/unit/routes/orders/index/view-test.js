@@ -45,4 +45,38 @@ module('Unit | Route | orders/index/view', function (hooks) {
 
         assert.deepEqual(order, { id: 'order_test' });
     });
+
+    test('its crumb, and so its tab, is named by the tracking number', function (assert) {
+        const crumbs = [
+            { label: 'Storefront', route: 'console.storefront' },
+            { label: 'Orders', route: 'console.storefront.orders' },
+            { label: 'View', route: 'console.storefront.orders.index.view', models: ['order_1'] },
+        ];
+        this.owner.register(
+            'service:context-bar',
+            class extends Service {
+                defaultCrumbs = crumbs;
+                setCrumbs(set) {
+                    this.set = set;
+                }
+            }
+        );
+        const contextBar = this.owner.lookup('service:context-bar');
+        const route = this.owner.lookup('route:orders/index/view');
+
+        route.nameOrderCrumb({ public_id: 'order_1', tracking: 'TRU6068151382US' });
+        assert.deepEqual(contextBar.set, [
+            crumbs[0],
+            crumbs[1],
+            { label: 'TRU6068151382US', tabTitle: 'TRU6068151382US', route: 'console.storefront.orders.index.view', models: ['order_1'] },
+        ]);
+
+        route.nameOrderCrumb({ public_id: 'order_1' });
+        assert.strictEqual(contextBar.set[2].label, 'order_1', 'its id when it has no tracking number');
+
+        contextBar.set = null;
+        contextBar.defaultCrumbs = crumbs.slice(0, 2);
+        route.nameOrderCrumb({ public_id: 'order_1' });
+        assert.strictEqual(contextBar.set, null, 'nothing once the order is closed');
+    });
 });

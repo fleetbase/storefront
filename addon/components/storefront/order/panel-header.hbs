@@ -3,14 +3,14 @@
     <div class="sfop-head__top">
         <div class="sfop-head__main">
             <div class="sfop-head__title">
-                <span class="sfop-mono" data-test-order-panel-title>{{this.trackingNumber}}</span>
+                <span class="sfop-mono" data-sheet-title data-test-order-panel-title>{{this.trackingNumber}}</span>
                 <Button @size="xs" @icon="copy" @helpText={{t "storefront.order.panel.copy-tracking"}} aria-label={{t "storefront.order.panel.copy-tracking"}} @onClick={{this.copyTracking}} @wrapperClass="sfop-head__copy" />
             </div>
         </div>
         <div class="sfop-head__actions">
             {{! A booking has Reschedule beside Edit, so Message is its icon and unread count. }}
             <Button
-                @size="xs"
+                @size={{this.buttonSize}}
                 @icon="comment"
                 @text={{unless this.isBooking (t "storefront.order.panel.message")}}
                 @helpText={{if this.isBooking (t "storefront.order.panel.message")}}
@@ -22,14 +22,14 @@
                 {{#if this.panel.unreadTotal}}<span class="sfop-count ml-1" aria-label={{t "storefront.order.chat.unread" count=this.panel.unreadTotal}}>{{this.panel.unreadTotal}}</span>{{/if}}
             </Button>
             {{#if this.canReschedule}}
-                <Button @size="xs" @icon="calendar-days" @text={{t "storefront.order.panel.reschedule"}} @onClick={{this.reschedule}} @permission="storefront update order" data-test-order-panel-reschedule />
+                <Button @size={{this.buttonSize}} @icon="calendar-days" @text={{t "storefront.order.panel.reschedule"}} @onClick={{this.reschedule}} @permission="storefront update order" data-test-order-panel-reschedule />
             {{/if}}
             {{#if this.canEdit}}
-                <Button @size="xs" @icon="pen" @text={{t "common.edit"}} @onClick={{this.edit}} @permission="storefront update order" data-test-order-panel-edit />
+                <Button @size={{this.buttonSize}} @icon="pen" @text={{t "common.edit"}} @onClick={{this.edit}} @permission="storefront update order" data-test-order-panel-edit />
             {{/if}}
             <DropdownButton
                 @icon="ellipsis-h"
-                @size="xs"
+                @size={{this.buttonSize}}
                 @renderInPlace={{false}}
                 @triggerClass="sfop-head__dd"
                 @buttonWrapperClass="sfop-head__icon-btn is-square"
@@ -49,8 +49,9 @@
                     {{/each}}
                 </div>
             </DropdownButton>
-            {{#if @onPressCancel}}
-                <Button @size="xs" @icon="times" aria-label={{t "common.close"}} @wrapperClass="sfop-head__icon-btn is-square" @onClick={{@onPressCancel}} data-test-order-panel-close />
+            {{! A sheet has its own close beside these; the classic overlay has none. }}
+            {{#if (and @onPressCancel (not this.isCanvas))}}
+                <Button @size={{this.buttonSize}} @icon="times" aria-label={{t "common.close"}} @wrapperClass="sfop-head__icon-btn is-square" @onClick={{@onPressCancel}} data-test-order-panel-close />
             {{/if}}
         </div>
     </div>

@@ -3,15 +3,17 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { htmlSafe } from '@ember/template';
-import { task, timeout } from 'ember-concurrency';
+import { task } from 'ember-concurrency';
 import { isValid, parseISO } from 'date-fns';
+import { shellState } from '@fleetbase/ember-ui/services/shell';
 
 const WIDTH = 360;
 
 /**
- * The 11a messages drawer: a 360px sheet beside the order panel with the order's three threads
- * (store and customer, store and driver, all three). Rendered into the page body so the panel's
- * overlay does not clip it; it follows the panel's left edge as the panel is resized.
+ * The 11a messages drawer: beside the order panel, the order's three threads (store and customer,
+ * store and driver, all three). On the canvas it is a `SheetFlyout`, which places itself beside the
+ * sheet. Beside the classic overlay it is 360px in the page body, so the overlay does not clip it,
+ * and follows the panel's left edge as the panel is resized.
  */
 export default class StorefrontOrderPanelChatDrawerComponent extends Component {
     @service fetch;
@@ -27,6 +29,10 @@ export default class StorefrontOrderPanelChatDrawerComponent extends Component {
     /** A time on the order's store clock (date-fns pattern), not the browser's. */
     storeTime(value, pattern) {
         return this.storefrontOrderActions.formatForOrder(this.args.order ?? this.order, value, pattern);
+    }
+
+    get isCanvas() {
+        return shellState.isCanvas;
     }
 
     get panel() {
@@ -53,7 +59,6 @@ export default class StorefrontOrderPanelChatDrawerComponent extends Component {
         window.addEventListener('resize', measure);
         // New messages come over the socket (the panel's overview listens): reload the thread shown.
         this.panel.chatArrived = (kind) => kind === this.panel.chatKind && this.load.perform();
-        this.watch.perform();
     }
 
     @action teardownAnchor() {
@@ -159,19 +164,10 @@ export default class StorefrontOrderPanelChatDrawerComponent extends Component {
         }
     }
 
-    /** Loads a thread when the drawer opens on it or switches to it; new messages arrive over the socket. */
-    @task *watch() {
-        let loadedKind = null;
-        while (true) {
-            if (this.panel.chatOpen && this.panel.chatKind !== loadedKind) {
-                loadedKind = this.panel.chatKind;
-                this.measure?.();
-                yield this.load.perform();
-            } else if (!this.panel.chatOpen) {
-                loadedKind = null;
-            }
-            yield timeout(300);
-        }
+    /** The thread is on screen, or switched: its messages. New ones arrive over the socket. */
+    @action showThread() {
+        this.measure?.();
+        this.load.perform();
     }
 
     @task *send() {

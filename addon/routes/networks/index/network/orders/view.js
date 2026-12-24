@@ -6,4 +6,5 @@ import OrdersIndexViewRoute from '../../../../orders/index/view';
  */
 export default class NetworksIndexNetworkOrdersViewRoute extends OrdersIndexViewRoute {
     templateName = 'orders/index/view';
+    crumbRoute = 'console.storefront.networks.index.network.orders.view';
 }
