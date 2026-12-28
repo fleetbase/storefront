@@ -49,7 +49,7 @@ class StorefrontOrderCreated extends Notification implements ShouldQueue
     public function __construct(Order $order)
     {
         $this->order          = $order;
-        $this->storefront     = Storefront::findAbout($order->getMeta('storefront_id'));
+        $this->storefront     = Storefront::aboutOrder($order);
         $this->sentAt         = now()->toDateTimeString();
         $this->notificationId = uniqid('notification_');
     }

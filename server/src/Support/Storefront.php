@@ -155,6 +155,14 @@ class Storefront
         return $about;
     }
 
+    /**
+     * The store or network an order was placed with: the one already on the order, else looked up.
+     */
+    public static function aboutOrder(\Fleetbase\FleetOps\Models\Order $order): Store|Network|null
+    {
+        return $order->relationLoaded('storefront') ? $order->getRelation('storefront') : static::findAbout($order->getMeta('storefront_id'));
+    }
+
     public static function getStoreFromLocation(string $id, $columns = [], $with = [])
     {
         if (is_array($columns)) {
