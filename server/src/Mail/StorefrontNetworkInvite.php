@@ -44,6 +44,12 @@ class StorefrontNetworkInvite extends Mailable
             ->subject('You have been invited to join ' . $this->invite->subject->name . '!')
             ->from('hello@fleetbase.io', $this->invite->subject->name)
             ->to($this->invite->recipients ?? [])
-            ->markdown('emails.storefront-network-invite');
+            ->markdown('fleetbase::mail.notice', [
+                'greeting'   => 'Hi there,',
+                'introLines' => [$this->sender->name . ' invited your store to join ' . $this->network->name . '. Your products are then sold in the network\'s app as well as your own.'],
+                'actionText' => 'Join the network',
+                'actionUrl'  => $this->url,
+                'outroLines' => ['Not expecting this? Ignore this email and nothing happens.'],
+            ]);
     }
 }

@@ -16278,3 +16278,109 @@ body[data-theme] .storefront-network-card a.storefront-network-row.is-more {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* The products' toolbar wraps on a tablet too: the categories beside it leave it half the width. */
+@media (width <= 1023px) {
+    .storefront-products-card__head,
+    .storefront-products-card__filters {
+        flex-wrap: wrap;
+        gap: 8px;
+        height: auto;
+        padding: 10px 12px;
+    }
+
+    .storefront-products-card__head .storefront-products-card__spacer {
+        display: none;
+    }
+
+    .storefront-products-card__heading {
+        flex: 1 1 100%;
+    }
+
+    .storefront-products-card__head .storefront-products-card__search {
+        order: 1;
+        flex: 1 0 100%;
+    }
+
+    .storefront-products-card__tabs {
+        flex: 1 1 100%;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+}
+
+/* ── On a phone (Layout::PhoneNav takes over at 640px) ────────────────────
+   The categories sit above the products and scroll in their own third of the
+   screen; toolbars wrap; rows of tabs are swiped along, never cut off. */
+@media (width <= 640px) {
+    /* What is unsaved, then its buttons under it. */
+    .storefront-save-bar {
+        flex-wrap: wrap;
+    }
+
+    .storefront-save-bar__status {
+        flex: 1 1 auto;
+    }
+
+    .storefront-save-bar__actions {
+        margin-left: auto;
+    }
+
+    /* The columns keep their widths: the product's name has none left at the sheet's. */
+    .storefront-catalog-editor .storefront-catalog-product-table {
+        min-width: 560px;
+    }
+
+    .storefront-products-canvas {
+        flex-direction: column;
+    }
+
+    .storefront-products-sidebar {
+        flex: none;
+        max-height: 30vh;
+        max-height: 30dvh;
+    }
+
+    .fb-window-body .storefront-products-sidebar {
+        border-right: 0;
+        border-bottom: 1px solid var(--fb-border);
+    }
+
+    .storefront-products-card {
+        flex: 1 1 0;
+        width: 100%;
+    }
+
+    body[data-theme] .storefront-status-tabs {
+        overflow: auto hidden;
+        scrollbar-width: none;
+    }
+
+    body[data-theme] .storefront-status-tabs .storefront-status-tab {
+        flex: none;
+        white-space: nowrap;
+    }
+
+    .storefront-page-header--bar .storefront-page-header__subtitle {
+        display: none;
+    }
+
+    .storefront-promo-toolbar {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 10px 12px;
+    }
+
+    body[data-theme] .storefront-promo-toolbar > .storefront-status-tabs--pills {
+        flex: 1 1 100%;
+    }
+
+    .storefront-promo-toolbar .storefront-promo-toolbar__spacer {
+        display: none;
+    }
+
+    .storefront-promo-toolbar .storefront-promo-toolbar__search {
+        flex: 1 1 140px;
+    }
+}

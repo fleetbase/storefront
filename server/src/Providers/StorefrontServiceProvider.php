@@ -111,6 +111,7 @@ class StorefrontServiceProvider extends CoreServiceProvider
      */
     public function boot()
     {
+        \Fleetbase\Storefront\Support\StorefrontMailPreviews::register();
         $this->registerCommands();
         // A run that outlasts its interval must not start another on top of it (runs pile up and
         // starve the server). The lock expires after a few minutes so a crashed run cannot block

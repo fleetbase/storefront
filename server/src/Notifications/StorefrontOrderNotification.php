@@ -73,7 +73,7 @@ abstract class StorefrontOrderNotification extends Notification implements Sends
     public function __construct(Order $order)
     {
         $this->order          = $order;
-        $this->storefront     = Storefront::findAbout($order->getMeta('storefront_id'));
+        $this->storefront     = Storefront::aboutOrder($order);
         $this->sentAt         = now()->toDateTimeString();
         $this->notificationId = uniqid('notification_');
         $this->locale         = CustomerLocale::for($order->customer);
